@@ -74,7 +74,7 @@ class LargeMlxTests(unittest.TestCase):
         with patch.object(tts_registry, "read_tts_registry", return_value=registry), patch.object(
             tts_registry, "write_tts_registry"
         ), patch.object(tts_registry, "tts_registry_view", return_value={}), patch.object(
-            tts_registry, "deps", SimpleNamespace(INFERENCE_SYNTHESIS_LOCK=threading.Lock(), active_export_job=lambda: None, shutdown_inference_worker=lambda: None)
+            tts_registry, "deps", SimpleNamespace(INFERENCE_SYNTHESIS_LOCK=threading.Lock(), active_export_job=lambda: None, release_tts_worker=lambda *_args, **_kwargs: None)
         ):
             runtime = tts_registry.selected_tts_runtime()
             self.assertEqual(runtime["engine"]["id"], engine_id)

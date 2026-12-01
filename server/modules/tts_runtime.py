@@ -63,18 +63,26 @@ def _calibration_may_continue(model_id: str) -> bool:
         time.sleep(min(remaining, 0.1))
 
 
-def mark_tts_released(reason: str) -> None:
+def _invalidate_preparation() -> None:
     global _EPOCH
     with _LOCK:
         _EPOCH += 1
-    _set(state="stopped", stage=None, message="LLM用に解放", error=None, releaseReason=reason)
 
 
-def reset_tts_runtime(reason: str | None = None) -> None:
-    global _EPOCH
-    with _LOCK:
-        _EPOCH += 1
-    _set(state="stopped", modelId=_selected_model_id(), stage=None, message=None, error=None, releaseReason=reason)
+def reset_tts_runtime(reason: str | None = None, message: str | None = None) -> None:
+    _invalidate_preparation()
+    _set(state="stopped", modelId=_selected_model_id(), stage=None, message=message, error=None, releaseReason=reason)
+
+
+def release_tts_worker(reason: str, message: str | None = None) -> None:
+    """Stop the persistent worker for a reason and report it, so no stale "ready" survives the stop.
+
+    The preparation is invalidated before the stop, which may wait for a running load,
+    so that load cannot publish "ready" for the worker being stopped.
+    """
+    _invalidate_preparation()
+    deps.shutdown_inference_worker()
+    reset_tts_runtime(reason, message)
 
 
 def note_tts_interaction() -> None:
@@ -91,17 +99,18 @@ def _set_if_preparing(epoch: int, **changes: Any) -> bool:
         return True
 
 
+_SKIPPED = {"state": "skipped", "stage": "skipped", "message": "TTS先読みを見送りました。"}
+
+
 def _prepare(epoch: int, model_id: str, coexist: bool = False, startup: bool = False) -> None:
     try:
         if startup:
             if deps.active_draft_job() or deps.active_export_job() or deps.memory_ownership().get("owner") == "llm":
-                _set_if_preparing(epoch, state="skipped", stage="skipped", message="TTS先読みを見送りました。",
-                                  preparationReason="startup-resource-busy")
+                _set_if_preparing(epoch, **_SKIPPED, preparationReason="startup-resource-busy")
                 return
             prepare, coexist, reason = _post_draft_policy()
             if not prepare or not coexist:
-                _set_if_preparing(epoch, state="skipped", stage="skipped", message="TTS先読みを見送りました。", preparationReason=(
-                    "startup-would-release-llm" if prepare else reason))
+                _set_if_preparing(epoch, **_SKIPPED, preparationReason="startup-would-release-llm" if prepare else reason)
                 return
             if not _set_if_preparing(epoch, preparationReason=reason):
                 return
@@ -159,12 +168,11 @@ def start_tts_prepare(*, after_draft: bool = False, startup: bool = False) -> di
     if after_draft:
         prepare, coexist, preparation_reason = _post_draft_policy()
         if not prepare:
-            return _set(state="skipped", modelId=model_id, stage="skipped", message="TTS先読みを見送りました。",
-                        error=None, releaseReason=None, preparationReason=preparation_reason)
+            return _set(**_SKIPPED, modelId=model_id, error=None, releaseReason=None, preparationReason=preparation_reason)
     _set(state="preparing", modelId=model_id, stage="queued", message="準備中…", error=None,
          releaseReason=None, preparationReason=preparation_reason)
     threading.Thread(target=_prepare, args=(epoch, model_id, coexist, startup), daemon=True, name="tts-prepare").start()
     return tts_runtime_status()
 
 
-deps.register(__name__, ["mark_tts_in_use", "mark_tts_ready", "mark_tts_released", "note_tts_interaction", "reset_tts_runtime", "start_tts_prepare", "tts_runtime_status"])
+deps.register(__name__, ["mark_tts_in_use", "mark_tts_ready", "note_tts_interaction", "release_tts_worker", "reset_tts_runtime", "start_tts_prepare", "tts_runtime_status"])

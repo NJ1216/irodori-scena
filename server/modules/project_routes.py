@@ -33,13 +33,13 @@ def startup() -> None:
 @deps.app.get("/api/health")
 def health() -> dict[str, Any]:
     engine = Path(os.getenv("IRODORI_TTS_ENGINE_DIR", str(deps.ENGINE_DEFAULT))).expanduser()
-    schema = json.dumps(deps.app.openapi(), ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
-    return {
-        "ok": True,
-        "engine_available": (engine / "infer.py").is_file(),
-        "sample_text": deps.VOICE_SAMPLE_TEXT,
-        "apiSchemaHash": hashlib.sha256(schema).hexdigest(),
-    }
+    result = {"ok": True, "engine_available": (engine / "infer.py").is_file(), "sample_text": deps.VOICE_SAMPLE_TEXT}
+    # Only development can run a stale API against a newer screen; release ships both together and
+    # skips building the schema (about 0.14 s) on the startup path.
+    if os.getenv("SCENA_DEV_MODE") != "0":
+        schema = json.dumps(deps.app.openapi(), ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+        result["apiSchemaHash"] = hashlib.sha256(schema).hexdigest()
+    return result
 
 
 @deps.app.get("/api/project")
@@ -93,7 +93,6 @@ def open_workspace(request: deps.WorkspaceRequest | None = None) -> dict[str, An
     try:
         raw = json.loads((candidate_root / "project.json").read_text(encoding="utf-8"))
         deps.StudioProjectModel.model_validate(raw)
-        deps.shutdown_inference_worker()
         deps.activate_project_container(selected, prepared_root=candidate_root, expected_signature=signature)
         deps.reset_overlap_preparation()
         if requires_upgrade:
@@ -156,7 +155,6 @@ def apply_global_cast_updates(request: deps.GlobalCastUpdatesRequest) -> dict[st
 def create_new_project() -> dict[str, Any]:
     """Start a clean scratch project without deleting a saved project folder."""
     _require_workspace_switch_available("進行中の生成またはエクスポートが終わってから新規作成してください。")
-    deps.shutdown_inference_worker()
     deps.clear_script_assistant_summary_cache()
     deps.activate_project_root(deps.default_workspace_root())
     deps.ensure_data_root()

@@ -76,8 +76,7 @@ def acquire_llm_memory(reason: str) -> None:
     require_runtime_available()
     generation = _reserve("llm")
     if _windows_exclusive() or not _can_retain_tts_for_builtin_llm():
-        deps.shutdown_inference_worker()
-        deps.mark_tts_released("SCENA内蔵LLMの安全余裕を確保")
+        deps.release_tts_worker("SCENA内蔵LLMの安全余裕を確保", message="LLM用に解放")
     _complete("llm", reason, generation)
 
 

@@ -71,6 +71,25 @@ describe("useStudioBootstrap", () => {
     await waitFor(() => expect(model.setConnectionReady).toHaveBeenCalledWith(true));
   });
 
+  it("skips the DEV API schema check in a release build, where the API ships with the screen", async () => {
+    vi.stubEnv("DEV", false);
+    mocks.health.mockRejectedValue(new Error("health must not be awaited"));
+    mocks.engineSettings.mockResolvedValue({ engineDir: "", engineDirVerified: false });
+    mocks.llmRegistry.mockResolvedValue(registry);
+    mocks.ttsRegistry.mockResolvedValue({ models: [] });
+    mocks.ttsCatalog.mockResolvedValue({ models: [] });
+    const model = studioModel();
+    try {
+      renderHook(() => useStudioBootstrap(model as unknown as StudioEffectModel));
+      await waitFor(() => expect(model.setConnectionReady).toHaveBeenCalledWith(true));
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(mocks.health).not.toHaveBeenCalled();
+    expect(model.editSession.replace).toHaveBeenCalledWith(project);
+    expect(model.setNotice).toHaveBeenLastCalledWith(READY);
+  });
+
   it("keeps the project on screen and reports a failed settings read", async () => {
     mocks.engineSettings.mockResolvedValue({ engineDir: "", engineDirVerified: false });
     mocks.llmRegistry.mockRejectedValue(new Error("registry unavailable"));

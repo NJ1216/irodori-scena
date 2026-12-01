@@ -56,8 +56,11 @@ it("starts once on duplicate clicks, submits every row with explicit exclusion a
   expect(payload.rows).toHaveLength(3);
   expect(payload.rows[2].excluded).toBe(true);
   expect(payload.rows[0].caption).toBe("");
+  // Like the real server, later polls list the started job; an empty list here raced the start under load.
+  const job = { id: "job", name: "テスト", status: "running" };
+  api.jobs.mockResolvedValue([job]);
   await act(async () => {
-    release({ id: "job", name: "テスト", status: "running" });
+    release(job);
   });
   expect(hook.result.current.active).toBe(true);
 });

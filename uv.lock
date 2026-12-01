@@ -510,7 +510,7 @@ wheels = [
 
 [[package]]
 name = "irodori-scena-local-api"
-version = "26.11.28"
+version = "26.12.1"
 source = { virtual = "." }
 dependencies = [
     { name = "fastapi" },

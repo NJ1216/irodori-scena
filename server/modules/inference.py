@@ -11,7 +11,6 @@ import psutil
 from server.app_deps import (
     atexit,
     os,
-    shutil,
     subprocess,
     threading,
     Path,
@@ -219,12 +218,7 @@ def inference_worker_locked(engine: Path) -> subprocess.Popen[str]:
     return deps.INFERENCE_WORKER
 
 
-def runtime_serialization():
-    return _runtime_serialization()
-
-
-def exchange_worker_request(worker, request):
-    return _exchange_response(worker, request)
+runtime_serialization = _runtime_serialization
 
 
 def _exchange_response(worker, request, should_cancel=None):
@@ -243,6 +237,27 @@ def _exchange_response(worker, request, should_cancel=None):
             # expected interruption response instead of a misleading 500.
             pass
         raise
+
+
+exchange_worker_request = _exchange_response
+
+
+def _exchange_with_selected_worker(engine: Path, request: dict[str, Any], *, background: bool,
+                                   should_cancel: Callable[[], bool] | None = None) -> dict[str, Any]:
+    """Send one request to the selected model's worker, starting it if needed (preload and generation)."""
+    with deps.INFERENCE_WORKER_LOCK:
+        worker = inference_worker_locked(engine)
+        deps.set_worker_background(worker, background)  # a generation takes back a background-loaded worker
+        response = _exchange_response(worker, request, should_cancel)
+        _record_inference_metal((response.get("metrics") or {}).get("mpsDriverAllocatedBytes"))
+        return response
+
+
+def _selected_model() -> dict[str, Any]:
+    return (deps.selected_tts_runtime() or {}).get("model") or {}
+
+
+DEFAULT_CFG = {"textCfg": 3.0, "voiceCfg": 5.0, "captionCfg": 3.0}
 
 
 def synthesis_request(
@@ -281,9 +296,7 @@ def synthesis_request(
     }
     if not is_meanflow:
         request.update({
-            "textCfg": float(generation_settings.get("textCfg", 3.0)),
-            "voiceCfg": float(generation_settings.get("voiceCfg", 5.0)),
-            "captionCfg": float(generation_settings.get("captionCfg", 3.0)),
+            **{key: float(generation_settings.get(key, value)) for key, value in DEFAULT_CFG.items()},
             "schedule": "linear" if quality == "quality" else "sway",
         })
     return request
@@ -304,38 +317,30 @@ def _run_irodori(
 ) -> list[Path]:
     global INFERENCE_METAL_BYTES, LAST_INFERENCE_EXECUTION
     engine = engine_dir()
-    if lora_adapter:
-        runtime_model = (deps.selected_tts_runtime() or {}).get("model") or {}
-        supported = supports_lora_model(runtime_model)
-        if not supported:
-            raise HTTPException(status_code=409, detail="LoRAは公式v4.1 Smallの固定MLX FP16／FP32構成で利用できます。音声モデル設定で選択してください。")
+    if lora_adapter and not supports_lora_model(_selected_model()):
+        raise HTTPException(status_code=409, detail="LoRAは公式v4.1 Smallの固定MLX FP16／FP32構成で利用できます。音声モデル設定で選択してください。")
     output.parent.mkdir(parents=True, exist_ok=True)
     request = synthesis_request(
         text=text, caption=caption, output=str(output), seed=seed, ref_wav=str(ref_wav) if ref_wav else None,
         quality=quality, generation_settings=generation_settings, num_candidates=num_candidates,
         lora_adapter=lora_adapter, capabilities=deps.selected_model_capabilities() or {},
     )
-    with deps.INFERENCE_WORKER_LOCK:
-        worker = inference_worker_locked(engine)
-        deps.set_worker_background(worker, False)  # a load or calibration may have started this worker
-        response = _exchange_response(worker, request, should_cancel)
-        metric = (response.get("metrics") or {}).get("mpsDriverAllocatedBytes")
-        _record_inference_metal(metric)
-        execution = response.get("execution")
-        LAST_INFERENCE_EXECUTION = dict(execution) if isinstance(execution, dict) else {"optimizationProfile": "upstream-eager", "fallbackReason": "missing-worker-metadata"}
-        runtime_model = (deps.selected_tts_runtime() or {}).get("model", {})
-        LAST_INFERENCE_EXECUTION.update({
-            "variantId": runtime_model.get("variantId", "pytorch-fp32"),
-            "backend": runtime_model.get("backend", "pytorch"),
-            "artifactRepo": runtime_model.get("repo"),
-            "artifactRevision": runtime_model.get("revision"),
-            "precision": runtime_model.get("precision", LAST_INFERENCE_EXECUTION.get("precision", "FP32")),
-        })
-        _INFERENCE_THREAD_EXECUTION.value = dict(LAST_INFERENCE_EXECUTION)
-        outputs = [Path(item) for item in response.get("outputs", [])]
-        if len(outputs) != num_candidates or not all((path.is_file() for path in outputs)):
-            raise HTTPException(status_code=500, detail="Irodori-TTS did not produce the expected WAV files.")
-        return outputs
+    response = _exchange_with_selected_worker(engine, request, background=False, should_cancel=should_cancel)
+    execution = response.get("execution")
+    LAST_INFERENCE_EXECUTION = dict(execution) if isinstance(execution, dict) else {"optimizationProfile": "upstream-eager", "fallbackReason": "missing-worker-metadata"}
+    runtime_model = _selected_model()
+    LAST_INFERENCE_EXECUTION.update({
+        "variantId": runtime_model.get("variantId", "pytorch-fp32"),
+        "backend": runtime_model.get("backend", "pytorch"),
+        "artifactRepo": runtime_model.get("repo"),
+        "artifactRevision": runtime_model.get("revision"),
+        "precision": runtime_model.get("precision", LAST_INFERENCE_EXECUTION.get("precision", "FP32")),
+    })
+    _INFERENCE_THREAD_EXECUTION.value = dict(LAST_INFERENCE_EXECUTION)
+    outputs = [Path(item) for item in response.get("outputs", [])]
+    if len(outputs) != num_candidates or not all((path.is_file() for path in outputs)):
+        raise HTTPException(status_code=500, detail="Irodori-TTS did not produce the expected WAV files.")
+    return outputs
 
 
 def prepare_irodori_worker(*, coexist: bool = False) -> None:
@@ -351,13 +356,8 @@ def prepare_irodori_worker(*, coexist: bool = False) -> None:
             "durationScale": 1.0, "numCandidates": 1,
         }
         if not is_meanflow:
-            request.update({"textCfg": 3.0, "voiceCfg": 5.0, "captionCfg": 3.0, "schedule": "sway"})
-        with deps.INFERENCE_WORKER_LOCK:
-            worker = inference_worker_locked(engine)
-            deps.set_worker_background(worker, True)
-            response = _exchange_response(worker, request)
-            metric = (response.get("metrics") or {}).get("mpsDriverAllocatedBytes")
-            _record_inference_metal(metric)
+            request.update({**DEFAULT_CFG, "schedule": "sway"})
+        _exchange_with_selected_worker(engine, request, background=True)
 
 
 def last_inference_execution() -> dict[str, Any]:
@@ -398,8 +398,7 @@ def _run_with_memory(**kwargs) -> list[Path]:
     locked = False
     try:
         deps.acquire_tts_memory("Irodori-TTS音声生成")
-        model_id = (deps.selected_tts_runtime() or {}).get("model", {}).get("id")
-        deps.mark_tts_in_use(model_id)
+        deps.mark_tts_in_use(_selected_model().get("id"))
         lock_path = deps.MEDIA_ROOT / ".irodori-synthesis.lock"
         lock_path.parent.mkdir(parents=True, exist_ok=True)
         lock_file = lock_path.open("a+")
@@ -424,71 +423,18 @@ def _run_with_memory(**kwargs) -> list[Path]:
         if worker is None or worker.poll() is not None:
             deps.release_memory("tts")
         elif not INFERENCE_WORKER_FAILED:
-            deps.mark_tts_ready((deps.selected_tts_runtime() or {}).get("model", {}).get("id"))
-
-
-def find_character(project: dict[str, Any], character_id: str) -> dict[str, Any]:
-    for character in project.get("characters", []):
-        if character.get("id") == character_id:
-            return character
-    raise HTTPException(status_code=404, detail="Character not found.")
-
-
-def find_line(project: dict[str, Any], line_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
-    for scene in project.get("scenes", []):
-        for line in scene.get("lines", []):
-            if line.get("id") == line_id:
-                return (scene, line)
-    raise HTTPException(status_code=404, detail="Dialogue line not found.")
-
-
-def remove_line_takes(line_id: str) -> None:
-    takes_root = (deps.MEDIA_ROOT / "takes").resolve()
-    take_dir = (takes_root / deps.safe_segment(line_id)).resolve()
-    try:
-        take_dir.relative_to(takes_root)
-    except ValueError as error:
-        raise HTTPException(status_code=500, detail="Dialogue take directory was invalid.") from error
-    if take_dir.exists():
-        shutil.rmtree(take_dir)
-
-
-def archive_line_takes(line: dict[str, Any]) -> None:
-    """Keep old WAV references but make them unavailable after a voice change."""
-    takes = line.get("takes", [])
-    if takes:
-        line["archivedTakes"] = line.get("archivedTakes", []) + takes
-    line["takes"] = []
-    line["selectedTakeId"] = None
-
-
-def clear_voice_candidates(project: dict[str, Any]) -> None:
-    candidates_root = (deps.MEDIA_ROOT / "candidates").resolve()
-    for candidate in project.get("candidates", []):
-        source = Path(str(candidate.get("file", ""))).resolve()
-        try:
-            source.relative_to(candidates_root)
-        except ValueError:
-            continue
-        if source.is_file():
-            source.unlink()
-    project["candidates"] = []
+            deps.mark_tts_ready(_selected_model().get("id"))
 
 
 deps.register(
     __name__,
     [
-        "archive_line_takes",
-        "clear_voice_candidates",
         "engine_dir",
-        "find_character",
-        "find_line",
         "exchange_worker_request",
         "inference_worker_locked",
         "INFERENCE_SYNTHESIS_LOCK",
         "runtime_serialization",
         "synthesis_request",
-        "remove_line_takes",
         "run_irodori",
         "last_inference_execution",
         "prepare_irodori_worker",

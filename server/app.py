@@ -66,6 +66,7 @@ _MODULE_PATHS = [
     "server.modules.line_pronunciations",
     "server.modules.project_pronunciation_snapshot",
     "server.modules.inference",
+    "server.modules.project_lines",
     "server.modules.tts_runtime",
     "server.modules.tts_cuda_warmup",
     "server.modules.worker_priority",

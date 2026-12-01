@@ -115,7 +115,7 @@ class ApiContractTests(unittest.TestCase):
                 "server.modules.project_repository.read_project",
                 return_value={"title": "", "characters": [{"id": "cast-1"}]},
             ),
-            patch("server.modules.inference.find_character", return_value={"id": "cast-1", "name": "彩"}),
+            patch("server.modules.project_lines.find_character", return_value={"id": "cast-1", "name": "彩"}),
         ):
             for payload in payloads:
                 started = self.client.post("/api/ai/jobs", json=payload)

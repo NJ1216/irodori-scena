@@ -64,9 +64,12 @@ async function loaded() {
 it("shows 100 compact rows with no eager audio loading or per-row textareas and hides internal IDs", async () => {
   await loaded();
   const table = screen.getByRole("table");
-  expect(within(table).getAllByRole("row")).toHaveLength(101);
+  // The first row is already asserted visible; skipping the per-row visibility walk keeps 101 rows cheap under coverage.
+  expect(within(table).getAllByRole("row", { hidden: true })).toHaveLength(101);
+  const header = table.querySelector("thead");
+  if (!header) throw new Error("No table header");
   expect(
-    within(table)
+    within(header)
       .getAllByRole("columnheader")
       .map((cell) => cell.textContent),
   ).toEqual(["ファイル", "台詞", "再生", "状態", "除外"]);

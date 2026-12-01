@@ -128,11 +128,21 @@ def _migrate(registry: dict[str, Any]) -> bool:
     return migrate_registry(registry, _registry_runtime())
 
 
-@serialized
-def _registry() -> dict[str, Any]:
-    registry = _read_registry()
+def _normalized(registry: dict[str, Any]) -> bool:
     changed = _normalize_registry(registry)
-    if _migrate(registry) or changed:
+    return _migrate(registry) or changed
+
+
+def _registry() -> dict[str, Any]:
+    """Read without the runtime lock, so status, memory and LLM list reads never wait for an LLM load."""
+    registry = _read_registry()
+    return _persist_normalized_registry() if _normalized(registry) else registry
+
+
+@serialized
+def _persist_normalized_registry() -> dict[str, Any]:
+    registry = _read_registry()
+    if _normalized(registry):
         _write_registry(registry)
     return registry
 

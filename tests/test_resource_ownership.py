@@ -23,7 +23,7 @@ class ResourceOwnershipTests(unittest.TestCase):
         self.stack.enter_context(patch.object(inference, "INFERENCE_METAL_BYTES", 100))
         self.stack.enter_context(patch.object(resources, "_can_retain_tts_for_builtin_llm", return_value=False))
         self.stack.enter_context(patch.object(resources, "_windows_exclusive", return_value=False))
-        self.stack.enter_context(patch("server.modules.tts_runtime.mark_tts_released"))
+        self.stack.enter_context(patch("server.modules.tts_runtime.reset_tts_runtime"))
 
     def assert_resource_lock_available(self):
         result = []

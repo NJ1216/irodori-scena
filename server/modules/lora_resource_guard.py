@@ -42,9 +42,8 @@ def reserve_training(job_id: str) -> None:
         require_runtime_available()
         _require_existing_work_idle()
         # Release only the application's idle, owned inference worker.
-        deps.shutdown_inference_worker()
+        deps.release_tts_worker("LoRA学習")
         deps.release_memory("tts")
-        deps.reset_tts_runtime("LoRA学習")
         with _STATE_LOCK:
             _JOB_ID = job_id
     finally:

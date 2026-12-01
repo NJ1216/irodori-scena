@@ -243,7 +243,7 @@ def set_tts_defaults(engine_id: str | None, model_id: str | None) -> dict[str, A
         _require_compatible(engine_id, model_id)
     registry["defaultEngineId"], registry["defaultModelId"] = engine_id, model_id
     write_tts_registry(registry)
-    deps.shutdown_inference_worker()
+    deps.release_tts_worker("model-changed")
     return tts_registry_view()
 
 
@@ -271,7 +271,7 @@ def set_tts_active_variant(model_id: str, variant_id: str) -> dict[str, Any]:
             installed_engines = {item.get("id") for item in registry["engines"]}
             registry["defaultEngineId"] = next((item for item in catalog_model.get("supportedEngineIds", []) if item in installed_engines), registry.get("defaultEngineId"))
     write_tts_registry(registry)
-    deps.shutdown_inference_worker()
+    deps.release_tts_worker("model-changed")
     return tts_registry_view()
 
 
@@ -316,7 +316,7 @@ def delete_tts_variant(model_id: str, variant_id: str) -> dict[str, Any]:
                 catalog_model = next((item for item in tts_catalog()["models"] if item.get("id") == model_id), {})
                 installed_engines = {item.get("id") for item in registry["engines"]}
                 registry["defaultEngineId"] = next((item for item in catalog_model.get("supportedEngineIds", []) if item in installed_engines), registry.get("defaultEngineId"))
-        deps.shutdown_inference_worker()
+        deps.release_tts_worker("model-changed")
     active = next((item for item in model["installedVariants"] if item.get("id") == model.get("activeVariantId")), model["installedVariants"][0])
     model.update(path=active.get("path"), codecPath=active.get("codecPath"), diskBytes=sum(int(item.get("diskBytes") or 0) for item in model["installedVariants"]))
     write_tts_registry(registry)
@@ -384,7 +384,7 @@ def delete_tts_asset(kind: str, asset_id: str) -> dict[str, Any]:
         registry[default_key] = None
     project = deps.read_project()
     if was_selected:
-        deps.shutdown_inference_worker()
+        deps.release_tts_worker("model-changed")
     if card.get("source") == "managed":
         owned_roots = (deps.TTS_ENGINES_ROOT, deps.TTS_ENVIRONMENTS_ROOT) if kind == "engine" else (deps.TTS_MODELS_ROOT,)
         for key_name, root in zip(("path", "pythonPath"), owned_roots, strict=False):

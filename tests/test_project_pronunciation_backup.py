@@ -70,7 +70,7 @@ class ProjectPronunciationBackupTests(unittest.TestCase):
         with (
             patch("server.modules.project_repository.read_global_characters", return_value=[dict(saved)]),
             patch("server.modules.project_repository.read_project", return_value=project),
-            patch("server.modules.inference.find_character", return_value=saved),
+            patch("server.modules.project_lines.find_character", return_value=saved),
             patch("server.modules.project_repository.write_global_characters") as write_global,
             patch("server.modules.project_repository.write_project") as write_project,
             patch("server.modules.pronunciation_dictionary.sync_character_pronunciations"),

@@ -146,7 +146,7 @@ class DestructiveMutationSafetyTests(unittest.TestCase):
                 patch("server.modules.export_service.require_tts_available"),
                 patch("server.modules.project_repository.read_project", return_value=project),
                 patch("server.modules.project_repository.write_project", side_effect=OSError("disk full")),
-                patch("server.modules.inference.find_line", return_value=({"lines": [line]}, line)),
+                patch("server.modules.project_lines.find_line", return_value=({"lines": [line]}, line)),
                 patch.object(script_routes, "create_line_take", side_effect=replace_take),
                 patch("server.modules.constants.MEDIA_ROOT", media),
                 patch("server.modules.common.new_id", return_value="rollback"),
@@ -212,7 +212,7 @@ class DestructiveMutationSafetyTests(unittest.TestCase):
             with (
                 patch("server.modules.export_service.require_tts_available"),
                 patch("server.modules.project_repository.read_project", return_value=project),
-                patch("server.modules.inference.find_line", return_value=({"lines": [line]}, line)),
+                patch("server.modules.project_lines.find_line", return_value=({"lines": [line]}, line)),
                 patch.object(script_routes, "create_line_take", side_effect=cancelled_take),
                 patch("server.modules.constants.MEDIA_ROOT", media),
                 patch("server.modules.common.new_id", return_value="rollback"),

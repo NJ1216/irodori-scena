@@ -44,7 +44,7 @@ class WorkspaceTests(unittest.TestCase):
         with (
             patch.object(project_routes, "_require_workspace_switch_available"),
             patch("server.modules.project_cache_cleanup.cleanup_loaded_project") as cleanup,
-            patch("server.modules.inference.shutdown_inference_worker", side_effect=RuntimeError("stop transition")),
+            patch("server.modules.workspace.activate_project_root", side_effect=RuntimeError("stop transition")),
         ):
             with self.assertRaisesRegex(RuntimeError, "stop transition"):
                 project_routes.create_new_project()
@@ -63,7 +63,7 @@ class WorkspaceTests(unittest.TestCase):
         project = {"candidates": [{"id": "candidate-1", "file": "candidate.wav"}]}
         with (
             patch("server.modules.project_repository.read_project", return_value=project),
-            patch("server.modules.inference.clear_voice_candidates") as clear,
+            patch("server.modules.project_lines.clear_voice_candidates") as clear,
             patch("server.modules.project_repository.write_project") as write,
         ):
             workspace.discard_restored_voice_candidates()
@@ -74,7 +74,7 @@ class WorkspaceTests(unittest.TestCase):
     def test_startup_does_not_rewrite_a_project_without_candidates(self) -> None:
         with (
             patch("server.modules.project_repository.read_project", return_value={"candidates": []}),
-            patch("server.modules.inference.clear_voice_candidates") as clear,
+            patch("server.modules.project_lines.clear_voice_candidates") as clear,
             patch("server.modules.project_repository.write_project") as write,
         ):
             workspace.discard_restored_voice_candidates()

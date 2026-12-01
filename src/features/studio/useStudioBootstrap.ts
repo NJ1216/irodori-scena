@@ -35,8 +35,10 @@ export function useStudioBootstrap(model: StudioEffectModel) {
       await Promise.all([tts, catalog]);
     };
     const bootstrap = async () => {
-      const health = await api.health();
-      if (health.apiSchemaHash !== API_SCHEMA_HASH) throw new Error("DEV APIが古いためアプリの再起動が必要です。");
+      // Only development can pair this screen with a stale API; a release ships both together.
+      if (import.meta.env.DEV && (await api.health()).apiSchemaHash !== API_SCHEMA_HASH) {
+        throw new Error("DEV APIが古いためアプリの再起動が必要です。");
+      }
       // A settings failure keeps the project on screen but is reported with the same message as before.
       const settings = loadSettings().then(
         () => null,

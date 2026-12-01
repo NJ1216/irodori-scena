@@ -830,6 +830,7 @@
     "server/modules/project_container_codec.py",
     "server/modules/project_container_partial.py",
     "server/modules/project_container_paths.py",
+    "server/modules/project_lines.py",
     "server/modules/project_models.py",
     "server/modules/project_patch_routes.py",
     "server/modules/project_patch_service.py",
@@ -1735,6 +1736,7 @@
     "tests/test_gemini_generation.py",
     "tests/test_gemini_model_probe.py",
     "tests/test_global_cast_updates.py",
+    "tests/test_health_schema_hash.py",
     "tests/test_history_bounded_io.py",
     "tests/test_history_media_targets.py",
     "tests/test_history_media_targets_deletion.py",
@@ -1863,6 +1865,7 @@
     "tests/test_project_optimization.py",
     "tests/test_project_patch.py",
     "tests/test_project_pronunciation_backup.py",
+    "tests/test_project_switch_during_tts_load.py",
     "tests/test_pronunciation_dictionary.py",
     "tests/test_pronunciation_dictionary_resolution.py",
     "tests/test_pronunciation_dictionary_scopes.py",
@@ -1910,6 +1913,7 @@
     "tests/test_tts_variant_deletion.py",
     "tests/test_tts_variant_files.py",
     "tests/test_tts_windows_quantized_variants.py",
+    "tests/test_tts_worker_release.py",
     "tests/test_uvicorn_options.py",
     "tests/test_voice_design.py",
     "tests/test_voice_design_generation.py",
@@ -2378,12 +2382,12 @@
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
     "licenses/inventory.json": {
-      "sha256": "2c2bf034bb56491dfa101bae16f8b36ba795b3365e592d7192fbf1f616c82043",
+      "sha256": "bba95f4389e05ffbe310eb02fa9bc1886100c50741b651acbc6959c8d4c9065f",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
     "release-metadata.json": {
-      "sha256": "0b287ced642046ae05a4ce5cff00e5d55ed93276d28eb9e281423a09f5c3e632",
+      "sha256": "89b7b5ad441e5e3998efdc3ae50b8aeba883c952ad4106d261e57f0fdca5539f",
       "rules": ["email-review"],
       "reason": "Public GitHub ID-based noreply commit address for the user-specified repository owner."
     },
@@ -2428,7 +2432,7 @@
       "reason": "Scanner rules and synthetic release-tool test fixtures; no internal note content."
     },
     "release-license-supplements.json": {
-      "sha256": "c0ebdc0e0884cd56c9ab28bd6a35de7b8bfe1283326a3b230dd39cfea65134aa",
+      "sha256": "270f8ade6194ca67c90411d4f0d750e2c75329e0c6baae06f6e4e6d34ad1e461",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },

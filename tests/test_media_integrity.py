@@ -146,7 +146,6 @@ class MediaIntegrityTests(unittest.TestCase):
                 patch("server.modules.project_container.working_root", return_value=root / "workspace"),
                 patch("server.modules.project_container.extract_container", side_effect=extract),
                 patch("server.modules.project_models.StudioProjectModel.model_validate"),
-                patch("server.modules.inference.shutdown_inference_worker"),
                 patch("server.modules.workspace.activate_project_container"),
                 patch("server.modules.workspace.ensure_data_root"),
                 patch("server.modules.history.begin_history_session") as begin_history,

@@ -194,7 +194,7 @@ def _run_test(job: dict[str, Any], cancel: threading.Event) -> None:
             raise InterruptedError
         job["stage"] = "loading"
         if selected["provider"] == "scena-local":
-            deps.shutdown_inference_worker()
+            deps.release_tts_worker("llm-model-test")
         _prepare(selected)
         job["stage"] = "completion"
         try:

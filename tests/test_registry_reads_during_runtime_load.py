@@ -196,5 +196,18 @@ class StartupScreenReadsDuringRuntimeLoadTests(unittest.TestCase):
         self.assertEqual(set(statuses.values()), {200}, statuses)
 
 
+class MacStartupScreenReadsDuringRuntimeLoadTests(StartupScreenReadsDuringRuntimeLoadTests):
+    """On macOS the same reads go through the oMLX runtime registry, which a built-in LLM load holds the lock over."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        for target in (
+            patch.object(jobs.sys, "platform", "darwin"),
+            patch("server.modules.local_llm_runtime.platform.system", return_value="Darwin"),
+        ):
+            target.start()
+            self.addCleanup(target.stop)
+
+
 if __name__ == "__main__":
     unittest.main()
