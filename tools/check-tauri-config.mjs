@@ -72,6 +72,16 @@ assert.match(installerTemplate, /MULTIUSER_EXECUTIONLEVEL Highest/);
 assert.match(installerTemplate, /MULTIUSER_INSTALLMODE_DEFAULT_REGISTRY_VALUENAME "CurrentUser"/);
 assert.doesNotMatch(installerTemplate, /MULTIUSER_INSTALLMODE_DEFAULT_CURRENTUSER/);
 assert.match(installerTemplate, /MULTIUSER_INSTALLMODE_INSTDIR "\$\{PRODUCTNAME\}"/);
+// The updater reads the public latest.json and installs passively; only the
+// Windows release workflow turns on updater artifacts, never a checked-in config.
+assert.deepEqual(release.plugins.updater.endpoints, ["https://github.com/NJ1216/irodori-scena/releases/latest/download/latest.json"]);
+assert.equal(release.plugins.updater.windows.installMode, "passive");
+assert.equal(typeof release.plugins.updater.pubkey, "string");
+assert.ok(release.plugins.updater.pubkey.trim().length > 0, "the updater public key must be set");
+assert.notEqual(release.plugins.updater.pubkey, "UPDATER_PUBKEY_PLACEHOLDER", "the updater public key is still the placeholder");
+for (const config of [release, releaseOverrides, windowsRelease]) {
+  assert.equal(config.bundle?.createUpdaterArtifacts, undefined, "createUpdaterArtifacts belongs only to the release workflow");
+}
 assert.match(tauriRuntime, /const RELEASE_DATA_DIRECTORY: &str = "irodori-SCENA"/);
 assert.equal(JSON.stringify(windowsRelease).includes("omlx"), false);
 for (const key of ["width", "height", "minWidth", "minHeight", "visible"]) {

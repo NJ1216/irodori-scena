@@ -264,6 +264,42 @@ test("rejects empty, stale, duplicate, old-version, and unexpected NSIS outputs"
   assert.notEqual(inspectInstallerEntries([entry(expectedInstallerName(metadata.productName, metadata.version)), entry("trace.log")], { ...metadata, buildStartedAt: 100 }).problems.length, 0);
 });
 
+test("updater artifacts only when requested", () => {
+  const pnpmExe = "C:\\pnpm\\pnpm.exe";
+  const plain = tauriBuildInvocation(pnpmExe, [], {})[1];
+  assert.equal(plain.includes("src-tauri/tauri.updater.conf.json"), false);
+  const signed = tauriBuildInvocation(pnpmExe, ["--", "--verbose"], { SCENA_UPDATER_ARTIFACTS: "1" })[1];
+  const at = signed.indexOf("src-tauri/tauri.updater.conf.json");
+  assert.equal(signed[at - 1], "--config");
+  assert.equal(signed.at(-1), "--verbose");
+  assert.deepEqual(JSON.parse(read("src-tauri/tauri.updater.conf.json")), { bundle: { createUpdaterArtifacts: true } });
+  const sig = `${expectedInstallerName(metadata.productName, metadata.version)}.sig`;
+  const names = [expectedInstallerName(metadata.productName, metadata.version), sig];
+  assert.equal(
+    inspectInstallerEntries(
+      names.map((name) => entry(name)),
+      { ...metadata, buildStartedAt: 100 },
+    ).problems.length,
+    0,
+  );
+});
+
+test("the release workflow signs the installer and publishes latest.json for stable tags", () => {
+  const workflow = read(".github/workflows/windows-release.yml");
+  assert.match(workflow, /SCENA_UPDATER_ARTIFACTS: "1"/);
+  assert.match(workflow, /TAURI_SIGNING_PRIVATE_KEY: \$\{\{ secrets\.TAURI_SIGNING_PRIVATE_KEY \}\}/);
+  assert.match(workflow, /TAURI_SIGNING_PRIVATE_KEY_PASSWORD: \$\{\{ secrets\.TAURI_SIGNING_PRIVATE_KEY_PASSWORD \}\}/);
+  assert.match(workflow, /latest\.json/);
+  // The installer and its signature are uploaded under the dotted name that latest.json points at,
+  // instead of relying on GitHub rewriting the space in "irodori SCENA_...".
+  assert.match(workflow, /\$assetName = "irodori\.SCENA_\$\{version\}_x64-setup\.exe"/);
+  assert.match(workflow, /Move-Item -LiteralPath \$built -Destination \$installer/);
+  assert.match(workflow, /Move-Item -LiteralPath "\$built\.sig" -Destination "\$installer\.sig"/);
+  assert.match(workflow, /url\s+= "https:\/\/github\.com\/NJ1216\/irodori-scena\/releases\/download\/\$env:RELEASE_TAG\/\$assetName"/);
+  assert.ok(workflow.indexOf("Move-Item -LiteralPath $built") < workflow.indexOf("Get-FileHash"), "the checksum names the uploaded file");
+  assert.match(workflow, /-notlike '\*-\*'/);
+});
+
 test("reports the failed stage and its remedy without hiding the original failure", () => {
   const messages = [];
   const failure = new Error("fixture failure");

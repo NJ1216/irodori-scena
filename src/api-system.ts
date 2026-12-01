@@ -41,6 +41,7 @@ export const systemApi = {
     }),
   deletePronunciationEntry: (id: string) => request<{ ok: boolean }>(`/api/pronunciation-dictionary/${id}`, { method: "DELETE" }),
   engineSettings: () => request<{ engineDir: string; engineDirVerified: boolean }>("/api/settings/engine-directory"),
+  updateReadiness: () => request<{ ready: boolean; reasons: string[] }>("/api/app/update-readiness"),
   ttsCatalog: () => request<import("./types").TtsCatalog>("/api/tts/catalog"),
   ttsRegistry: () => request<import("./types").TtsRegistry>("/api/tts/registry"),
   ttsRuntimeStatus: () => request<import("./types").TtsRuntimeStatus>("/api/tts/runtime/status"),

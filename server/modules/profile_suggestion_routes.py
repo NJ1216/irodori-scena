@@ -9,6 +9,11 @@ def _public(job: dict[str, Any]) -> dict[str, Any]:
     return public_job(job, {"request"})
 
 
+def profile_suggestion_active() -> bool:
+    with deps.PROFILE_SUGGESTION_JOBS_LOCK:
+        return any(job.get("status") == "generating" for job in deps.PROFILE_SUGGESTION_JOBS.values())
+
+
 def _snapshot(job_id: str) -> dict[str, Any]:
     deps.evict_terminal_jobs(deps.PROFILE_SUGGESTION_JOBS, deps.PROFILE_SUGGESTION_JOBS_LOCK)
     with deps.PROFILE_SUGGESTION_JOBS_LOCK:

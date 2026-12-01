@@ -55,5 +55,12 @@
     "resources": {
       "resources/ja.lproj/InfoPlist.strings": "ja.lproj/InfoPlist.strings"
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU3RkMxRTRBOUM5REU0Q0QKUldUTjVKMmNTaDc4VjdnVUc3S0g4Y1R2dFJZaTU2akRONXJ0QmJuZnEvUFkrSmFXUnFicERxdnoK",
+      "endpoints": ["https://github.com/NJ1216/irodori-scena/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
   }
 }

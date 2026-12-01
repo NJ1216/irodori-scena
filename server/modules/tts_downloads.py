@@ -52,6 +52,11 @@ def _job(asset_kind: str, asset_id: str) -> tuple[dict[str, Any], threading.Even
         return state, cancel
 
 
+def tts_install_active() -> bool:
+    with TTS_JOB_LOCK:
+        return any(job["state"] not in {"complete", "failed", "cancelled"} for job in TTS_JOBS.values())
+
+
 def _catalog_item(kind: str, asset_id: str) -> dict[str, Any]:
     items = deps.tts_catalog()["engines" if kind == "engine" else "models"]
     item = next((entry for entry in items if entry["id"] == asset_id), None)

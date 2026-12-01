@@ -1,0 +1,71 @@
+/* Update toast: the shared Toast supplies the surface, position and buttons. */
+.app-update-headings {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  gap: var(--scena-space-1);
+  list-style: none;
+}
+.app-update-headings li {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: var(--scena-space-2);
+}
+.app-update-headings .app-update-group {
+  flex: none;
+  color: var(--scena-text-muted);
+  white-space: nowrap;
+}
+/* One line each; the title attribute holds the full heading. */
+.app-update-headings .app-update-heading {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-update-more {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--scena-space-3);
+}
+.app-update-more .subtle {
+  margin-right: auto;
+}
+.app-update-notes-link.quiet-button {
+  display: inline-flex;
+  min-height: 0;
+  align-items: center;
+  gap: var(--scena-space-1);
+  padding: var(--scena-space-1) var(--scena-space-2);
+  border-color: transparent;
+  font-size: var(--type-small-size);
+}
+.app-update-progress {
+  display: grid;
+  gap: var(--scena-space-1);
+}
+.app-update-progress > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--scena-space-2);
+}
+.app-update-progress .progress-bar {
+  width: 100%;
+}
+.app-update-progress small {
+  color: var(--scena-text-muted);
+}
+/* Settings: the shared choice row, kept on one line inside the panel's stacked labels. */
+.app-update-setting .choice-option {
+  display: inline-flex;
+  margin: 0;
+  color: var(--scena-text);
+  font-weight: 400;
+}
+.app-update-setting .choice-option input {
+  width: auto;
+}

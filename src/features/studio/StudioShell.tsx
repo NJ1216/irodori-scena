@@ -7,6 +7,7 @@ import { MainWindowFooter } from "./MainWindowFooter";
 import { ProjectLoadingOverlay } from "./ProjectLoadingOverlay";
 import { StudioActiveView } from "./StudioActiveView";
 import { StudioDialogs } from "./StudioDialogs";
+import { AppUpdateStartup } from "../update/AppUpdateStartup";
 import { RhubarbStartupUpdate } from "./RhubarbStartupUpdate";
 import { StudioHeader } from "./StudioHeader";
 import { loadCharactersView } from "./secondaryTabLoaders";
@@ -45,6 +46,7 @@ export function StudioShell({ model }: { model: StudioController }) {
       <StudioActiveView model={model} />
       <MainWindowFooter onInsertEmoji={model.insertExpressionEmoji} />
       <StudioDialogs model={model} />
+      <AppUpdateStartup model={model} />
       <RhubarbStartupUpdate />
       <FileDropOverlay drop={draggedFiles} />
       <ProjectLoadingOverlay visible={projectLoading} />

@@ -1,6 +1,8 @@
+import "../update/app-update.css";
 import { LineStatusIcon } from "../script/LineStatusIcon";
 import { Card, Section } from "./StyleGuideParts";
 import { FieldError, FormError } from "../shared/InlineValidation";
+import { Toast } from "../shared/Toast";
 import { audit, auditSummary } from "./styleGuideAudit";
 
 function TakeTooltipPreview() {
@@ -36,7 +38,7 @@ function TakeTooltipPreview() {
 
 export function FeedbackSection() {
   return (
-    <Section id="feedback" title="状態とフィードバック" source="script.css / characters.css / centered-notice.css">
+    <Section id="feedback" title="状態とフィードバック" source="script.css / characters.css / centered-notice.css / toast.css">
       <div className="styleguide-grid">
         <Card>
           <p className="styleguide-notice" role="status">
@@ -68,6 +70,52 @@ export function FeedbackSection() {
             </aside>
           </div>
           <p className="subtle">CenteredNotice。ダイアログ中の通知（neutral、背景を暗くし、閉じる・Esc・背景クリックで閉じる）と破壊的操作の確認（danger）で共通です。</p>
+        </Card>
+        <Card>
+          <h3>トースト</h3>
+          <div className="styleguide-toast-preview">
+            <Toast
+              title="新しい版があります"
+              description="v26.12.2（いまの版 v26.12.1）"
+              onClose={() => undefined}
+              actions={
+                <>
+                  <button type="button" className="quiet-button">
+                    あとで
+                  </button>
+                  <button type="button" className="secondary">
+                    今すぐ更新
+                  </button>
+                </>
+              }
+            >
+              <p className="subtle">通常。画面を暗くせず、右下に控えめに出します。</p>
+            </Toast>
+            <Toast title="新しい版があります" description="v26.12.2（いまの版 v26.12.1）">
+              <div className="app-update-progress">
+                <div>
+                  <span>更新をダウンロードしています…</span>
+                  <b>40%</b>
+                </div>
+                <span className="progress-bar determinate" role="progressbar" aria-label="取得状況の見本" aria-valuemin={0} aria-valuemax={100} aria-valuenow={40}>
+                  <i style={{ width: "40%" }} />
+                </span>
+              </div>
+            </Toast>
+            <Toast
+              title="新しい版があります"
+              description="v26.12.2（いまの版 v26.12.1）"
+              onClose={() => undefined}
+              actions={
+                <button type="button" className="quiet-button">
+                  閉じる
+                </button>
+              }
+            >
+              <FieldError message="更新をダウンロードできませんでした。" />
+            </Toast>
+          </div>
+          <p className="subtle">Toast。右下に固定する非モーダルの通知です（フッターの上、ダイアログの下）。背景を暗くせず、フォーカスも奪いません。進行中は×とボタンを隠します。ボタンは小さく、控えめな役割（secondary / quiet）を使います。</p>
         </Card>
         <Card>
           <h3>入力チェック</h3>

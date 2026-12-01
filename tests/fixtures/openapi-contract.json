@@ -82,6 +82,10 @@
     ],
     [
       "GET",
+      "/api/app/update-readiness"
+    ],
+    [
+      "GET",
       "/api/casts/import/{session_id}/media/{incoming_key}/{asset_name}"
     ],
     [

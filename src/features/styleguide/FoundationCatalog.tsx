@@ -69,6 +69,15 @@ export function FoundationCatalog() {
         </div>
       </article>
       <article className="styleguide-card">
+        <h3>トーストの層と幅</h3>
+        <p>
+          <code>--scena-z-toast</code>: 50。フッター（45）より上、ダイアログ（<code>--scena-z-modal</code> 100）より下です。
+        </p>
+        <p>
+          <code>--scena-toast-width</code>: 360px。右下に固定するトーストの幅です。
+        </p>
+      </article>
+      <article className="styleguide-card">
         <h3>ツールチップ</h3>
         <p>共通のQuickTooltipを使用します。titleは80ms後、data-scena-tooltipはホバー・フォーカス時に即時表示します。</p>
         <button type="button" className="secondary" data-scena-tooltip="ダウンロードサイズ：2.0 GB">

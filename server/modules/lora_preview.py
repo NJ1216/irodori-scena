@@ -58,6 +58,11 @@ def _purge():
             del JOBS[identifier]
 
 
+def preview_active() -> bool:
+    with LOCK:
+        return any(job["status"] == "generating" for job in JOBS.values())
+
+
 def _public(job):
     return {key: job[key] for key in ("id", "status", "audioUrl", "error")}
 

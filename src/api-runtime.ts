@@ -106,6 +106,33 @@ export async function saveLocalApiFile(localPath: string, fileName: string) {
   return true;
 }
 
+export type AppUpdateInfo = { currentVersion: string; latestVersion: string; releaseUrl: string; notes: string; installable: boolean };
+export type AppUpdateProgress = { downloaded: number; total: number | null };
+
+export async function checkAppUpdate(): Promise<AppUpdateInfo | null> {
+  if (!isTauri) return null;
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<AppUpdateInfo | null>("app_update_check");
+}
+
+// Downloads and verifies the offered installer; Rust keeps it for installAppUpdate.
+export async function downloadAppUpdate(onProgress: (progress: AppUpdateProgress) => void): Promise<null> {
+  if (!isTauri) return null;
+  const { invoke, Channel } = await import("@tauri-apps/api/core");
+  const channel = new Channel<AppUpdateProgress>();
+  channel.onmessage = onProgress;
+  await invoke("app_update_download", { onProgress: channel });
+  return null;
+}
+
+// On success the installer takes over and the app exits, so this does not normally resolve.
+export async function installAppUpdate(): Promise<null> {
+  if (!isTauri) return null;
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("app_update_install");
+  return null;
+}
+
 export async function openExternal(url: string) {
   const scheme = new URL(url).protocol;
   if (scheme !== "http:" && scheme !== "https:") throw new Error("HTTP(S) のURLだけを開けます。");

@@ -11,6 +11,7 @@
 @import "./styles/character-picker.css";
 @import "./styles/primitives.css";
 @import "./styles/centered-notice.css";
+@import "./styles/toast.css";
 @import "./styles/scrollbar.css";
 @import "./styles/pronunciation.css";
 @import "./styles/about.css";

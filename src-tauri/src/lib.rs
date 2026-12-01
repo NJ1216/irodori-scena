@@ -5,6 +5,7 @@ mod api_supervisor;
 #[path = "api_supervisor_windows.rs"]
 mod api_supervisor;
 mod api_supervisor_common;
+mod app_update;
 mod open_files;
 
 use std::path::PathBuf;
@@ -330,12 +331,16 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             api_connection,
             stream_api_download,
             copy_local_file,
             accelerator_topology,
             installation_identity,
+            app_update::app_update_check,
+            app_update::app_update_download,
+            app_update::app_update_install,
             open_files::drain_open_file_requests
         ])
         .manage(ApiProcessState::new())

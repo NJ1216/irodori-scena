@@ -65,8 +65,10 @@ export function platformPnpmInvocation(platform, npmExecPath, args) {
   return platform === "win32" ? pnpmInvocation(npmExecPath, args) : ["pnpm", args];
 }
 
-export function tauriBuildInvocation(npmExecPath, forwarded = []) {
-  return pnpmInvocation(npmExecPath, ["exec", "tauri", "build", "--target", WINDOWS_TARGET, "--bundles", "nsis", "--config", "src-tauri/tauri.windows.release.conf.json", ...forwarded.filter((argument) => argument !== "--")]);
+// Only the release workflow signs updater artifacts; ordinary local builds never need the private key.
+export function tauriBuildInvocation(npmExecPath, forwarded = [], env = process.env) {
+  const updater = env.SCENA_UPDATER_ARTIFACTS === "1" ? ["--config", "src-tauri/tauri.updater.conf.json"] : [];
+  return pnpmInvocation(npmExecPath, ["exec", "tauri", "build", "--target", WINDOWS_TARGET, "--bundles", "nsis", "--config", "src-tauri/tauri.windows.release.conf.json", ...updater, ...forwarded.filter((argument) => argument !== "--")]);
 }
 
 export function expectedInstallerName(productName, version) {
@@ -84,7 +86,8 @@ export function inspectInstallerEntries(entries, { productName, version, buildSt
   if (installers.length === 1 && installers[0].mtimeMs < buildStartedAt) {
     problems.push(`${installers[0].name} は今回のビルド開始前に生成された成果物です。`);
   }
-  const unexpected = entries.filter((entry) => !entry.name.endsWith("-setup.exe"));
+  // The updater signature sits beside the installer when updater artifacts are requested.
+  const unexpected = entries.filter((entry) => !entry.name.endsWith("-setup.exe") && entry.name !== `${expected}.sig`);
   if (unexpected.length) problems.push(`NSIS出力に想定外の項目があります: ${unexpected.map((entry) => entry.name).join(", ")}`);
   return { installer: problems.length === 0 ? installers[0] : null, problems };
 }

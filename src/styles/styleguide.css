@@ -512,6 +512,16 @@
   background: var(--scena-surface-raised);
   border-radius: var(--scena-radius-sm);
 }
+.styleguide-toast-preview {
+  display: grid;
+  gap: var(--scena-space-3);
+}
+.styleguide-toast-preview .toast {
+  position: static;
+  width: auto;
+  max-width: 100%;
+  animation: none;
+}
 .styleguide-centered-notice-preview {
   display: grid;
   gap: var(--scena-space-3);

@@ -1,0 +1,85 @@
+/* Shared toast: compact, non-modal notice in the bottom-right corner. Never dims the studio. */
+.toast {
+  position: fixed;
+  right: var(--scena-space-4);
+  bottom: calc(var(--studio-footer-height, 0px) + var(--scena-space-4));
+  z-index: var(--scena-z-toast);
+  display: grid;
+  gap: var(--scena-space-2);
+  width: var(--scena-toast-width);
+  max-width: calc(100vw - var(--scena-space-4) * 2);
+  box-sizing: border-box;
+  padding: var(--scena-space-3) var(--scena-space-4);
+  color: var(--scena-text-strong);
+  background: var(--scena-surface-raised);
+  border: 1px solid var(--scena-border);
+  border-radius: var(--scena-radius-control);
+  box-shadow: var(--scena-shadow-md);
+  font-size: var(--type-small-size);
+  animation: scena-toast-enter var(--scena-reveal-duration) var(--scena-reveal-easing);
+}
+@keyframes scena-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--scena-space-2));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+.toast p {
+  margin: 0;
+}
+.toast-header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--scena-space-2);
+}
+.toast-title {
+  min-width: 0;
+  font-size: var(--type-body-size);
+}
+.toast-description {
+  margin: 0;
+  color: var(--scena-text-muted);
+}
+.toast-close {
+  display: inline-flex;
+  width: var(--scena-space-5);
+  height: var(--scena-space-5);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--scena-text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--scena-radius-circle);
+  font-size: var(--type-body-size);
+  line-height: 1;
+}
+.toast-close:not(:disabled):hover {
+  color: var(--scena-brand-strong);
+  background: var(--scena-brand-soft);
+}
+.toast-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--scena-space-2);
+}
+/* Small buttons: the toast is optional, so its choices stay quiet. */
+.toast-actions button {
+  min-height: 0;
+  padding: var(--scena-space-1) var(--scena-space-3);
+  font-size: var(--type-small-size);
+}
+.toast-actions .quiet-button {
+  color: var(--scena-text-muted);
+  border-color: transparent;
+}

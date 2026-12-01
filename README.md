@@ -8,7 +8,7 @@
 
 ![台本の画面](docs/public/images/screenshot-script.webp)
 
-WindowsとMacで使えるベータ版です。Windows版はインストーラーを配布します。Mac版は完成したアプリを配布しないため、ソースコードから各自でビルド（アプリを組み立てること）して使います。自動更新はありません。
+WindowsとMacで使えるベータ版です。Windows版はインストーラーを配布します。Mac版は完成したアプリを配布しないため、ソースコードから各自でビルド（アプリを組み立てること）して使います。Windows版は起動時に新しい版を確認し、確認後に自動で更新できます。Mac版は新しい版を知らせるだけで、更新は自分でビルドし直します。
 
 ## 動作環境
 
@@ -56,7 +56,7 @@ WindowsとMacで使えるベータ版です。Windows版はインストーラー
 
 ## Windowsにインストールする
 
-1. [Releases](https://github.com/NJ1216/irodori-scena/releases) から `irodori SCENA_<バージョン>_x64-setup.exe` を入手します。
+1. [Releases](https://github.com/NJ1216/irodori-scena/releases) から `irodori.SCENA_<バージョン>_x64-setup.exe` を入手します。
 2. ダブルクリックして、画面の案内に従ってインストールします。
 
 インストーラーには発行元の署名がないため、「WindowsによってPCが保護されました」と表示されることがあります。その場合は「詳細情報」を押し、「実行」を選んでください。

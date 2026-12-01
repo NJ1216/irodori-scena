@@ -2642,6 +2642,20 @@
       ]
     },
     {
+      "id": "cargo:jni-macros@0.22.4",
+      "license": "MIT OR Apache-2.0",
+      "archiveUrl": "https://static.crates.io/crates/jni-macros/jni-macros-0.22.4.crate",
+      "archiveSha256": "a00109accc170f0bdb141fed3e393c565b6f5e072365c3bd58f5b062591560a3",
+      "files": [
+        "licenses/texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+        "licenses/texts/fea1d5bf3dd71605ce5d7d2ff695c1837e914c77195e523a86b5391716477960.txt"
+      ],
+      "upstreamNoticeSources": [
+        "https://raw.githubusercontent.com/jni-rs/jni-rs/33045a124105c939d1e2cbdcb5a39e5d868ffa03/LICENSE-MIT",
+        "https://raw.githubusercontent.com/jni-rs/jni-rs/33045a124105c939d1e2cbdcb5a39e5d868ffa03/LICENSE-APACHE"
+      ]
+    },
+    {
       "ecosystem": "cargo",
       "name": "jni-sys-macros",
       "version": "0.4.1",
@@ -2701,6 +2715,20 @@
       "files": [
         "licenses/texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
         "licenses/texts/fea1d5bf3dd71605ce5d7d2ff695c1837e914c77195e523a86b5391716477960.txt"
+      ]
+    },
+    {
+      "id": "cargo:jni@0.22.4",
+      "license": "MIT OR Apache-2.0",
+      "archiveUrl": "https://static.crates.io/crates/jni/jni-0.22.4.crate",
+      "archiveSha256": "5efd9a482cf3a427f00d6b35f14332adc7902ce91efb778580e180ff90fa3498",
+      "files": [
+        "licenses/texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+        "licenses/texts/fea1d5bf3dd71605ce5d7d2ff695c1837e914c77195e523a86b5391716477960.txt"
+      ],
+      "upstreamNoticeSources": [
+        "https://raw.githubusercontent.com/jni-rs/jni-rs/5ae9458a4ec44c5318f37ddc7569c1d4ae8a69e7/LICENSE-MIT",
+        "https://raw.githubusercontent.com/jni-rs/jni-rs/5ae9458a4ec44c5318f37ddc7569c1d4ae8a69e7/LICENSE-APACHE"
       ]
     },
     {
@@ -3369,6 +3397,18 @@
       "archiveUrl": "https://static.crates.io/crates/objc2-io-surface/objc2-io-surface-0.3.2.crate",
       "archiveSha256": "180788110936d59bab6bd83b6060ffdfffb3b922ba1396b312ae795e1de9d81d",
       "status": "collected",
+      "files": [
+        "licenses/texts/7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54.txt"
+      ],
+      "upstreamNoticeSources": [
+        "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+      ]
+    },
+    {
+      "id": "cargo:objc2-osa-kit@0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "archiveUrl": "https://static.crates.io/crates/objc2-osa-kit/objc2-osa-kit-0.3.2.crate",
+      "archiveSha256": "f112d1746737b0da274ef79a23aac283376f335f4095a083a267a082f21db0c0",
       "files": [
         "licenses/texts/7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54.txt"
       ],
@@ -4363,6 +4403,20 @@
       "files": [
         "licenses/texts/45fd05c4865e7c350b98ad7ac50e1b15462d49af4a91e9b0c9dd933dc9a69742.txt",
         "licenses/texts/9117d922e667125508dde62b02c1f57ed22f5ad21eb536aa2e2d99e1c796e639.txt"
+      ]
+    },
+    {
+      "id": "cargo:rustls-platform-verifier-android@0.2.0",
+      "license": "MIT OR Apache-2.0",
+      "archiveUrl": "https://static.crates.io/crates/rustls-platform-verifier-android/rustls-platform-verifier-android-0.2.0.crate",
+      "archiveSha256": "eec689c0bc40ff2458a5977b6619cb718087084a18e02a131c599b62d05e1a5f",
+      "files": [
+        "licenses/texts/1c7cf76689c837a68ed8d704994e52a0f2940c087958f860d17f3186afbdcc0c.txt",
+        "licenses/texts/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4.txt"
+      ],
+      "upstreamNoticeSources": [
+        "https://raw.githubusercontent.com/rustls/rustls-platform-verifier/252e25161a91af476cbea620e29d277592d27ec7/LICENSE-MIT",
+        "https://raw.githubusercontent.com/rustls/rustls-platform-verifier/252e25161a91af476cbea620e29d277592d27ec7/LICENSE-APACHE"
       ]
     },
     {
@@ -13937,17 +13991,17 @@
     "date": "2026-11-24",
     "basis": "docs/public/licensing.md",
     "assetEvidence": "NJ confirmed the application icon was commissioned through Codex and is safe to publish on 2026-09-06.",
-    "dependencyEvidence": "Re-reviewed 2026-11-24 against the 2026-09-16 review: 6 new entries (Irodori-TTS v4 Large and Large-Quantized under the Gemma Terms, downloaded by the user at run time and never bundled; flatbuffers Apache-2.0; onnxruntime MIT; scipy 1.18.1 BSD-3-Clause with bundled-library notices; zstandard BSD-3-Clause), no removed entries and no changed licenses. Re-reviewed again 2026-11-24 after updating tauri-build 2.6.3 to 2.7.6 (fixes resource staging with Cargo 1.100's build folder layout): 23 added and 22 removed Cargo entries, all Apache-2.0, MIT, BSD-3-Clause, Zlib or MPL-2.0 (cssparser 0.37, cssparser-macros 0.7.1, selectors 0.38 unmodified, as before); no changed licenses. Re-reviewed again 2026-11-25 after the startup, uninstall and size work: no added entries; removed python-dotenv, python-multipart, uvloop and websockets (Python) and 21 Cargo entries; pnpm specifiers pinned to the already locked versions; tts_catalog.py changed only GPU memory requirements (no new models); no changed licenses. Re-reviewed 2026-11-27 for v26.11.27: added @types/node 26.6.11 and its dependency undici-types 8.9.0 (both MIT, npm devDependencies used only to type-check tests and build configuration, never bundled); the version moved to 26.11.27 in release metadata and the Python and Cargo locks; no removed entries and no changed licenses. Re-reviewed 2026-11-28 for v26.11.28: only the version moved to 26.11.28 in release metadata and the Python and Cargo locks; no added or removed entries and no changed licenses. Re-reviewed 2026-12-01 for v26.12.1: only the version moved to 26.12.1 in release metadata and the Python and Cargo locks; no added or removed entries and no changed licenses.",
+    "dependencyEvidence": "Re-reviewed 2026-11-24 against the 2026-09-16 review: 6 new entries (Irodori-TTS v4 Large and Large-Quantized under the Gemma Terms, downloaded by the user at run time and never bundled; flatbuffers Apache-2.0; onnxruntime MIT; scipy 1.18.1 BSD-3-Clause with bundled-library notices; zstandard BSD-3-Clause), no removed entries and no changed licenses. Re-reviewed again 2026-11-24 after updating tauri-build 2.6.3 to 2.7.6 (fixes resource staging with Cargo 1.100's build folder layout): 23 added and 22 removed Cargo entries, all Apache-2.0, MIT, BSD-3-Clause, Zlib or MPL-2.0 (cssparser 0.37, cssparser-macros 0.7.1, selectors 0.38 unmodified, as before); no changed licenses. Re-reviewed again 2026-11-25 after the startup, uninstall and size work: no added entries; removed python-dotenv, python-multipart, uvloop and websockets (Python) and 21 Cargo entries; pnpm specifiers pinned to the already locked versions; tts_catalog.py changed only GPU memory requirements (no new models); no changed licenses. Re-reviewed 2026-11-27 for v26.11.27: added @types/node 26.6.11 and its dependency undici-types 8.9.0 (both MIT, npm devDependencies used only to type-check tests and build configuration, never bundled); the version moved to 26.11.27 in release metadata and the Python and Cargo locks; no removed entries and no changed licenses. Re-reviewed 2026-11-28 for v26.11.28: only the version moved to 26.11.28 in release metadata and the Python and Cargo locks; no added or removed entries and no changed licenses. Re-reviewed 2026-12-01 for v26.12.1: only the version moved to 26.12.1 in release metadata and the Python and Cargo locks; no added or removed entries and no changed licenses. Re-reviewed 2026-12-01 again for the reissued v26.12.1 with the app update feature: added 50 Cargo entries for tauri-plugin-updater 2.12.0 (Apache-2.0 OR MIT), its signature check minisign-verify (MIT), the rustls HTTPS stack (rustls, rustls-webpki, ring, hyper-rustls, tokio-rustls, quinn and helpers; Apache-2.0, ISC, MIT, BSD-3-Clause for subtle) with webpki-roots and webpki-root-certs (CDLA-Permissive-2.0, texts included in the notices), archive readers zip, tar and cfb (MIT or MIT/Apache-2.0) and platform helpers (windows-registry, schannel, security-framework, system-configuration, jni; MIT or Apache-2.0); every license is permissive and already present in the notices; no removed entries and no changed licenses.",
     "limitations": "Covers the SCENA source snapshot and collected notices, not dependency source trees, model weights, or arbitrary user-added models.",
-    "sha256": "b5e8f97bf6d40ac86dba3eac132934ddd41efb2f7584af5f8f92e0ef42bbca8e"
+    "sha256": "b53ea3ba08d7ffd51554623fc0cb45a98a650bdd25f4a0e6456d6a6fe4b5baab"
   },
   "binaryReview": {
     "scope": "windows-x64-nsis",
     "date": "2026-11-24",
     "basis": "docs/public/licensing.md",
     "bundledComponents": "Tauri application (cargo scope build-and-application), PyInstaller API sidecar with CPython (build-and-api, bundled-python-runtime), uv environment manager (bundled-environment-manager), compressed third-party notices shown in the app, NSIS installer stub, WebView2 download bootstrapper.",
-    "evidence": "Bundle composition from src-tauri/tauri.windows.release.conf.json and tools/pyinstaller/scena-api.spec; tools/audit-pyinstaller-bundle.py enforces the sidecar contents during pnpm tauri:build:windows (Gitea Actions run 40 for v26.11.24 passed). MPL-2.0 files (cssparser, selectors, dtoa-short, option-ext, certifi, tqdm) are unmodified and their source is available from the listed registries; PyInstaller bootloader is GPL-2.0-or-later with the distribution exception; LGPL eslint-plugin-sonarjs and lightningcss are build tools only; CDLA-Permissive-2.0 webpki-roots text is included in the notices; NSIS stub is zlib licensed. Re-reviewed 2026-11-25: scena-api.spec now excludes more modules (numpy, watchfiles, hf_xet, interpreter tooling) and adds nothing; installer.nsi and installer-hooks.nsh only change uninstall defaults and remove stale runtime folders on install, with the same NSIS stub; Gitea Actions run 48 for v26.11.24 passed. Re-reviewed 2026-11-27 for v26.11.27: the bundle-defining files are unchanged; the only lock change is the dev-only type definitions above, which the Vite build and the sidecar do not include; Gitea Actions run 62 for v26.11.27 passed. Re-reviewed 2026-11-28 for v26.11.28: the bundle-defining files and dependency locks are unchanged apart from the version; Gitea Actions run 63 for v26.11.28 passed. Re-reviewed 2026-12-01 for v26.12.1: the bundle-defining files and dependency locks are unchanged apart from the version.",
+    "evidence": "Bundle composition from src-tauri/tauri.windows.release.conf.json and tools/pyinstaller/scena-api.spec; tools/audit-pyinstaller-bundle.py enforces the sidecar contents during pnpm tauri:build:windows (Gitea Actions run 40 for v26.11.24 passed). MPL-2.0 files (cssparser, selectors, dtoa-short, option-ext, certifi, tqdm) are unmodified and their source is available from the listed registries; PyInstaller bootloader is GPL-2.0-or-later with the distribution exception; LGPL eslint-plugin-sonarjs and lightningcss are build tools only; CDLA-Permissive-2.0 webpki-roots text is included in the notices; NSIS stub is zlib licensed. Re-reviewed 2026-11-25: scena-api.spec now excludes more modules (numpy, watchfiles, hf_xet, interpreter tooling) and adds nothing; installer.nsi and installer-hooks.nsh only change uninstall defaults and remove stale runtime folders on install, with the same NSIS stub; Gitea Actions run 48 for v26.11.24 passed. Re-reviewed 2026-11-27 for v26.11.27: the bundle-defining files are unchanged; the only lock change is the dev-only type definitions above, which the Vite build and the sidecar do not include; Gitea Actions run 62 for v26.11.27 passed. Re-reviewed 2026-11-28 for v26.11.28: the bundle-defining files and dependency locks are unchanged apart from the version; Gitea Actions run 63 for v26.11.28 passed. Re-reviewed 2026-12-01 for v26.12.1: the bundle-defining files and dependency locks are unchanged apart from the version. Re-reviewed 2026-12-01 again for the reissued v26.12.1: the Tauri application now links tauri-plugin-updater and the rustls stack listed in the source review (all permissive, notices regenerated and shown in the app); the bundle-defining files are unchanged, and the GitHub workflow additionally publishes an updater signature (.sig) and latest.json, which carry no third-party code; Gitea Actions run 72 for v26.12.1 passed.",
     "limitations": "Unsigned installer. Covers the Windows x64 NSIS installer built from the same locked dependencies; models, CUDA runtimes and managed environments downloaded after installation keep their own terms. A change to the bundle-defining files or locks requires a new review.",
-    "sha256": "e9c6753abfc04588b0b3242925460ca62a74429171b7037cac983a676428bedc"
+    "sha256": "ac370fb1249d88536747a85fd31861723d72264a8a058cb6b05fc2e4aa48f042"
   }
 }

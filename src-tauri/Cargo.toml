@@ -22,8 +22,11 @@ tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
-# Streams only loopback http:// responses from the local API, so no TLS backend.
-reqwest = { version = "0.12", default-features = false }
+tauri-plugin-updater = "2"
+semver = "1"
+# Streams loopback http:// responses from the local API and fetches the public
+# GitHub latest-release JSON over HTTPS (rustls) for the update check.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 core-foundation = "0.10"

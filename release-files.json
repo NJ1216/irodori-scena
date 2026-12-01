@@ -74,6 +74,7 @@
     "licenses/texts/1a9c55b2961f5e3062e181fa55666c44d011fc3cc03ed6d4fa4321c51f2a5ec5.txt",
     "licenses/texts/1abdbbd4e3f95e56c79d4a8af190254c23ddb14db34aadadfafef9c3af041113.txt",
     "licenses/texts/1b22b049b5267d6dfc23a67bf4a84d8ec04b9fdfb1a51d360e42b4342c8b4154.txt",
+    "licenses/texts/1c7cf76689c837a68ed8d704994e52a0f2940c087958f860d17f3186afbdcc0c.txt",
     "licenses/texts/1cbe51b907662f6cb1492b16c359384a595180bf0e4d101603ed525e75c4e484.txt",
     "licenses/texts/1d85bd754b04ceec93e98e890edd1fa3c6a22e81bcb32135806beeccefa51cd1.txt",
     "licenses/texts/1dd8eca0f83669e75fa119e34fb9e1be9d16e3e9b6368962b8019db6e8ae5f7b.txt",
@@ -892,6 +893,7 @@
     "server/modules/tts_runtime.py",
     "server/modules/tts_variant_files.py",
     "server/modules/tts_windows_quantized_variants.py",
+    "server/modules/update_readiness.py",
     "server/modules/voice_design.py",
     "server/modules/voice_design_generation.py",
     "server/modules/voice_reference.py",
@@ -923,6 +925,8 @@
     "src-tauri/src/api_supervisor.rs",
     "src-tauri/src/api_supervisor_common.rs",
     "src-tauri/src/api_supervisor_windows.rs",
+    "src-tauri/src/app_update.rs",
+    "src-tauri/src/app_update_windows.rs",
     "src-tauri/src/bin/dev-app-probe.rs",
     "src-tauri/src/lib.rs",
     "src-tauri/src/main.rs",
@@ -930,6 +934,7 @@
     "src-tauri/tauri.conf.json",
     "src-tauri/tauri.dev.conf.json",
     "src-tauri/tauri.release.conf.json",
+    "src-tauri/tauri.updater.conf.json",
     "src-tauri/tauri.windows.conf.json",
     "src-tauri/tauri.windows.release.conf.json",
     "src-tauri/windows/installer-hooks.nsh",
@@ -1257,6 +1262,8 @@
     "src/features/script/useScriptEditorKeyboard.test.tsx",
     "src/features/script/useScriptEditorKeyboard.ts",
     "src/features/script/virtualCueRange.ts",
+    "src/features/settings/AppUpdateSetting.test.tsx",
+    "src/features/settings/AppUpdateSetting.tsx",
     "src/features/settings/BuiltInLlmDialog.addition.test.tsx",
     "src/features/settings/BuiltInLlmDialog.polling.test.tsx",
     "src/features/settings/BuiltInLlmDialog.test.ts",
@@ -1343,6 +1350,8 @@
     "src/features/shared/QuickTooltip.tsx",
     "src/features/shared/ResettableRangeInput.tsx",
     "src/features/shared/StepHeading.tsx",
+    "src/features/shared/Toast.test.tsx",
+    "src/features/shared/Toast.tsx",
     "src/features/shared/audioEngine.test.ts",
     "src/features/shared/audioEngine.ts",
     "src/features/shared/decodedAudioPlayer.test.ts",
@@ -1377,6 +1386,7 @@
     "src/features/shared/useInlineValidation.ts",
     "src/features/shared/useSequentialPolling.test.tsx",
     "src/features/shared/useSequentialPolling.ts",
+    "src/features/shared/useStartupNoticeTurn.ts",
     "src/features/studio/AboutDialog.test.tsx",
     "src/features/studio/AboutDialog.tsx",
     "src/features/studio/AutoGenerationConflictDialog.tsx",
@@ -1401,6 +1411,7 @@
     "src/features/studio/ResourceMeterIcon.tsx",
     "src/features/studio/RhubarbStartupUpdate.test.tsx",
     "src/features/studio/RhubarbStartupUpdate.tsx",
+    "src/features/studio/StartupNotices.test.tsx",
     "src/features/studio/StudioActiveView.tsx",
     "src/features/studio/StudioApp.tsx",
     "src/features/studio/StudioDialogHosts.tsx",
@@ -1552,6 +1563,15 @@
     "src/features/styleguide/styleGuideAudit.ts",
     "src/features/styleguide/styleGuideNavigation.test.ts",
     "src/features/styleguide/styleGuideNavigation.ts",
+    "src/features/update/AppUpdateToast.test.tsx",
+    "src/features/update/AppUpdateToast.tsx",
+    "src/features/update/AppUpdateStartup.test.tsx",
+    "src/features/update/AppUpdateStartup.tsx",
+    "src/features/update/app-update.css",
+    "src/features/update/appUpdateSetting.test.ts",
+    "src/features/update/appUpdateSetting.ts",
+    "src/features/update/releaseHeadings.test.ts",
+    "src/features/update/releaseHeadings.ts",
     "src/generated/api-schema-hash.ts",
     "src/generated/openapi.ts",
     "src/installationIdentity.ts",
@@ -1577,6 +1597,7 @@
     "src/styles/scrollbar.css",
     "src/styles/shell-and-draft.css",
     "src/styles/styleguide.css",
+    "src/styles/toast.css",
     "src/styles/tokens.css",
     "src/types.ts",
     "src/types/jobs.ts",
@@ -1914,6 +1935,7 @@
     "tests/test_tts_variant_files.py",
     "tests/test_tts_windows_quantized_variants.py",
     "tests/test_tts_worker_release.py",
+    "tests/test_update_readiness.py",
     "tests/test_uvicorn_options.py",
     "tests/test_voice_design.py",
     "tests/test_voice_design_generation.py",
@@ -2052,7 +2074,7 @@
   ],
   "exceptions": {
     "THIRD_PARTY_NOTICES.md": {
-      "sha256": "0e550897ad067c937707d4b827057c58b77aa2c00a1b9690958a8993b2ce851d",
+      "sha256": "2ae1a552f5c6235904e1ee9800fa6faf117ea5545092478a4c54cfcae71b9fe0",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
@@ -2382,7 +2404,7 @@
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
     "licenses/inventory.json": {
-      "sha256": "bba95f4389e05ffbe310eb02fa9bc1886100c50741b651acbc6959c8d4c9065f",
+      "sha256": "2fa150accf17bcef832df96bf7d73bd9828d49cd7263a860e27cce24910d1696",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
@@ -2432,7 +2454,7 @@
       "reason": "Scanner rules and synthetic release-tool test fixtures; no internal note content."
     },
     "release-license-supplements.json": {
-      "sha256": "270f8ade6194ca67c90411d4f0d750e2c75329e0c6baae06f6e4e6d34ad1e461",
+      "sha256": "639ce1ac857191f59db6aed7e01d5c32cba4266432c673ac2d5a032e47f54762",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
@@ -2477,7 +2499,7 @@
       "reason": "Reviewed upstream package author/copyright attribution; not the application author’s private contact information."
     },
     "public/third-party-licenses.json.gz": {
-      "sha256": "503bac07d45d758090008f3435041baf891d8bb523855a29f3280a22c2f2930f",
+      "sha256": "578f9f55554f49445096a4401e79d3e5c9257ca6b538ce2efd9e5c0ba212884d",
       "rules": ["email-review"],
       "reason": "Lossless compressed display data derived from the reviewed inventory; email values are retained upstream copyright/author notices."
     },

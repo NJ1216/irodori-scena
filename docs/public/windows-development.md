@@ -45,7 +45,7 @@ NVIDIA GPUでは固定環境のCUDA backendを使用し、CUDAデバイスがな
 
 ## Windows 11 x64 ローカル検証ビルド
 
-Windows 11 x64では、最新版をfast-forwardで取り込んだ後に`pnpm.cmd tauri build`を1回実行すると、未署名のNSISインストーラーを作成できます。PowerShellでは実行ポリシーによる`pnpm.ps1`の拒否を避けるため、Windowsの手順では`pnpm.cmd`を使用します。コマンドは環境を先に検査し、前回のWindows生成物だけを削除してから各工程を実行します。成果物は`src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/`の現在バージョンに対応する`*-setup.exe` 1本です。同じコマンドを続けて実行しても前回版は残りません。生成途中のアプリ本体`.exe`をポータブル版として配布しません。MSI、MSIX、ARM64、自動更新は対象外です。
+Windows 11 x64では、最新版をfast-forwardで取り込んだ後に`pnpm.cmd tauri build`を1回実行すると、未署名のNSISインストーラーを作成できます。PowerShellでは実行ポリシーによる`pnpm.ps1`の拒否を避けるため、Windowsの手順では`pnpm.cmd`を使用します。コマンドは環境を先に検査し、前回のWindows生成物だけを削除してから各工程を実行します。成果物は`src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/`の現在バージョンに対応する`*-setup.exe` 1本です。同じコマンドを続けて実行しても前回版は残りません。生成途中のアプリ本体`.exe`をポータブル版として配布しません。MSI、MSIX、ARM64は対象外です。起動時の更新確認とWindows版の自動更新は、GitHub Releasesに添付する更新用の署名（`.sig`）と`latest.json`を使います。
 
 macOS側では`pnpm check:windows-build`が、Windows向けコマンド、NSIS設定、バージョン同期、sidecar同梱対象、GUI subsystem設定、古い成果物の整理契約を検査します。MSVC、PyInstaller、NSIS自体の成功はWindows実機で最終確認します。Windows固有の新しい障害を修正した場合は、同じ原因の契約テストまたはWindows専用テストを同じコミットへ追加します。
 

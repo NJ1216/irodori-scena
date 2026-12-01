@@ -251,6 +251,11 @@ def _install_worker() -> None:
                 INSTALL_JOB.update(state="cancelled" if INSTALL_JOB.get("cancelRequested") else "failed", message=str(error), error=str(error))
 
 
+def rhubarb_install_active() -> bool:
+    with INSTALL_LOCK:
+        return bool(INSTALL_JOB and INSTALL_JOB.get("state") in {"queued", "downloading", "verifying"})
+
+
 @deps.app.get("/api/lipsync/rhubarb")
 def get_rhubarb_status() -> dict[str, Any]:
     return rhubarb_status()

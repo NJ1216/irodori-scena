@@ -7550,6 +7550,26 @@
         }
       }
     },
+    "/api/app/update-readiness": {
+      "get": {
+        "summary": "Get Update Readiness",
+        "operationId": "get_update_readiness_api_app_update_readiness_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Update Readiness Api App Update Readiness Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/{media_path}": {
       "get": {
         "summary": "Get Project Media",

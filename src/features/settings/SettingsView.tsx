@@ -3,6 +3,7 @@ import type { LlmConnection, TtsProjectSelection } from "../../types";
 import { LlmModelHintDialog } from "./LlmModelHintDialog";
 import { LlmRegistrySetting, LlmRuntimeManagementButton } from "./LlmRegistrySetting";
 import { TtsRegistrySetting } from "./TtsRegistrySetting";
+import { AppUpdateSetting } from "./AppUpdateSetting";
 import { RhubarbSetting } from "./RhubarbSetting";
 
 export function SettingsView({
@@ -59,6 +60,9 @@ export function SettingsView({
         </section>
         <section className="panel settings-panel" aria-labelledby="rhubarb-settings-heading">
           <RhubarbSetting />
+        </section>
+        <section className="panel settings-wide-panel" aria-labelledby="app-update-settings-heading">
+          <AppUpdateSetting />
         </section>
       </div>
     </section>

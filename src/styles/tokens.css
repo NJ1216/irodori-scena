@@ -163,6 +163,9 @@
   --scena-z-scrollbar: 105;
   /* Centered notices sit above every modal: ModalBackdrop layers count upward from --scena-z-modal. */
   --scena-z-notice-overlay: 2147483000;
+  /* Toasts sit above the main-window footer (45) and below every modal (--scena-z-modal). */
+  --scena-z-toast: 50;
+  --scena-toast-width: 360px;
   --scena-scrollbar-width: 7px;
   --scena-scrollbar-hit-width: 14px;
   --scena-scrollbar-thumb-min: 32px;

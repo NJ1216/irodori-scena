@@ -146,6 +146,7 @@ _MODULE_PATHS = [
     "server.modules.draft_forward_job",
     "server.modules.draft_jobs",
     "server.modules.job_routes",
+    "server.modules.update_readiness",
 ]
 _MODULES = [importlib.import_module(path) for path in _MODULE_PATHS]
 
