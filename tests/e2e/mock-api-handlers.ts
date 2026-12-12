@@ -7,7 +7,7 @@ export { draftFixture, projectFixture, registryFixture } from "./mock-api-fixtur
 
 import { json } from "./mock-api-response";
 export { json } from "./mock-api-response";
-export { fulfillTts } from "./mock-tts-handlers";
+export { fulfillTts, installedV5Model } from "./mock-tts-handlers";
 
 export async function fulfillLineOperations(route: Route, project: typeof projectFixture) {
   const request = route.request();

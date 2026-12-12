@@ -3,6 +3,12 @@ from __future__ import annotations
 from typing import Any
 
 from server.registry import deps
+from server.modules.llm_prompt_profile import canonical_prompt_json
+
+SHARED_JOB_HEADER = (
+    "以下はこの台本生成ジョブの全呼び出しで共通の資料である。"
+    "participating_castsは参加キャスト、theme_or_situationは作者が指定したテーマ・状況を示す。\n"
+)
 
 
 def draft_dialogue_cast_context(cast_context: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -14,30 +20,6 @@ def draft_dialogue_cast_context(cast_context: list[dict[str, Any]]) -> list[dict
             if key not in {"reader_facing_introduction_seed", "reader_facing_role_seed"}
         }
         for cast in cast_context
-    ]
-
-
-def draft_chapter_cast_context(
-    cast_context: list[dict[str, Any]], chapter: dict[str, Any], _characters: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    """Select chapter speakers and references without reducing their saved context."""
-    by_alias = {str(item.get("cast", "")): item for item in cast_context}
-    speakers = [str(value) for value in chapter.get("speaking_casts", []) if str(value) in by_alias]
-    references = [str(value) for value in chapter.get("mentioned_casts", []) if str(value) in by_alias]
-    effective_speakers = speakers or list(by_alias)
-    selected = [*effective_speakers, *(alias for alias in references if alias not in effective_speakers)]
-    character_by_alias = {
-        str(item.get("cast", "")): character for item, character in zip(cast_context, _characters)
-    }
-    return [
-        {
-            **dict(by_alias[alias]),
-            **({"profile": deps.draft_character_profile(
-                character_by_alias[alias], set(deps.DRAFT_OPTIONAL_PROFILE_FIELDS),
-            )} if "summary" not in by_alias[alias] else {}),
-            "chapter_role": "speaker" if alias in effective_speakers else "reference",
-        }
-        for alias in selected
     ]
 
 
@@ -61,10 +43,41 @@ def draft_performance_cast_context(cast_context: list[dict[str, Any]]) -> list[d
             "relations": cast.get("relations", []),
         }
         preferences = cast.get("preferences", {})
-        if isinstance(preferences, dict) and preferences.get("emoji"):
-            item["preferences"] = {"emoji": preferences["emoji"]}
+        if isinstance(preferences, dict):
+            expression = {key: preferences[key] for key in ("emoji", "tags") if preferences.get(key)}
+            if expression:
+                item["preferences"] = expression
         result.append(item)
     return result
 
 
-deps.register(__name__, ["draft_chapter_cast_context", "draft_dialogue_cast_context", "draft_performance_cast_context"])
+def uses_shared_job_block(request: Any) -> bool:
+    """v5 (tags) jobs open every draft call with the shared block; v4.1 prompts stay pinned byte-identical."""
+    return getattr(request, "expression_control", "emoji") == "tags"
+
+
+def draft_shared_job_block(request: Any, cast_context: list[dict[str, Any]]) -> str:
+    """The job-constant opening of the planning, single-stage and dialogue system prompts, byte-identical in each so
+    a local KV cache reuses it from one call to the next. The casts take the dialogue form (no introduction seeds)."""
+    shared = {"participating_casts": draft_dialogue_cast_context(cast_context), "theme_or_situation": request.theme}
+    return SHARED_JOB_HEADER + canonical_prompt_json(shared) + "\n\n"
+
+
+_PLANNING_SEEDS = ("reader_facing_introduction_seed", "reader_facing_role_seed")
+
+
+def draft_introduction_seeds(cast_context: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """The planning-only seeds (introduction and role) the shared block leaves out, sent in the planning user message
+    so planning still receives every cast field it received before the block moved to the system prompt."""
+    seeds = []
+    for cast in cast_context:
+        values = {key: str(cast[key]) for key in _PLANNING_SEEDS if key in cast}
+        if values:
+            seeds.append({"cast": str(cast.get("cast", "")), **values})
+    return seeds
+
+
+deps.register(__name__, [
+    "draft_dialogue_cast_context", "draft_introduction_seeds", "draft_performance_cast_context",
+    "draft_shared_job_block", "uses_shared_job_block",
+])

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import scena_test_isolation  # noqa: F401
+from scena_test_isolation import patched_project_roots
 import asyncio
 import json
 import unittest
@@ -12,7 +13,7 @@ from unittest.mock import patch
 import server.app  # noqa: F401
 from fastapi.testclient import TestClient
 from server.app import app
-from server.modules import constants, history
+from server.modules import history
 
 
 class HistoryMediaTargetTests(unittest.TestCase):
@@ -32,10 +33,7 @@ class HistoryMediaTargetTests(unittest.TestCase):
             after_project = {"revision": 2, "scenes": [{"lines": [{"takes": [old, new]}]}]}
             project_file.write_text(json.dumps(before_project), encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root / "data"),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media),
+                patched_project_roots(root, project_file, media, data_root=root / "data"),
                 patch("server.modules.derived_audio_preparation.reset_overlap_preparation"),
             ):
                 history.begin_history_session()
@@ -64,10 +62,7 @@ class HistoryMediaTargetTests(unittest.TestCase):
             take.write_bytes(b"original")
             project_file.write_text('{"revision":1,"takes":[{"seed":11}]}', encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root / "data"),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media),
+                patched_project_roots(root, project_file, media, data_root=root / "data"),
                 patch("server.modules.derived_audio_preparation.reset_overlap_preparation"),
             ):
                 history.begin_history_session()
@@ -99,10 +94,7 @@ class HistoryMediaTargetTests(unittest.TestCase):
             first.write_bytes(b"first")
             second.write_bytes(b"second")
             with (
-                patch.object(constants, "DATA_ROOT", root / "data"),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media),
+                patched_project_roots(root, project_file, media, data_root=root / "data"),
             ):
                 history.begin_history_session()
                 snapshot = history.capture_history_before("script", True, ["takes/line-1"])
@@ -138,10 +130,7 @@ class HistoryMediaTargetTests(unittest.TestCase):
             after_project = {"scenes": [{"lines": [before_project["scenes"][0]["lines"][1]]}]}
             project_file.write_text(json.dumps(before_project), encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root / "data"),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media),
+                patched_project_roots(root, project_file, media, data_root=root / "data"),
             ):
                 history.begin_history_session()
                 before = history.capture_history_before("script", True, ["takes/line-1"])
@@ -182,10 +171,7 @@ class HistoryMediaTargetTests(unittest.TestCase):
             before_project = {"scenes": [{"id": "scene-one", "lines": [{"id": "scene-line", "takes": [{"audioUrl": "/media/takes/scene-line/take.wav"}]}]}]}
             project_file.write_text(json.dumps(before_project), encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root / "data"),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media),
+                patched_project_roots(root, project_file, media, data_root=root / "data"),
                 patch("server.modules.derived_audio_preparation.reset_overlap_preparation"),
             ):
                 history.begin_history_session()
@@ -215,10 +201,7 @@ class HistoryMediaTargetTests(unittest.TestCase):
             unrelated.write_bytes(b"before")
             project_file.write_text('{"scenes":[]}', encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root / "data"),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media),
+                patched_project_roots(root, project_file, media, data_root=root / "data"),
             ):
                 history.begin_history_session()
                 snapshot = history.capture_history_before("script", True, [])

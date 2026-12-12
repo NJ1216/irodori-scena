@@ -524,7 +524,7 @@
   gap: 6px;
   margin: 0;
   color: var(--scena-brand-strong);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 800;
 }
 .line-assistant-fields select,

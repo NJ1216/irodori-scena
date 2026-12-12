@@ -4,6 +4,7 @@ import scena_test_isolation  # noqa: F401
 import hashlib
 import io
 import tempfile
+import urllib.request
 import unittest
 import zipfile
 from pathlib import Path
@@ -38,7 +39,7 @@ class LlamaCppRuntimeTests(unittest.TestCase):
                 runtime.CANCEL.clear()
                 with patch.object(runtime, "_root", return_value=root), \
                         patch.object(runtime, "_manifest", return_value=spec), \
-                        patch.object(runtime.urllib.request, "urlopen", side_effect=[
+                        patch.object(urllib.request, "urlopen", side_effect=[
                             io.BytesIO(binary), io.BytesIO(license_text if valid else b"corrupt")]):
                     runtime._install("cpu")
                     self.assertEqual(runtime.llama_cpp_runtime_status("cpu")["ready"], valid)
@@ -84,7 +85,7 @@ class LlamaCppRuntimeTests(unittest.TestCase):
                 def __exit__(self, *_args): self.close()
             runtime.CANCEL.clear()
             runtime.JOB["downloadedBytes"] = 0
-            with patch.object(runtime.urllib.request, "urlopen", return_value=Response(b"wrong")):
+            with patch.object(urllib.request, "urlopen", return_value=Response(b"wrong")):
                 with self.assertRaises(ValueError):
                     runtime._download("https://example.invalid/runtime.zip", "0" * 64, partial)
             self.assertFalse(partial.exists())
@@ -101,7 +102,7 @@ class LlamaCppRuntimeTests(unittest.TestCase):
                     return b"chunk"
             runtime.CANCEL.clear()
             runtime.JOB["downloadedBytes"] = 0
-            with patch.object(runtime.urllib.request, "urlopen", return_value=Response()):
+            with patch.object(urllib.request, "urlopen", return_value=Response()):
                 with self.assertRaises(InterruptedError):
                     runtime._download("https://example.invalid/runtime.zip", hashlib.sha256(b"chunk").hexdigest(), partial)
             self.assertTrue(partial.exists())

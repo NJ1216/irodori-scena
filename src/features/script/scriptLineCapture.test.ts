@@ -2,15 +2,15 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { clearPreparedScriptLineSnapshots, prepareScriptLineSnapshots, takeScriptLineSnapshot, waitForScriptLineSnapshots } from "./scriptLineCapture";
 import { captureScriptLineCanvas } from "./scriptLineCanvasSnapshot";
+import { rect } from "./domRect.fixture";
 import { particleDeletionDiagnostics } from "../shared/particleDeletionDiagnostics";
 
 vi.mock("./scriptLineCanvasSnapshot", () => ({ captureScriptLineCanvas: vi.fn() }));
-const rect = { x: 20, y: 20, left: 20, top: 20, right: 620, bottom: 120, width: 600, height: 100, toJSON: () => ({}) } as DOMRect;
 beforeEach(() => {
   vi.useFakeTimers();
   document.body.innerHTML = '<section class="script-canvas"><article class="line-card" data-line-id="line-one"><img src="/avatar.png">本文</article></section>';
-  vi.spyOn(document.querySelector<HTMLElement>(".script-canvas")!, "getBoundingClientRect").mockReturnValue(rect);
-  vi.spyOn(document.querySelector<HTMLElement>(".line-card")!, "getBoundingClientRect").mockReturnValue(rect);
+  vi.spyOn(document.querySelector<HTMLElement>(".script-canvas")!, "getBoundingClientRect").mockReturnValue(rect(20));
+  vi.spyOn(document.querySelector<HTMLElement>(".line-card")!, "getBoundingClientRect").mockReturnValue(rect(20));
 });
 afterEach(() => {
   clearPreparedScriptLineSnapshots();

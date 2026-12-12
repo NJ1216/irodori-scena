@@ -2,6 +2,7 @@ import { api } from "../../api";
 import type { Character } from "../../types";
 import { confirmDestructiveAction } from "../shared/destructiveConfirmation";
 import type { StudioState } from "./useStudioState";
+import { errorMessage } from "../../api-failure";
 
 export async function deleteCharacter(model: Pick<StudioState, "editSession" | "setBusy" | "setNotice">, character: Character, beforeDelete?: () => Promise<void>): Promise<boolean> {
   const { editSession, setBusy, setNotice } = model;
@@ -16,7 +17,7 @@ export async function deleteCharacter(model: Pick<StudioState, "editSession" | "
     setNotice(`「${character.name}」を削除しました。該当する発話行はキャスト未選択に戻しました。`);
     return true;
   } catch (error) {
-    setNotice(`キャストを削除できませんでした: ${(error as Error).message}`);
+    setNotice(`キャストを削除できませんでした: ${errorMessage(error)}`);
     return false;
   } finally {
     setBusy(null);

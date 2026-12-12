@@ -51,4 +51,19 @@ describe("editor selection", () => {
     expect(range?.startContainer).toBe(editor);
     expect(range?.startOffset).toBe(2);
   });
+
+  it("moves a caret returned inside a chip to the chip's nearer edge, so a drop never splits a tag", () => {
+    const editor = document.createElement("div");
+    editor.innerHTML = 'あ<span data-raw="[shy]" contenteditable="false">てれ</span>い';
+    document.body.append(editor);
+    const chip = editor.querySelector("span")!;
+    chip.getBoundingClientRect = () => new DOMRect(100, 0, 40, 20);
+    const label = chip.firstChild!;
+    Object.defineProperty(document, "caretPositionFromPoint", { configurable: true, value: () => ({ offsetNode: label, offset: 1 }) });
+
+    const before = editorCaretRangeAtPoint(editor, 110, 10)!;
+    expect([before.startContainer, before.startOffset]).toEqual([editor, 1]);
+    const after = editorCaretRangeAtPoint(editor, 130, 10)!;
+    expect([after.startContainer, after.startOffset]).toEqual([editor, 2]);
+  });
 });

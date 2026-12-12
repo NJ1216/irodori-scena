@@ -16,7 +16,10 @@ import atexit
 import os
 import shutil
 import tempfile
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from unittest.mock import patch
 
 DATA_ROOT = tempfile.mkdtemp(prefix="scena-test-data-")
 os.environ["SCENA_DATA_ROOT"] = DATA_ROOT
@@ -26,3 +29,25 @@ from server.modules import constants  # noqa: E402
 
 if constants.DATA_ROOT.resolve() != Path(DATA_ROOT).resolve():
     raise RuntimeError("server constants were loaded before the test data root was isolated")
+
+
+@contextmanager
+def patched_project_roots(
+    root: Path, project_file: Path, media_root: Path, *, data_root: Path | None = None, **extra: object
+) -> Iterator[None]:
+    """Point the project constants at a throwaway project root for the duration of a ``with`` block.
+
+    ``DATA_ROOT`` defaults to ``root``; ``extra`` patches further ``constants`` names by their own spelling
+    (for example ``ACTIVE_PROJECT_PATH=None``).
+    """
+    values = {
+        "DATA_ROOT": root if data_root is None else data_root,
+        "ACTIVE_PROJECT_ROOT": root,
+        "PROJECT_FILE": project_file,
+        "MEDIA_ROOT": media_root,
+        **extra,
+    }
+    with ExitStack() as stack:
+        for name, value in values.items():
+            stack.enter_context(patch.object(constants, name, value))
+        yield

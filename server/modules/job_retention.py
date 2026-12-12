@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from collections import deque
 import threading
-import time
 from typing import Any
 
 from server.app_deps import HTTPException
@@ -47,7 +46,7 @@ def raise_missing(identifier: str, detail: str) -> None:
 def evict_terminal_jobs(
     jobs: dict[str, dict[str, Any]], lock: threading.RLock, *, now_ms: int | None = None,
 ) -> list[str]:
-    now = int(time.time() * 1000) if now_ms is None else now_ms
+    now = deps.now_ms() if now_ms is None else now_ms
     with lock:
         terminal = [(identifier, item) for identifier, item in jobs.items()
                     if item.get("status") in TERMINAL_STATUSES]
@@ -64,7 +63,7 @@ def evict_terminal_jobs(
 
 
 def evict_script_assistant_proposals(*, now_ms: int | None = None) -> list[str]:
-    now = int(time.time() * 1000) if now_ms is None else now_ms
+    now = deps.now_ms() if now_ms is None else now_ms
     with deps.SCRIPT_ASSISTANT_JOBS_LOCK:
         proposals = list(deps.SCRIPT_ASSISTANT_PROPOSALS.items())
         expired = {identifier for identifier, item in proposals
@@ -78,11 +77,5 @@ def evict_script_assistant_proposals(*, now_ms: int | None = None) -> list[str]:
     return sorted(expired)
 
 
-def reset_expired_tombstones() -> None:
-    with _lock:
-        _expired_order.clear()
-        _expired_ids.clear()
-
-
 deps.register(__name__, ["evict_script_assistant_proposals", "evict_terminal_jobs", "is_expired",
-                         "raise_missing", "reset_expired_tombstones"])
+                         "raise_missing"])

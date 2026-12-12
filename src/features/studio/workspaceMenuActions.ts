@@ -1,6 +1,7 @@
 import { api, chooseProjectBackupDestination, chooseProjectFile, chooseProjectSaveDestination, isDesktopRuntime } from "../../api";
 import type { StudioState } from "./useStudioState";
 import { releaseProjectSwitchBusy } from "./projectSwitchGuard";
+import { errorMessage } from "../../api-failure";
 
 type WorkspaceModel = Pick<StudioState, "setBusy" | "setDraftJob" | "setExportJob" | "setGlobalCastUpdates" | "setNotice" | "setWorkspace" | "editSession"> & { stop: () => void };
 
@@ -28,7 +29,7 @@ export async function backupWorkspaceAction(model: WorkspaceModel & Pick<StudioS
     if (!result) return;
     model.setNotice(`「${result.backup.name}」へバックアップしました。現在の保存先は変更していません。`);
   } catch (error) {
-    model.setNotice(`プロジェクトをバックアップできませんでした: ${(error as Error).message}`);
+    model.setNotice(`プロジェクトをバックアップできませんでした: ${errorMessage(error)}`);
   } finally {
     model.setBusy(null);
   }
@@ -52,7 +53,7 @@ export async function optimizeWorkspaceAction(model: WorkspaceModel & Pick<Studi
     const amount = saved >= 1_000_000 ? `${(saved / 1_000_000).toFixed(1)} MB` : `${Math.round(saved / 1_000)} KB`;
     model.setNotice(saved ? `最適化保存しました。ファイルを約${amount}小さくしました。` : "最適化保存しました。ファイルサイズは変わりませんでした。");
   } catch (error) {
-    model.setNotice(`最適化保存できませんでした: ${(error as Error).message}`);
+    model.setNotice(`最適化保存できませんでした: ${errorMessage(error)}`);
   } finally {
     model.setBusy(null);
   }
@@ -74,7 +75,7 @@ export async function saveWorkspaceAction(model: WorkspaceModel & Pick<StudioSta
     model.setWorkspace(result.workspace);
     model.setNotice(result.moved ? `「${result.workspace.name}」へ保存しました。以後の編集・生成はこのプロジェクトファイルへ保存されます。` : `「${result.workspace.name}」へ保存しました。`);
   } catch (error) {
-    model.setNotice(`プロジェクトを保存できませんでした: ${(error as Error).message}`);
+    model.setNotice(`プロジェクトを保存できませんでした: ${errorMessage(error)}`);
   } finally {
     model.setBusy(null);
   }
@@ -100,7 +101,7 @@ export async function openWorkspaceAction(model: WorkspaceModel, directPath?: st
     model.setNotice(`「${result.workspace.name}」を開きました。以後の編集・生成はこのプロジェクトファイルへ保存されます。`);
     switched = true;
   } catch (error) {
-    model.setNotice(`プロジェクトを読み込めませんでした: ${(error as Error).message}`);
+    model.setNotice(`プロジェクトを読み込めませんでした: ${errorMessage(error)}`);
   } finally {
     if (switched) releaseProjectSwitchBusy(model.setBusy, "open-workspace");
     else model.setBusy(null);

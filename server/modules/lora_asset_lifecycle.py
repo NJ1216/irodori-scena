@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import threading
-import time
 from contextlib import contextmanager
 from typing import Any
 
@@ -14,6 +13,7 @@ from server.modules.lora_resource_guard import LOCK, require_runtime_available
 from server.modules.lora_storage import owned_path, read_record, write_json
 from server.modules.pronunciation_dictionary import dictionary_transaction
 from server.registry import deps
+import server.modules.common  # noqa: F401  (registers now_ms, which this module reads through deps)
 
 _METADATA_LOCK = threading.RLock()
 SCOPE = "current_project_and_global_casts"
@@ -70,7 +70,7 @@ def _archive_locked(identifier: str) -> dict[str, Any]:
             names = "、".join(item["name"] for item in usage["casts"])
             message = f"このLoRAは使用中です。キャスト: {names or 'なし'}、現在のプロジェクトのTake: {usage['takeCount']}件。設定とTakeを確認してください。"
             raise HTTPException(409, {"code": "lora_asset_in_use", "message": message, "usage": usage})
-        record.update(archived=True, archivedAt=int(time.time() * 1000))
+        record.update(archived=True, archivedAt=deps.now_ms())
         write_json(owned_path("adapters", identifier) / "record.json", record)
         return record
 

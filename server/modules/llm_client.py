@@ -15,7 +15,15 @@ from server.modules.llm_response_reading import (  # noqa: F401 - registered bel
 )
 from server.modules.windows_external_memory import windows_accelerator_handoff
 from server.modules.anthropic_messages import anthropic_headers, anthropic_models_url, is_anthropic_base_url, model_ids
-from server.modules.llm_official_endpoints import chat_model_ids
+from server.modules.llm_call_setup import (
+    apply_call_options as _apply_call_options,
+    begin_call as _begin_call,
+    chat_payload,
+    prepare_call,
+)
+from server.modules.llm_official_endpoints import chat_completions_endpoint, chat_model_ids
+from server.modules.llm_usage_ledger import record_llm_usage
+from server.modules.llm_degeneration import StreamDegenerationStop
 
 def request_headers(api_key: str) -> dict[str, str]:
     headers = {"Content-Type": "application/json"}
@@ -36,23 +44,14 @@ def list_llm_models(request: deps.ModelListRequest) -> list[str]:
         return [*managed, *external]
     base = request.base_url.rstrip("/")
     if getattr(request, "provider", "openai") == "ollama":
-        root = base[:-3] if base.endswith("/v1") else base
-        endpoint = f"{root}/api/tags"
+        endpoint = f"{deps.ollama_api_root(base)}/api/tags"
     elif request.provider == "lmstudio":
         return deps.list_lmstudio_models(request)
     elif is_anthropic_base_url(base):
         return _list_anthropic_models(request)
     else:
         endpoint = base if base.endswith("/models") else f"{base}/models"
-    call = urllib.request.Request(endpoint, headers=request_headers(request.api_key), method="GET")
-    try:
-        with urllib.request.urlopen(call, timeout=15) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
-        raise HTTPException(status_code=502, detail=f"Model list error {error.code}: {detail[-600:]}") from error
-    except OSError as error:
-        raise HTTPException(status_code=502, detail=f"Cannot reach the model list endpoint: {error}") from error
+    payload = _fetch_model_page(endpoint, request_headers(request.api_key))
     items = payload.get("models", []) if request.provider == "ollama" else payload.get("data", [])
     names = [
         str(item.get("name") or item.get("model") or item.get("id") or "").strip()
@@ -69,9 +68,9 @@ def _fetch_model_page(endpoint: str, headers: dict[str, str]) -> Any:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as error:
         detail = error.read().decode("utf-8", errors="replace")
-        raise HTTPException(status_code=502, detail=f"Model list error {error.code}: {detail[-600:]}") from error
+        raise HTTPException(status_code=502, detail=str(deps.classify_http_failure(error.code, detail, stage="model list"))) from error
     except OSError as error:
-        raise HTTPException(status_code=502, detail=f"Cannot reach the model list endpoint: {error}") from error
+        raise HTTPException(status_code=502, detail=str(deps.connection_failure(error))) from error
 
 
 def _list_anthropic_models(request: deps.ModelListRequest) -> list[str]:
@@ -95,36 +94,15 @@ def _lmstudio_json_result(
     deps.DRAFT_LLM_THREAD_CONTEXT.last_provider_usage = None
     if debug_response_path is not None:
         deps.write_draft_debug_request(debug_response_path, request=request, system=system, user=user, max_tokens=max_tokens, sampling=sampling)
-    profile = deps.active_draft_capability_profile()
-    before = profile.get("effectiveContext") if profile else None
-    try:
-        content, usage = deps.lmstudio_json_completion(request, system=system, user=user, max_tokens=max_tokens, sampling=sampling, should_cancel=should_cancel)
-    except RuntimeError:
-        if not profile or profile.get("effectiveContext") == before:
-            raise
-        content, usage = deps.lmstudio_json_completion(request, system=system, user=user, max_tokens=max_tokens, sampling=sampling, should_cancel=should_cancel)
-    deps.record_draft_llm_usage(job_id, usage, input_estimate=deps.estimate_llm_input_tokens(system, user),
-                                output_text=content, provider=request.provider, model=request.model)
+    content, usage = deps.retry_after_context_change(lambda: deps.lmstudio_json_completion(
+        request, system=system, user=user, max_tokens=max_tokens, sampling=sampling, should_cancel=should_cancel))
+    record_llm_usage(job_id, usage, system=system, user=user, output_text=content,
+                     provider=request.provider, model=request.model)
     if debug_response_path is not None:
         deps.write_draft_debug_response(debug_response_path, content)
     if return_content:
         return content
-    try:
-        return deps.extract_draft_response(content) if allow_plain_draft else deps.extract_json(content)
-    except HTTPException as error:
-        raise RuntimeError(str(error.detail)) from error
-
-
-def _completion_options(request: deps.DraftRequest) -> dict[str, Any]:
-    """Provider options unrelated to the text protocol itself."""
-    options: dict[str, Any] = {}
-    if request.provider == "ollama":
-        options["reasoning_effort"] = "none"
-    elif request.provider == "scena-local":
-        settings = deps.resolve_llm_settings(request.provider, request.base_url, request.model)
-        if not settings.get("thinking"):
-            options["reasoning_effort"] = "none"
-    return options
+    return deps.parse_json_content(content, allow_plain_draft=allow_plain_draft)
 
 
 @windows_accelerator_handoff
@@ -144,55 +122,26 @@ def openai_json_completion(
     feature: str = "llm-json",
     benchmark_seed: int | None = None,
 ) -> dict[str, Any] | str:
-    request = deps.resolve_logical_llm_request(request)
-    max_tokens = deps.prepare_draft_llm_call(request, system=system, user=user, max_tokens=max_tokens, feature=feature)
-    deps.validate_external_call_context(system=system, user=user, max_tokens=max_tokens)
-    sampling = deps.resolve_sampling_settings(request, temperature, sampling_policy)
-    logical_request = request
-    request = deps.resolve_local_llm_request(request)
-    deps.DRAFT_LLM_THREAD_CONTEXT.response_headers = {}
-    if request.provider == "lmstudio":
-        return _lmstudio_json_result(request, system=system, user=user, max_tokens=max_tokens, temperature=temperature,
+    call = prepare_call(request, system=system, user=user, max_tokens=max_tokens, temperature=temperature,
+                        sampling_policy=sampling_policy, feature=feature)
+    if call.request.provider == "lmstudio":
+        return _lmstudio_json_result(call.request, system=system, user=user, max_tokens=call.max_tokens, temperature=temperature,
                                      allow_plain_draft=allow_plain_draft, return_content=return_content,
-                                     debug_response_path=debug_response_path, should_cancel=should_cancel, job_id=job_id, sampling=sampling)
-    if deps.ollama_native_enabled(request):
-        return deps.ollama_native_json_result(request, system=system, user=user, max_tokens=max_tokens,
+                                     debug_response_path=debug_response_path, should_cancel=should_cancel, job_id=job_id, sampling=call.sampling)
+    if deps.ollama_native_enabled(call.request):
+        return deps.ollama_native_json_result(call.request, system=system, user=user, max_tokens=call.max_tokens,
             allow_plain_draft=allow_plain_draft, return_content=return_content, debug_response_path=debug_response_path,
-            should_cancel=should_cancel, job_id=job_id, sampling=sampling, benchmark_seed=benchmark_seed)
-    observation = deps.begin_llm_observation(
-        logical_request, feature=feature, system=system, user=user, max_tokens=max_tokens,
-    )
-    observation["benchmarkSeed"] = benchmark_seed
-    base = request.base_url.rstrip("/")
-    endpoint = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
-    if debug_response_path is not None:
-        deps.write_draft_debug_request(
-            debug_response_path,
-            request=logical_request,
-            system=system,
-            user=user,
-            max_tokens=max_tokens,
-            sampling=sampling,
-        )
-    payload: dict[str, Any] = {
-        "model": request.model,
-        "max_tokens": max_tokens,
-        "stream": False,
-        "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": deps.canonical_prompt_json(user)},
-        ],
-    }
-    deps.apply_sampling_settings(payload, sampling)
-    if benchmark_seed is not None:
-        payload["seed"] = benchmark_seed
-    payload.update(_completion_options(logical_request))
-    deps.apply_ollama_context(payload, logical_request)
+            should_cancel=should_cancel, job_id=job_id, sampling=call.sampling, benchmark_seed=benchmark_seed)
+    observation = _begin_call(call, system=system, user=user, feature=feature, benchmark_seed=benchmark_seed,
+                              debug_response_path=debug_response_path)
+    endpoint = chat_completions_endpoint(call.request.base_url)
+    payload = chat_payload(call.request, system=system, user=user, max_tokens=call.max_tokens, stream=False)
+    _apply_call_options(payload, call, benchmark_seed)
+    usage_identity = {"system": system, "user": user, "provider": call.logical.provider, "model": call.logical.model}
     try:
-        response_payload = deps.openai_nonstream_payload(request, endpoint, payload, should_cancel)
+        response_payload = deps.openai_nonstream_payload(call.request, endpoint, payload, should_cancel)
     except Exception:
-        deps.record_draft_llm_usage(job_id, None, input_estimate=deps.estimate_llm_input_tokens(system, user),
-            output_text="", provider=logical_request.provider, model=logical_request.model, failed=True)
+        record_llm_usage(job_id, None, output_text="", failed=True, **usage_identity)
         raise
     usage_metrics = extract_usage_metrics(response_payload)
     deps.finish_llm_observation(
@@ -202,17 +151,15 @@ def openai_json_completion(
     try:
         content = response_payload["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError) as error:
-        raise RuntimeError("The endpoint did not return an OpenAI chat completion.") from error
-    deps.record_draft_llm_usage(job_id, usage_metrics, input_estimate=deps.estimate_llm_input_tokens(system, user),
-                                output_text=str(content), provider=logical_request.provider, model=logical_request.model)
+        raise deps.TransportFailure("invalid_response", "response") from error
+    record_llm_usage(job_id, usage_metrics, output_text=str(content), **usage_identity)
     if debug_response_path is not None:
         deps.write_draft_debug_response(debug_response_path, content)
     if return_content:
         return str(content)
-    try:
-        return deps.extract_draft_response(content) if allow_plain_draft else deps.extract_json(content)
-    except HTTPException as error:
-        raise RuntimeError(str(error.detail)) from error
+    return deps.parse_json_content(content, allow_plain_draft=allow_plain_draft)
+
+
 def openai_text_completion(
     request: deps.DraftRequest, *, system: str,
     user: dict[str, Any],
@@ -240,6 +187,17 @@ def openai_text_completion(
     return str(result)
 
 
+def _log_stream_cancelled(path: Path | None, content: str) -> None:
+    deps.write_llm_stream_diagnostic(path, "request_cancelled", details={"receivedCharacters": len(content)})
+
+
+def _log_stream_failed(path: Path | None, content: str, error: Exception) -> None:
+    details: dict[str, Any] = {"errorType": type(error).__name__, "receivedCharacters": len(content)}
+    if isinstance(error, StreamDegenerationStop):
+        details["reason"] = error.reason  # receivedCharacters then counts the kept text before the degenerate part
+    deps.write_llm_stream_diagnostic(path, "request_failed", details=details)
+
+
 @windows_accelerator_handoff
 def openai_stream_text_completion(
     request: deps.DraftRequest,
@@ -257,62 +215,33 @@ def openai_stream_text_completion(
     feature: str = "llm-stream",
     benchmark_seed: int | None = None,
     response_format: dict[str, Any] | None = None,
+    prompt_cache: bool = True,
 ) -> str:
-    request = deps.resolve_logical_llm_request(request)
-    max_tokens = deps.prepare_draft_llm_call(request, system=system, user=user, max_tokens=max_tokens, feature=feature)
-    deps.validate_external_call_context(system=system, user=user, max_tokens=max_tokens)
-    sampling = deps.resolve_sampling_settings(request, temperature, sampling_policy)
-    logical_request = request
-    request = deps.resolve_local_llm_request(request)
-    deps.DRAFT_LLM_THREAD_CONTEXT.response_headers = {}
+    call = prepare_call(request, system=system, user=user, max_tokens=max_tokens, temperature=temperature,
+                        sampling_policy=sampling_policy, feature=feature, prompt_cache=prompt_cache)
     deps.DRAFT_LLM_THREAD_CONTEXT.finish_reason = None
     deps.DRAFT_LLM_THREAD_CONTEXT.refusal = None
-    if request.provider == "lmstudio" and response_format is None:
-        return _lmstudio_stream_result(request, system=system, user=user, max_tokens=max_tokens, temperature=temperature,
+    if call.request.provider == "lmstudio" and response_format is None:
+        return _lmstudio_stream_result(call.request, system=system, user=user, max_tokens=call.max_tokens, temperature=temperature,
                                        debug_response_path=debug_response_path, on_progress=on_progress,
-                                       loop_detector=loop_detector, should_cancel=should_cancel, job_id=job_id, sampling=sampling)
-    if deps.ollama_native_enabled(request) and response_format is None:
-        return deps.ollama_native_stream_result(request, system=system, user=user, max_tokens=max_tokens,
+                                       loop_detector=loop_detector, should_cancel=should_cancel, job_id=job_id, sampling=call.sampling)
+    if deps.ollama_native_enabled(call.request) and response_format is None:
+        return deps.ollama_native_stream_result(call.request, system=system, user=user, max_tokens=call.max_tokens,
             debug_response_path=debug_response_path, on_progress=on_progress, loop_detector=loop_detector,
-            should_cancel=should_cancel, job_id=job_id, sampling=sampling, benchmark_seed=benchmark_seed)
-    observation = deps.begin_llm_observation(
-        logical_request, feature=feature, system=system, user=user, max_tokens=max_tokens,
-    )
-    observation["benchmarkSeed"] = benchmark_seed
-    base = request.base_url.rstrip("/")
-    endpoint = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
-    if debug_response_path is not None:
-        deps.write_draft_debug_request(
-            debug_response_path,
-            request=logical_request,
-            system=system,
-            user=user,
-            max_tokens=max_tokens,
-            sampling=sampling,
-        )
-    payload: dict[str, Any] = {
-        "model": request.model,
-        "max_tokens": max_tokens,
-        "stream": True,
-        "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": deps.canonical_prompt_json(user)},
-        ],
-    }
-    if response_format is not None:
-        payload["response_format"] = response_format
-        if logical_request.provider == "lmstudio":
-            payload["store"] = False
-    deps.apply_sampling_settings(payload, sampling)
-    if benchmark_seed is not None:
-        payload["seed"] = benchmark_seed
-    payload.update(_completion_options(logical_request))
-    deps.apply_ollama_context(payload, logical_request)
+            should_cancel=should_cancel, job_id=job_id, sampling=call.sampling, benchmark_seed=benchmark_seed)
+    observation = _begin_call(call, system=system, user=user, feature=feature, benchmark_seed=benchmark_seed,
+                              debug_response_path=debug_response_path)
+    endpoint = chat_completions_endpoint(call.request.base_url)
+    payload = chat_payload(call.request, system=system, user=user, max_tokens=call.max_tokens, stream=True,
+                           response_format=response_format)
+    if response_format is not None and call.logical.provider == "lmstudio":
+        payload["store"] = False
+    _apply_call_options(payload, call, benchmark_seed)
     content = ""
     usage: int | None = None
     try:
         content, usage = deps.openai_stream_response(
-            request,
+            call.request,
             endpoint=endpoint,
             payload=payload,
             debug_response_path=debug_response_path,
@@ -322,28 +251,20 @@ def openai_stream_text_completion(
             read_response=_read_text_completion_response,
         )
     except deps.GenerationCancelled:
-        deps.write_llm_stream_diagnostic(
-            debug_response_path, "request_cancelled", details={"receivedCharacters": len(content)}
-        )
+        _log_stream_cancelled(debug_response_path, content)
+        raise
+    except StreamDegenerationStop as stop:
+        content = stop.content  # the debug record and the ledger keep what was streamed before the degenerate part
+        _log_stream_failed(debug_response_path, content, stop)
         raise
     except (OSError, ValueError, http.client.HTTPException) as error:
         if should_cancel and should_cancel():
-            deps.write_llm_stream_diagnostic(
-                debug_response_path, "request_cancelled", details={"receivedCharacters": len(content)}
-            )
+            _log_stream_cancelled(debug_response_path, content)
             raise deps.GenerationCancelled("台本生成をキャンセルしました。") from error
-        deps.write_llm_stream_diagnostic(
-            debug_response_path,
-            "request_failed",
-            details={"errorType": type(error).__name__, "receivedCharacters": len(content)},
-        )
-        raise RuntimeError(f"Cannot reach the LLM endpoint: {error}") from error
+        _log_stream_failed(debug_response_path, content, error)
+        raise deps.connection_failure(error) from error
     except Exception as error:
-        deps.write_llm_stream_diagnostic(
-            debug_response_path,
-            "request_failed",
-            details={"errorType": type(error).__name__, "receivedCharacters": len(content)},
-        )
+        _log_stream_failed(debug_response_path, content, error)
         raise
     else:
         deps.write_llm_stream_diagnostic(
@@ -359,15 +280,19 @@ def openai_stream_text_completion(
         )
         deps.DRAFT_LLM_THREAD_CONTEXT.last_provider_usage = provider_usage
         deps.DRAFT_LLM_THREAD_CONTEXT.provider_usage = None
-        deps.record_draft_llm_usage(job_id, provider_usage if isinstance(provider_usage, dict) and provider_usage else usage,
-                                    input_estimate=deps.estimate_llm_input_tokens(system, user), output_text=content,
-                                    provider=logical_request.provider, model=logical_request.model, failed=sys.exc_info()[0] is not None)
+        # A degeneration stop is the app ending a stream it then reads: the provider sends no usage chunk for the
+        # cut stream, so the call is counted from the sent prompt and the kept text (as the Ollama path does).
+        raised = sys.exc_info()[0]
+        record_llm_usage(job_id, provider_usage if isinstance(provider_usage, dict) and provider_usage else usage,
+                         system=system, user=user, output_text=content, provider=call.logical.provider,
+                         model=call.logical.model,
+                         failed=raised is not None and not issubclass(raised, StreamDegenerationStop))
         if debug_response_path is not None:
             deps.write_draft_debug_response(debug_response_path, content)
     if on_progress:
         on_progress(content)
     if not content.strip() and not getattr(deps.DRAFT_LLM_THREAD_CONTEXT, "refusal", None):
-        raise RuntimeError("The endpoint did not stream any response text.")
+        raise deps.TransportFailure("invalid_response", "response")
     return content
 
 deps.register(

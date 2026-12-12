@@ -1,6 +1,6 @@
 import { api } from "../../api";
 
-export async function completeProfileSuggestion(payload: Parameters<typeof api.startCharacterProfileSuggestion>[0], onProgress: (message: string) => void, options?: { signal?: AbortSignal; onStarted?: (jobId: string) => void }) {
+async function completeProfileSuggestion(payload: Parameters<typeof api.startCharacterProfileSuggestion>[0], onProgress: (message: string) => void, options?: { signal?: AbortSignal; onStarted?: (jobId: string) => void }) {
   const job = await api.startCharacterProfileSuggestion(payload);
   options?.onStarted?.(job.id);
   onProgress(job.message);

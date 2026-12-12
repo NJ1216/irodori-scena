@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from server.app_deps import Any
 from server.registry import deps
+from server.modules.llm_expression_mode import cast_expression_preference
 from server.modules.character_profiles import (
     DRAFT_CORE_PROFILE_FIELDS,
-    DRAFT_OPTIONAL_PROFILE_FIELDS,
     DRAFT_PROFILE_LABELS,
     normalize_character_profile_details,
 )
@@ -45,31 +45,6 @@ def draft_cast_aliases(characters: list[dict[str, Any]]) -> dict[str, str]:
         for index, character in enumerate(characters)
         if str(character.get("id", "")).strip()
     }
-
-
-def draft_context_inventory(characters: list[dict[str, Any]], cast_alias_by_id: dict[str, str]) -> list[dict[str, Any]]:
-    """Describe optional facts with bounded values and no persistent IDs."""
-    inventory: list[dict[str, Any]] = []
-    for character in characters:
-        details = normalize_character_profile_details(character.get("profileDetails"))
-        available: list[dict[str, str]] = []
-        for field in sorted(DRAFT_OPTIONAL_PROFILE_FIELDS):
-            value = character.get("profile", "") if field == "freeProfile" else details.get(field)
-            if value:
-                rendered = "／".join(value) if isinstance(value, list) else str(value)
-                available.append({
-                    "field": field,
-                    "label": DRAFT_PROFILE_LABELS[field],
-                    "value": rendered.strip()[:240],
-                })
-        inventory.append(
-            {
-                "cast": cast_alias_by_id.get(str(character.get("id", "")), "?"),
-                "name": str(character.get("name", "")),
-                "available_optional_fields": available,
-            }
-        )
-    return inventory
 
 
 def draft_cast_context(
@@ -122,9 +97,7 @@ def draft_cast_context(
                 "reader_facing_introduction_seed": deps.draft_reader_introduction(character),
                 "relations": relationship_rules,
                 "preferences": {
-                    "emoji": "許可"
-                    if settings and settings.emoji_expressions
-                    else "禁止",
+                    **cast_expression_preference(request, character_id, settings),
                     "fillers": "多めに自然に入れる"
                     if settings and settings.filler_richness
                     else "必要な箇所だけにする",
@@ -141,7 +114,6 @@ deps.register(
         "draft_character_profile",
         "draft_cast_alias",
         "draft_cast_aliases",
-        "draft_context_inventory",
         "draft_cast_context",
     ],
 )

@@ -5,6 +5,8 @@ const sections = [
   ["custom-buttons", "固有ボタン"],
   ["insert-controls", "挿入"],
   ["forms", "フォーム"],
+  ["expression-primitives", "表情部品"],
+  ["line-display", "行内の表示"],
   ["models", "モデル"],
   ["dialogs", "ダイアログ"],
   ["feedback", "状態"],

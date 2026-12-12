@@ -118,6 +118,23 @@ describe("generation cancellation shortcut", () => {
   });
 });
 
+describe("Escape owned by the base-delivery picker or a variant bubble", () => {
+  it.each(["base-delivery-picker", "expression-variant-bubble"])("neither cancels a generation nor clears the selection while .%s is open", (className) => {
+    const current = shortcutModel();
+    current.selectedLineGenerationActive = true;
+    current.selectedLineIds = ["a", "b"];
+    document.body.appendChild(document.createElement("div")).className = className;
+    renderHook(() => useStudioShortcuts(current));
+    const event = new KeyboardEvent("keydown", { code: "Escape", key: "Escape", bubbles: true, cancelable: true });
+
+    act(() => document.body.dispatchEvent(event));
+
+    expect(current.cancelSelectedLineGeneration).not.toHaveBeenCalled();
+    expect(current.setSelectedLineIds).not.toHaveBeenCalled();
+    document.querySelectorAll(`.${className}`).forEach((node) => node.remove());
+  });
+});
+
 describe("line action shortcuts", () => {
   it("toggles the expression palette with unmodified F3 while a line editor is focused", () => {
     const current = shortcutModel();
@@ -305,6 +322,28 @@ describe("Windows shortcuts", () => {
     expect(current.saveWorkspace).toHaveBeenCalledOnce();
     expect(current.setSelectedLineIds).toHaveBeenCalledWith(["line-1", "line-2"]);
     window.removeEventListener("scena-open-script-search", search);
+  });
+  it("leaves Space and the arrows to a focused palette chip, variant bubble, base delivery label or picker", () => {
+    const current = shortcutModel();
+    renderHook(() => useStudioShortcuts(current));
+    const palette = document.body.appendChild(document.createElement("div"));
+    palette.className = "expression-tag-palette";
+    const bubble = document.body.appendChild(document.createElement("div"));
+    bubble.setAttribute("data-variant-bubble", "");
+    const picker = document.body.appendChild(document.createElement("div"));
+    picker.className = "base-delivery-picker";
+    const label = document.body.appendChild(document.createElement("div"));
+    label.className = "base-delivery-label";
+    for (const host of [palette, bubble, picker, label]) {
+      const chip = host.appendChild(document.createElement("button"));
+      for (const code of ["Space", "ArrowDown", "ArrowUp"]) {
+        const event = new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true });
+        act(() => void chip.dispatchEvent(event));
+        expect(event.defaultPrevented).toBe(false);
+      }
+    }
+    expect(current.playContinuous).not.toHaveBeenCalled();
+    expect(current.setSelectedLineIds).not.toHaveBeenCalled();
   });
   it("leaves composing and editable text untouched", () => {
     vi.stubGlobal("navigator", { platform: "Win32" });

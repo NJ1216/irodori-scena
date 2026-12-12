@@ -113,7 +113,7 @@ class TimelineTests(unittest.TestCase):
 
     def test_absent_legacy_boundary_is_422(self):
         from fastapi import HTTPException
-        from server.modules.derived_audio_preparation import request_overlap
+        from server.modules.derived_audio_requests import request_overlap
         from types import SimpleNamespace
 
         with patch(

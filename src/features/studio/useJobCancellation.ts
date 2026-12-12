@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { isTerminalJobStatus } from "./jobEventMonitor";
 import type { ProjectEditSession } from "./projectEditSession";
+import { errorMessage } from "../../api-failure";
 
 type Options = {
   job: { id: string; status: string; cancelRequested?: boolean } | null;
@@ -28,7 +29,7 @@ export function useJobCancellation({ job, editSession, request, setNotice, pendi
       await request(job.id);
       if (current()) setNotice(pendingMessage);
     } catch (error) {
-      if (current()) setNotice(`${failurePrefix}: ${(error as Error).message}`);
+      if (current()) setNotice(`${failurePrefix}: ${errorMessage(error)}`);
     }
   };
 }

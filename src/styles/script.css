@@ -237,7 +237,7 @@
 }
 .cast-switch-source strong {
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--type-small-size);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -634,6 +634,15 @@
   pointer-events: none;
   transform: translate(14px, 14px);
 }
+.emoji-drag-ghost.is-label {
+  width: auto;
+  padding: 0 var(--scena-space-2);
+  font-family: inherit;
+  font-size: var(--scena-expression-chip-font-size);
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: var(--scena-radius-pill);
+}
 .emoji-drop-caret {
   position: fixed;
   z-index: calc(var(--scena-z-menu) + 1);
@@ -656,6 +665,10 @@
 }
 .main-window-expression-menu.is-keyboard-open > .main-window-footer-submenu,
 .is-dragging-expression-emoji .main-window-expression-menu > .main-window-footer-submenu {
+  display: block;
+}
+/* The variant bubble is a portal outside the menu, so :hover and :focus-within lose the palette while the pointer or focus is on the bubble; the menu's own state keeps it open. */
+.main-window-expression-menu.is-engaged > .main-window-footer-submenu {
   display: block;
 }
 .main-window-expression-menu.is-keyboard-closed > .main-window-footer-submenu {
@@ -700,10 +713,12 @@
     0 0 0 4px #75cdbc5c,
     0 15px 34px -3px #58a99b0a;
 }
+/* The 2px teal frame keeps the resting 1px border and draws its second pixel inside, so the generating state never changes the row's size. */
 .line-card.is-generating {
-  border: 2px solid #56ae9d;
+  border-color: #56ae9d;
   background: var(--scena-ai-soft);
   box-shadow:
+    inset 0 0 0 1px #56ae9d,
     0 0 0 3px #83cabc62,
     0 12px 30px #51a6933d;
 }
@@ -744,18 +759,25 @@
 .line-main textarea:focus {
   outline-color: var(--scena-accent-line);
 }
+/* The editor's box metrics, shared with the inline base delivery label (a sibling in the wrap) so its text sits on the first line. */
+.line-text-editor-wrap,
+.line-text-editor {
+  --line-editor-padding: 6px;
+  --line-editor-border: 1px;
+  --line-editor-line-height: 20px;
+}
 .line-text-editor-wrap {
   position: relative;
   min-width: 0;
 }
 .line-text-editor {
   min-height: 34px;
-  padding: 6px;
+  padding: var(--line-editor-padding);
   color: var(--scena-editor-text);
   background: var(--scena-editor-surface);
-  border: 1px solid transparent;
+  border: var(--line-editor-border) solid transparent;
   border-radius: var(--scena-radius-sm);
-  line-height: 20px;
+  line-height: var(--line-editor-line-height);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   outline: none;
@@ -772,7 +794,13 @@
   cursor: pointer;
   ruby-position: over;
 }
+/* The reading keeps the engine's ruby layout (it widens a short base), but must not make its line taller: WebKit (the desktop app's
+   WKWebView) adds the annotation box to the line box, which pushed a line with a reading about 10 px down, off the line-head base delivery label.
+   A negative top margin equal to a fixed box height gives the annotation a zero-height margin box with its bottom still on the base, so
+   WebKit draws it where it did and keeps the plain line box. Chromium lays the annotation as an inline box and ignores both (it never grew). */
 .line-text-editor rt {
+  height: 1.2em;
+  margin-top: -1.2em;
   color: var(--scena-text-muted);
   font-size: 0.34em;
   line-height: 1;

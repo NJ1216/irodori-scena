@@ -61,6 +61,16 @@ describe("draft completion accounting", () => {
     expect(screen.getByRole("button", { name: "閉じる" })).toBeVisible();
   });
 
+  it("shows the free tag row only for tags jobs", () => {
+    const base = { startedAt: 0, appendedLines: 4, estimatedSeconds: 20, llmCallCount: 3 } as DraftJob;
+    const { rerender } = render(<DraftCompletionDialog job={base} onClose={vi.fn()} />);
+    expect(screen.queryByText("自由タグ")).not.toBeInTheDocument();
+    rerender(<DraftCompletionDialog job={{ ...base, freeTagCount: 2 }} onClose={vi.fn()} />);
+    expect(screen.getByText("自由タグ").nextElementSibling).toHaveTextContent("2 件");
+    rerender(<DraftCompletionDialog job={{ ...base, freeTagCount: 0 }} onClose={vi.fn()} />);
+    expect(screen.getByText("自由タグ").nextElementSibling).toHaveTextContent("0 件");
+  });
+
   it("never presents planned but missing scenes as generated", () => {
     const job = { startedAt: 0, appendedLines: 2, estimatedSeconds: 10, llmCallCount: 3, plannedDevelopments: 8, completedDevelopments: 1, completedChunks: 2, partialReason: "dialogue_budget_exhausted,incomplete_developments" } as DraftJob;
     render(<DraftCompletionDialog job={job} onClose={vi.fn()} />);

@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from server.modules.json_scanning import loads_or_none
 from server.registry import deps
 
 PROMPT_PROTOCOL_VERSION = "scena-direction-cache-first-v4"
@@ -22,6 +23,11 @@ def canonical_prompt_json(value: Any) -> str:
 STABLE_PROMPT_ENTRIES = frozenset({
     "theme_or_situation", "request_settings", "participating_casts", "story_bible_and_global_outline",
     "character_id", "immutable_character_core", "author_idea",
+    # The script assistant's group context, shared by its rewrite plan and every dialogue attempt of a group.
+    "selected_casts", "simultaneous_requirement", "distant_context", "middle_context", "recent_confirmed_context",
+    "immutable_rows_inside_selection", "following_three_rows",
+    # The script assistant's fixed dialogue instructions, repeated by every attempt of an insert or paraphrase.
+    "dialogue_instructions",
 })
 
 
@@ -31,10 +37,7 @@ def stable_prompt_prefix(content: str) -> str | None:
     The prefix is cut from the serialized text itself and checked against it, so joining the
     prefix and the rest always gives back the exact original.
     """
-    try:
-        value = json.loads(content)
-    except (TypeError, ValueError):
-        return None
+    value = loads_or_none(content)
     if not isinstance(value, dict) or not value:
         return None
     sections = value.get("sections") if len(value) == 1 else None
@@ -55,6 +58,38 @@ def stable_prompt_prefix(content: str) -> str | None:
     if not leading or len(prefix) >= len(content) or not content.startswith(prefix):
         return None
     return prefix
+
+
+# The append-only accepted dialogue of AI draft v5 dialogue calls (draft_dialogue_prompt), right after the stable prefix.
+HISTORY_PROMPT_ENTRY = "accepted_dialogue_so_far"
+HISTORY_LINES_PER_BLOCK = 16
+
+
+def history_block_ends(content: str, prefix: str) -> list[int]:
+    """Offsets in `content` right after every HISTORY_LINES_PER_BLOCK-th accepted line, when the entry that follows the
+    stable `prefix` is the append-only history with its lines first; otherwise none.
+
+    Each offset depends only on the lines before it, so a later call of the job, whose history only grew, has the same
+    text and the same offsets up to there. An offset sits before the line separator, so it does not move when a line
+    is appended."""
+    head = prefix + canonical_prompt_json({HISTORY_PROMPT_ENTRY: {"recent_complete_lines": ""}})[:-3]
+    if not content.startswith(head):
+        return []
+    value = loads_or_none(content)
+    sections = value.get("sections") if isinstance(value, dict) else None
+    history = next((section[HISTORY_PROMPT_ENTRY] for section in sections or [] if isinstance(section, dict)
+                    and HISTORY_PROMPT_ENTRY in section), None)
+    lines = history.get("recent_complete_lines") if isinstance(history, dict) else None
+    if not isinstance(lines, str):
+        return []
+    rows = lines.split("\n")
+    ends = []
+    for count in range(HISTORY_LINES_PER_BLOCK, len(rows) + 1, HISTORY_LINES_PER_BLOCK):
+        escaped = canonical_prompt_json("\n".join(rows[:count]))[1:-1]
+        if not content.startswith(escaped, len(head)):
+            return []
+        ends.append(len(head) + len(escaped))
+    return ends
 
 
 def _digest(value: str) -> str:
@@ -183,5 +218,5 @@ deps.register(
     __name__,
     ["INTEGRATED_DRAFT_PROTOCOL_VERSION", "PROMPT_PROTOCOL_VERSION", "begin_llm_observation", "cache_metric_delta",
      "canonical_prompt_json", "cast_context_fingerprint", "describe_llm_prompt",
-     "finish_llm_observation", "stable_prompt_prefix"],
+     "finish_llm_observation", "history_block_ends", "stable_prompt_prefix"],
 )

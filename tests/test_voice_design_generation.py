@@ -45,6 +45,20 @@ class GenerateCandidateClipsTests(unittest.TestCase):
         self.assertEqual([duration for _, duration in clips], [5.0, 5.0, 5.0])
         self.assertEqual(recorder.discarded, [])
 
+    def test_a_caption_too_long_stop_discards_what_was_written(self) -> None:
+        recorder = Recorder({})
+        detail = {"code": "voice_caption_too_long", "message": "x"}
+
+        def generate(*, output: Path, seed: int, num_candidates: int, **settings: object) -> list[Path]:
+            if seed == 101:
+                raise HTTPException(status_code=422, detail=detail)
+            return recorder.generate(output=output, seed=seed, num_candidates=num_candidates, **settings)
+
+        with self.assertRaises(HTTPException) as caught:
+            generate_candidate_clips(generate, recorder.measure, recorder.discard, output=Path("/m/batch.wav"), seed=100, count=3, text="t")
+        self.assertEqual(caught.exception.detail, detail)
+        self.assertEqual([path.name for path in recorder.discarded], ["batch_001.wav"])
+
     def test_a_single_candidate_needs_one_generation(self) -> None:
         recorder = Recorder({})
         self.assertEqual(len(recorder.run(1)), 1)

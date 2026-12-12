@@ -1,6 +1,7 @@
 import { api } from "../../api";
 import { releaseProjectSwitchBusy } from "./projectSwitchGuard";
 import type { CharacterActionModel } from "./studioCharacterActionTypes";
+import { errorMessage } from "../../api-failure";
 
 export function useProjectMaintenanceActions(model: CharacterActionModel) {
   const { project, editSession, setWorkspace, setNotice, setBusy, setAutoGenerateEnabled, autoGenerateEnabledRef, autoRenderQueue, clearTakesConfirm, setClearTakesConfirm, stop } = model;
@@ -22,7 +23,7 @@ export function useProjectMaintenanceActions(model: CharacterActionModel) {
       setNotice("新規プロジェクトを作成しました。グローバルキャストは引き続き利用できます。");
       switched = true;
     } catch (error) {
-      setNotice(`新規プロジェクトを作成できませんでした: ${(error as Error).message}`);
+      setNotice(`新規プロジェクトを作成できませんでした: ${errorMessage(error)}`);
     } finally {
       if (switched) releaseProjectSwitchBusy(setBusy, "new-project");
       else setBusy(null);
@@ -45,7 +46,7 @@ export function useProjectMaintenanceActions(model: CharacterActionModel) {
       autoRenderQueue.current = [];
       setNotice(`${takeCount} 件の生成テイクを削除しました。台本とキャストは残り、自動生成はOFFになりました。`);
     } catch (error) {
-      setNotice(`生成テイクを削除できませんでした: ${(error as Error).message}`);
+      setNotice(`生成テイクを削除できませんでした: ${errorMessage(error)}`);
     } finally {
       setClearTakesConfirm(false);
       setBusy(null);

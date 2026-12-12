@@ -21,10 +21,13 @@ from server.modules.omlx_runtime_verification import activate_staging, runtime_f
 from server.modules.omlx_startup_probe import verify as _verify
 from server.modules.omlx_registry_helpers import directory_size as _size, installed_omlx_version as _installed_version
 from server.modules.omlx_registry_migration import _registry_runtime_key, migrate_registry, normalize_registry
+from server.modules.atomic_files import write_json_atomic
+from server.modules.omlx_releases import REPOSITORY, _resolve_release, list_omlx_releases  # noqa: F401  (re-exported for deps and callers)
 from server.registry import deps
+import server.modules.common  # noqa: F401  (registers now_ms, which this module reads through deps)
 from server.modules.llm_runtime_binding import serialized
 
-REPOSITORY, OMLX_VERSION, PYTHON_VERSION = "jundot/omlx", "0.6.4", "3.12"
+OMLX_VERSION, PYTHON_VERSION = "0.6.4", "3.12"
 BUSY = {"resolving", "downloading", "installing", "verifying", "cancelling"}
 _LOCK = threading.RLock()
 _JOB: dict[str, Any] = {"id": None, "runtimeId": None, "state": "idle", "message": ""}
@@ -103,11 +106,7 @@ def _read_registry() -> dict[str, Any]:
 
 
 def _write_registry(value: dict[str, Any]) -> None:
-    path = _registry_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    write_json_atomic(_registry_path(), value)
 
 
 def _registry_runtime() -> SimpleNamespace:
@@ -194,47 +193,8 @@ def omlx_environment_status() -> dict[str, Any]:
     }
 
 
-def _github(path: str) -> Any:
-    base = os.getenv("SCENA_OMLX_GITHUB_API", "https://api.github.com").rstrip("/")
-    request = urllib.request.Request(
-        base + path, headers={"Accept": "application/vnd.github+json", "User-Agent": "irodori-scena"}
-    )
-    with urllib.request.urlopen(request, timeout=20) as response:
-        return json.loads(response.read().decode())
-
-
-def list_omlx_releases() -> list[dict[str, Any]]:
-    try:
-        releases = _github(f"/repos/{REPOSITORY}/releases?per_page=100")
-    except (OSError, ValueError, urllib.error.HTTPError) as error:
-        raise HTTPException(status_code=502, detail=f"GitHub Releasesを取得できませんでした: {error}") from error
-    return [
-        {
-            "tag": x["tag_name"],
-            "name": x.get("name") or x["tag_name"],
-            "prerelease": bool(x.get("prerelease")),
-            "publishedAt": x.get("published_at"),
-        }
-        for x in releases
-        if isinstance(x, dict) and not x.get("draft") and x.get("tag_name")
-    ]
-
-
 def release_runtime_id(tag: str, commit: str) -> str:
     return f"release-{tag}-{commit[:12]}-{_fingerprint()}"
-
-
-def _resolve_release(tag: str) -> tuple[dict[str, Any], str]:
-    release = _github(f"/repos/{REPOSITORY}/releases/tags/{urllib.parse.quote(tag, safe='')}")
-    if release.get("draft") or release.get("tag_name") != tag:
-        raise HTTPException(422, "公開済みoMLX Releaseではありません。")
-    target = _github(f"/repos/{REPOSITORY}/git/ref/tags/{urllib.parse.quote(tag, safe='')}").get("object", {})
-    if target.get("type") == "tag":
-        target = _github(f"/repos/{REPOSITORY}/git/tags/{target.get('sha')}").get("object", {})
-    commit = str(target.get("sha", ""))
-    if target.get("type") != "commit" or not re.fullmatch(r"[0-9a-f]{40}", commit):
-        raise HTTPException(502, "Releaseのcommitを検証できませんでした。")
-    return release, commit
 
 
 def _set_job(**values: Any) -> None:
@@ -388,7 +348,7 @@ def install_omlx_runtime(tag: str | None = None, *, runtime_id: str | None = Non
         return omlx_runtimes_status()
     _CANCEL.clear()
     _JOB = {
-        "id": f"runtime-{int(time.time() * 1000)}",
+        "id": f"runtime-{deps.now_ms()}",
         "runtimeId": spec["id"],
         "state": "resolving",
         "message": "導入を準備しています。",

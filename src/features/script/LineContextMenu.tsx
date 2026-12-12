@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { DialogueLine, StudioProject } from "../../types";
 import { downloadWav, lineTakeFileName, selectedTake } from "../shared/studio-utils";
@@ -6,6 +6,9 @@ import type { ScriptViewProps } from "./ScriptViewTypes";
 import { scriptLineNumberMap } from "./scriptLineNumbers";
 import { LineContextIcon } from "./LineContextIcon";
 import { shortcutLabel } from "../shared/platform";
+import { clampToViewport } from "../shared/viewportPosition";
+import { usePopoverDismiss } from "../shared/usePopoverDismiss";
+import { errorMessage } from "../../api-failure";
 
 export type LineMenuState = { sourceId: string; ids: string[]; x: number; y: number };
 
@@ -23,16 +26,10 @@ export function LineContextMenu({ state, project, props, onClose }: { state: Lin
     const element = ref.current;
     if (!element) return;
     const bounds = element.getBoundingClientRect();
-    setPosition({ left: Math.max(8, Math.min(state.x, window.innerWidth - bounds.width - 8)), top: Math.max(8, Math.min(state.y, window.innerHeight - bounds.height - 8)) });
+    setPosition(clampToViewport(state.x, state.y, bounds, 8));
     element.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
   }, [state.x, state.y]);
-  useEffect(() => {
-    const close = (event: PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node)) onClose();
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [onClose]);
+  usePopoverDismiss(onClose, [ref]);
   if (!source) return null;
   const run = (action: () => unknown) => {
     onClose();
@@ -61,7 +58,7 @@ export function LineContextMenu({ state, project, props, onClose }: { state: Lin
       }
       props.onNotice(`${saved} 行のWAVを保存しました${lines.length > saved ? `（${lines.length - saved} 行は未生成）` : ""}。`);
     } catch (error) {
-      props.onNotice(`${saved} 行を保存後に停止しました: ${(error as Error).message}`);
+      props.onNotice(`${saved} 行を保存後に停止しました: ${errorMessage(error)}`);
     }
   };
   return createPortal(

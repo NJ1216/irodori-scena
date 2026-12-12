@@ -100,6 +100,17 @@ def gpu_memory() -> tuple[int, int] | None:
     return snapshot[1] if snapshot else None
 
 
+def nvidia_vram_total_bytes() -> int | None:
+    """Largest installed NVIDIA VRAM in bytes; NVML is absent without an NVIDIA GPU and driver."""
+    library, handles = _nvml_devices()
+    totals = []
+    for handle in handles:
+        memory = _NvmlMemory()
+        if library.nvmlDeviceGetMemoryInfo(handle, ctypes.byref(memory)) == 0 and memory.total > 0:
+            totals.append(int(memory.total))
+    return max(totals) if totals else None
+
+
 def gpu_process_memory() -> dict[int, int]:
     """Read per-process dedicated GPU bytes through PDH without spawning a process."""
     import ctypes

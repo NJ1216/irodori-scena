@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import sys
 import time
-from contextlib import contextmanager
-from typing import Any, Callable, Iterator
+from typing import Any, Callable
+
+from server.mlx_acceleration_adapter import patched_attribute
 
 
 def _evaluate(value: Any) -> None:
@@ -20,20 +21,6 @@ def _evaluate(value: Any) -> None:
     arrays = [item for item in leaves if isinstance(item, mx.array)]
     if arrays:
         mx.eval(*arrays)
-
-
-@contextmanager
-def _patched(owner: Any, name: str, replacement: Callable[..., Any]) -> Iterator[None]:
-    had_own = name in vars(owner)
-    original = vars(owner).get(name)
-    setattr(owner, name, replacement)
-    try:
-        yield
-    finally:
-        if had_own:
-            setattr(owner, name, original)
-        else:
-            delattr(owner, name)
 
 
 def profile_once(model: Any, kwargs: dict[str, Any]) -> dict[str, Any]:
@@ -52,11 +39,11 @@ def profile_once(model: Any, kwargs: dict[str, Any]) -> dict[str, Any]:
 
     sampling_module = sys.modules[type(model).__module__]
     started = time.perf_counter()
-    with _patched(model, "_encode_ref_audios", wrap("referenceEncode", model._encode_ref_audios)), \
-            _patched(model.model, "encode_conditions_full", wrap("conditionEncode", model.model.encode_conditions_full)), \
-            _patched(model.model, "predict_duration_log_frames", wrap("duration", model.model.predict_duration_log_frames)), \
-            _patched(sampling_module, "sample_euler_cfg", wrap("sampling", sampling_module.sample_euler_cfg)), \
-            _patched(model.dacvae, "decode", wrap("decode", model.dacvae.decode)):
+    with patched_attribute(model, "_encode_ref_audios", wrap("referenceEncode", model._encode_ref_audios)), \
+            patched_attribute(model.model, "encode_conditions_full", wrap("conditionEncode", model.model.encode_conditions_full)), \
+            patched_attribute(model.model, "predict_duration_log_frames", wrap("duration", model.model.predict_duration_log_frames)), \
+            patched_attribute(sampling_module, "sample_euler_cfg", wrap("sampling", sampling_module.sample_euler_cfg)), \
+            patched_attribute(model.dacvae, "decode", wrap("decode", model.dacvae.decode)):
         next(iter(model.generate(**kwargs)))
     timings["total"] = round((time.perf_counter() - started) * 1000, 3)
     return {"stageMs": timings, "calls": calls}

@@ -1,5 +1,5 @@
 import type { DialogueLine, StudioProject } from "../../types";
-import { isMeanFlowSelection } from "../shared/ttsSampling";
+import { isMeanFlowSelection, isTagModelSelection } from "../shared/ttsSampling";
 
 export type RenderJobCause = "playback-required" | "manual-new-take" | "manual-replace" | "manual-seed" | "last-take-deleted" | "line-edited" | "ai-direction" | "dictionary" | "missing-take";
 
@@ -56,6 +56,7 @@ export function lineRenderSignature(project: StudioProject, line: DialogueLine) 
         textCfg: line.textCfg ?? project.settings.textCfg,
         voiceCfg: line.voiceCfg ?? project.settings.voiceCfg,
         captionCfg: line.captionCfg ?? project.settings.captionCfg,
+        ...(isTagModelSelection(project.ttsSelection) ? { styleCfg: line.styleCfg ?? project.settings.styleCfg, tagCfg: line.tagCfg ?? project.settings.tagCfg } : {}),
         quality: project.settings.quality,
         steps: project.settings.steps,
       };

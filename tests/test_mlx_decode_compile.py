@@ -60,7 +60,7 @@ class ChunkedDecodeTest(unittest.TestCase):
 class CompileDecodeFeatureTest(unittest.TestCase):
     def setUp(self):
         adapter.clear_caches()
-        adapter.reset_failures()
+        adapter._FAILURE.clear()
         self.compiled = []
 
         def fake_compile(function):

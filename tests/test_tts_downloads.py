@@ -11,7 +11,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from server import app as _app_module  # noqa: F401
-from server.modules.tts_downloads import _download_hf_repo, _engine_venv_command, _ensure_mlx_environment, _safe_extract
+from server.modules.tts_download_files import safe_extract as _safe_extract
+from server.modules.tts_downloads import _download_hf_repo, _engine_venv_command, _ensure_mlx_environment
 
 
 class TtsDownloadSafetyTests(unittest.TestCase):
@@ -65,13 +66,14 @@ class TtsDownloadSafetyTests(unittest.TestCase):
                 ["uv", "venv", "--no-project", "--clear", "--force", "--python", "3.10", str(environment)],
             )
 
-    def test_macos_engine_environment_keeps_catalog_version_and_existing_path(self) -> None:
+    def test_posix_engine_environment_keeps_catalog_version_and_clears_leftover_staged_path(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             environment = Path(temporary) / "environment"
-            self.assertEqual(
-                _engine_venv_command("uv", {"pythonVersion": "3.10"}, environment, "darwin"),
-                ["uv", "venv", "--python", "3.10", str(environment)],
-            )
+            for platform in ("darwin", "linux"):
+                self.assertEqual(
+                    _engine_venv_command("uv", {"pythonVersion": "3.10"}, environment, platform),
+                    ["uv", "venv", "--clear", "--python", "3.10", str(environment)],
+                )
 
     def test_safe_extract_rejects_parent_traversal(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -125,8 +127,10 @@ class TtsDownloadSafetyTests(unittest.TestCase):
                                            TTS_CODECS_ROOT=root / "codecs", read_tts_registry=lambda: registry,
                                            write_tts_registry=written.append)
             with patch.object(downloads, "deps", dependencies), patch.object(downloads, "_download_hf_repo", fake_download), \
-                    patch.object(downloads, "_download_legacy_tokenizer"), patch.object(downloads, "_sha256", return_value="ok"):
+                    patch.object(downloads, "_download_legacy_tokenizer"), patch.object(downloads, "_sha256", return_value="ok"), \
+                    patch.object(downloads, "ensure_watermark_assets") as watermark:
                 downloads._install_model(item, {}, threading.Event())
+            watermark.assert_called_once()
 
             variant = written[-1]["models"][0]["installedVariants"][0]
             self.assertEqual((variant["id"], variant["diskBytes"]), ("pytorch-fp32", 7))

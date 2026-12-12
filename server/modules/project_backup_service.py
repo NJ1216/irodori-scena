@@ -46,7 +46,8 @@ def backup_project(destination_path: str) -> dict:
         with closing(sqlite3.connect(source)) as input_db, closing(sqlite3.connect(staging)) as output_db:
             input_db.backup(output_db)
         deps.validate_container(staging)
-        with staging.open("rb") as stream:
+        # Windows rejects fsync on a read-only handle (EBADF), like publish_stage's r+b.
+        with staging.open("r+b") as stream:
             os.fsync(stream.fileno())
         if destination.exists():
             destination.replace(previous)

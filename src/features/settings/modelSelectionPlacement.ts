@@ -1,4 +1,5 @@
 import type { Placement } from "./modelSelectionTypes";
+import { clamp } from "../shared/number";
 
 export function getPopoverPlacement(anchor: DOMRect, itemCount: number, preferredCardWidth: number): Placement {
   const gutter = 12;
@@ -13,7 +14,7 @@ export function getPopoverPlacement(anchor: DOMRect, itemCount: number, preferre
   const below = window.innerHeight - anchor.bottom - gutter - gap;
   const above = anchor.top - gutter - gap;
   const flip = below < 220 && above > below;
-  const maxHeight = Math.max(160, Math.min(420, flip ? above : below));
+  const maxHeight = clamp(flip ? above : below, 160, 420);
   const left = Math.min(Math.max(gutter, anchor.left), window.innerWidth - width - gutter);
   return { left, top: flip ? anchor.top - gap : anchor.bottom + gap, width, cardWidth, maxHeight, above: flip };
 }

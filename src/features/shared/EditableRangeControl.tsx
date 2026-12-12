@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/refs -- This component synchronizes controlled drafts, imperative media, or stable lifecycle owners at explicit boundaries. */
 import { useEffect, useRef, useState } from "react";
 import { ResettableRangeInput } from "./ResettableRangeInput";
+import { clamp } from "./number";
 
 export function EditableRangeControl({ label, technicalLabel, value, minimum, maximum, step, unit = "", onChange }: { label: string; technicalLabel?: string; value: number; minimum: number; maximum: number; step: number; unit?: string; onChange: (value: number) => void }) {
   const [editing, setEditing] = useState(false);
@@ -18,7 +19,7 @@ export function EditableRangeControl({ label, technicalLabel, value, minimum, ma
   }, [editing]);
   function commit(raw: string) {
     const parsed = Number(raw.replace(unit, "").trim());
-    if (Number.isFinite(parsed)) onChange(Math.max(minimum, Math.min(maximum, parsed)));
+    if (Number.isFinite(parsed)) onChange(clamp(parsed, minimum, maximum));
     setEditing(false);
   }
   return (

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { Character } from "../../types";
 import { avatarImageUrl } from "../shared/studio-utils";
+import { usePopoverDismiss } from "../shared/usePopoverDismiss";
 
 function CastAvatar({ character }: { character: Character }) {
   const thumbnailUrl = character.avatarThumbnailUrl ?? character.avatarUrl;
@@ -21,14 +22,7 @@ export function ScriptAssistantCastPicker({ characters, selectedIds, requiredIds
   const effectiveIds = Array.from(new Set([...selectedIds, ...requiredIds]));
   const selected = effectiveIds.map((id) => characters.find((item) => item.id === id)).filter(Boolean) as Character[];
   const available = characters.filter((item) => !effectiveIds.includes(item.id));
-  useEffect(() => {
-    if (!open) return;
-    const closeIfOutside = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node) && !menu.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", closeIfOutside);
-    return () => document.removeEventListener("pointerdown", closeIfOutside);
-  }, [open]);
+  usePopoverDismiss(() => setOpen(false), [root, menu], { enabled: open });
   const menuReady = Boolean(menuStyle);
   useEffect(() => {
     if (open && menuReady) menu.current?.querySelector("button")?.focus();

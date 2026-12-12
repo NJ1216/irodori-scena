@@ -2,23 +2,14 @@ from __future__ import annotations
 
 import scena_test_isolation  # noqa: F401
 import unittest
-import wave
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from audio_fixtures import write_wav
 from server.app import app as _registered_app  # noqa: F401
 from server.modules.script_routes import create_line_take
 from server.modules.take_integrity import repair_project_take_wavs, validate_take_wav
-
-
-def write_wav(path: Path, frames: int = 8) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(path), "wb") as audio:
-        audio.setnchannels(1)
-        audio.setsampwidth(2)
-        audio.setframerate(8_000)
-        audio.writeframes(b"\0\0" * frames)
 
 
 class TakeIntegrityTests(unittest.TestCase):

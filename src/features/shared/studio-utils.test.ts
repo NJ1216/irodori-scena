@@ -1,7 +1,29 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { CharacterProfile, StudioProject } from "../../types";
-import { compactCharacterSettingWidthClass, formatDuration, formatProjectPlaybackDuration, lineTakeFileName, applyCharacterProfileSuggestion, displayNameAfterProfileSuggestion, paginateNotebookDetails, projectPlaybackDurationSeconds, qualityLabel, sceneLabel } from "./studio-utils";
+import { compactCharacterSettingWidthClass, focusLineEditorWhenMounted, formatDuration, formatProjectPlaybackDuration, lineTakeFileName, applyCharacterProfileSuggestion, displayNameAfterProfileSuggestion, paginateNotebookDetails, projectPlaybackDurationSeconds, qualityLabel, sceneLabel } from "./studio-utils";
+
+describe("focusLineEditorWhenMounted", () => {
+  it("waits for a line that is rendered a frame or two later", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => frames.push(callback));
+    focusLineEditorWhenMounted("late-line");
+    document.body.insertAdjacentHTML("beforeend", '<article data-line-id="late-line"><div class="line-text-editor" tabindex="0"></div></article>');
+    frames.shift()?.(0);
+    expect(document.activeElement?.className).toBe("line-text-editor");
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+  });
+
+  it("gives up when the line never appears", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => frames.push(callback));
+    focusLineEditorWhenMounted("missing-line", 2);
+    while (frames.length > 0) frames.shift()?.(0);
+    expect(window.requestAnimationFrame).toHaveBeenCalledTimes(2);
+    vi.restoreAllMocks();
+  });
+});
 
 describe("studio presentation utilities", () => {
   it("keeps quality labels and duration formatting stable", () => {

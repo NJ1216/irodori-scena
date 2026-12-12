@@ -1,9 +1,10 @@
 import { api } from "../../api";
 import type { StudioJobModel } from "./studioJobModel";
 import { useJobCancellation } from "./useJobCancellation";
+import { errorMessage } from "../../api-failure";
 
 async function handleStartExportError(model: StudioJobModel, joinOutput: boolean, autoGenerationRequest: number | undefined, error: unknown) {
-  const message = (error as Error).message;
+  const message = errorMessage(error);
   if (!joinOutput && !model.autoGenerateEnabledRef.current && message.includes("まとめてエクスポートが進行中です")) {
     try {
       await api.cancelActiveExportJob();

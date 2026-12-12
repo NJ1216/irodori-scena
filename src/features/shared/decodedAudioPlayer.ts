@@ -1,5 +1,6 @@
 import { apiFetch } from "../../api-runtime";
 import { audioEngine } from "./audioEngine";
+import { clamp } from "./number";
 
 const START_DELAY_SECONDS = 0.02;
 
@@ -114,7 +115,7 @@ export class DecodedAudioPlayer implements DecodedAudioPlaybackControl {
 
   seek(seconds: number) {
     const duration = this.buffer?.duration ?? 0;
-    const next = Math.max(0, Math.min(duration, seconds));
+    const next = clamp(seconds, 0, duration);
     const resume = this.desiredPlaying || this.playing;
     this.playGeneration += 1;
     this.desiredPlaying = false;

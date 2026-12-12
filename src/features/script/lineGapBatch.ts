@@ -1,8 +1,9 @@
 import type { StudioProject } from "../../types";
 import { allProjectCues } from "./dialogueCues";
+import { clamp } from "../shared/number";
 
 export function adjustedLineGap(value: number | undefined, defaultGap: number, delta: number) {
-  return Math.round(Math.max(-9999, Math.min(9999, (value ?? defaultGap) + delta)) * 10) / 10;
+  return Math.round(clamp((value ?? defaultGap) + delta, -9999, 9999) * 10) / 10;
 }
 
 export function adjustSelectedLineGaps(project: StudioProject, selectedLineIds: string[], directions: readonly (-1 | 1)[]): StudioProject {

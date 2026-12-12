@@ -123,7 +123,7 @@ test("Japanese worker and ORT guard reproduced Windows packaging and runtime bui
   if (ortSource) suites.push("tests.test_onnxruntime_parity_build");
   const temporary = mkdtempSync(join(tmpdir(), "scena-clean-python-contract-"));
   try {
-    const sources = ["tests/test_japanese_worker_build.py", "tools/release/build_japanese_lipsync.py", "tools/release/license_sources.py"];
+    const sources = ["tests/test_japanese_worker_build.py", "tools/release/build_japanese_lipsync.py", "tools/release/license_sources.py", "tools/baseline_utils.py"];
     if (ortSource) sources.push("tests/test_onnxruntime_parity_build.py", "tools/release/build_onnxruntime_mac_parity.py", "tools/release/prepare_onnxruntime_mac_parity.py");
     for (const source of sources) {
       const destination = join(temporary, source);

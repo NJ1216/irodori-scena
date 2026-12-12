@@ -1,0 +1,112 @@
+/* Base delivery in the line text: a float in the editor wrap, in front of the editable element, so the first line of text flows after it and later lines wrap under it like inline text.
+   Its top and left follow the editor's border and padding and its line height is the editor's (--line-editor-* in script.css), so its text sits on the first line's baseline.
+   It keeps its natural width on one line; only a label longer than the editor wraps inside itself. Nothing is hidden. */
+.line-card .base-delivery-label {
+  --base-delivery-inset: calc(var(--line-editor-padding) + var(--line-editor-border));
+  box-sizing: content-box;
+  float: left;
+  max-width: calc(100% - var(--base-delivery-inset));
+  min-height: var(--line-editor-line-height);
+  margin: var(--base-delivery-inset) 0 0 var(--base-delivery-inset);
+  padding: 0;
+  color: var(--scena-delivery-text-color);
+  line-height: var(--line-editor-line-height);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.line-card .base-delivery-label:not(.is-empty) {
+  margin-right: var(--scena-base-delivery-gap);
+}
+.line-card .base-delivery-label-text {
+  font-size: var(--scena-delivery-text-size);
+  font-style: italic;
+  font-synthesis-style: auto;
+}
+/* Interaction "base-delivery expand": the empty label has zero width; on row hover, focus inside the row (so also while typing) or while its picker is open, the faint （指定なし） grows to its width
+   in --scena-motion-fast and shrinks in --scena-motion-quick, shifting the text. An explicit exception to the no-layout-shift hover rule (owner request, 2026-12-09 JST). */
+.line-card .base-delivery-label.is-empty {
+  max-width: 0;
+  height: var(--line-editor-line-height);
+  overflow: hidden;
+  color: var(--scena-text-muted);
+  white-space: nowrap;
+  transition:
+    max-width var(--scena-motion-quick) ease,
+    margin-right var(--scena-motion-quick) ease;
+}
+.line-card:hover .base-delivery-label.is-empty,
+.line-card:focus-within .base-delivery-label.is-empty,
+.line-card .base-delivery-label.is-empty[aria-expanded="true"] {
+  max-width: var(--scena-base-delivery-empty-width);
+  margin-right: var(--scena-base-delivery-gap);
+  transition-duration: var(--scena-motion-fast);
+}
+@media (prefers-reduced-motion: reduce) {
+  .line-card .base-delivery-label.is-empty {
+    transition: none;
+  }
+}
+.line-card .base-delivery-label:focus-visible {
+  outline: 2px solid var(--scena-focus);
+  outline-offset: -2px;
+}
+.base-delivery-picker {
+  position: fixed;
+  z-index: var(--scena-z-modal);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--scena-space-2);
+  width: min(var(--scena-base-delivery-picker-width), calc(100vw - 16px));
+  padding: var(--scena-space-3);
+  overflow-y: auto;
+  color: var(--scena-text);
+  font-size: var(--type-small-size);
+  background: var(--scena-surface-raised);
+  border: 1px solid var(--scena-border);
+  border-radius: var(--scena-radius-control);
+  box-shadow: var(--scena-shadow-md);
+}
+.base-delivery-title {
+  color: var(--scena-text-strong);
+}
+.base-delivery-none,
+.base-delivery-custom-open,
+.base-delivery-custom-field button {
+  align-self: flex-start;
+  padding: var(--scena-space-1) var(--scena-space-3);
+  color: var(--scena-text);
+  font-size: inherit;
+  background: var(--scena-surface-raised);
+  border: 1px solid var(--scena-border);
+  border-radius: var(--scena-radius-control);
+  cursor: pointer;
+}
+.base-delivery-none[aria-pressed="true"] {
+  border-color: var(--scena-focus);
+  box-shadow: 0 0 0 1px var(--scena-focus);
+}
+.base-delivery-picker .expression-chip[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--chip-fg);
+}
+.base-delivery-custom-label {
+  background: var(--scena-expression-neutral-fg);
+}
+.base-delivery-custom-field {
+  display: flex;
+  gap: var(--scena-space-2);
+}
+.base-delivery-custom-field input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--scena-space-1) var(--scena-space-2);
+  font-size: inherit;
+  border: 1px solid var(--scena-border);
+  border-radius: var(--scena-radius-sm);
+}
+.base-delivery-error {
+  margin: 0;
+  color: var(--scena-danger-text);
+}

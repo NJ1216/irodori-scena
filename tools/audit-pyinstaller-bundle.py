@@ -23,7 +23,7 @@ FORBIDDEN_NATIVE_PREFIXES = (
     "libx264", "libx265",
 )
 ROOT = Path(__file__).parents[1]
-EXTERNAL_WORKER_ROOTS = ("irodori_worker.py",)
+EXTERNAL_WORKER_ROOTS = ("irodori_worker.py", "irodori_v5_worker.py")
 MACOS_EXTERNAL_ROOTS = (
     "mlx_irodori_worker.py",
     "lora_training_worker.py",

@@ -34,8 +34,6 @@ def _mix_lock(signature: str) -> threading.Lock:
         return _MIX_LOCKS.setdefault(signature, threading.Lock())
 
 
-
-
 def overlap_signature(previous: dict[str, Any], following: dict[str, Any], effective_gap: float) -> str:
     payload = {
         "algorithm": OVERLAP_ALGORITHM_VERSION,
@@ -299,17 +297,6 @@ def overlap_cache_signatures(project: dict[str, Any]) -> set[str]:
     return {str(boundary["signature"]) for boundary in boundaries.values()}
 
 
-def render_adjacent_overlap(
-    project: dict[str, Any],
-    leading_line_id: str,
-    should_cancel: Callable[[], bool] | None = None,
-) -> dict[str, Any]:
-    prepared = prepare_overlap_boundaries(project)
-    if leading_line_id in prepared:
-        return render_prepared_overlap(prepared[leading_line_id], should_cancel)
-    raise HTTPException(status_code=422, detail="指定された境界は隣接2行mixでは処理できません。")
-
-
 deps.register(
     __name__,
     [
@@ -325,7 +312,6 @@ deps.register(
         "overlap_cache_signatures",
         "overlap_signature",
         "prepare_overlap_boundaries",
-        "render_adjacent_overlap",
         "render_overlap",
         "render_prepared_overlap",
     ],

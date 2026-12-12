@@ -1,6 +1,7 @@
 """Request model and atomic project mutation for splitting a dialogue line."""
 
 from server.app_deps import Any, Field, HTTPException
+from server.modules.base_delivery import checked_base_delivery
 from server.modules.request_model import StrictRequestModel
 from server.registry import deps
 
@@ -57,6 +58,10 @@ def split_dialogue_line(scene: dict[str, Any], line_id: str, offset: int, new_li
     }
     if offset < len(points):
         created.update({field: source[field] for field in INHERITED_SPLIT_FIELDS if field in source})
+    # The delivery is the speaker's, not the position's: both halves keep it, even at the end.
+    base_delivery = checked_base_delivery(source.get("baseDelivery"))
+    if base_delivery:
+        created["baseDelivery"] = base_delivery
     insert_index = source_index + 1
     source_cue_id = str(source.get("cueId", ""))
     while source_cue_id and insert_index < len(lines) and str(lines[insert_index].get("cueId", "")) == source_cue_id:

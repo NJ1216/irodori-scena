@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from server.app_deps import json, math, re, shutil, subprocess, sys, Path, Any, HTTPException
+from server.app_deps import json, math, shutil, subprocess, sys, Path, Any, HTTPException
 from server.registry import deps
+from server.modules.draft_schedule import STRUCTURED_BATCH
 from server.modules.connection_settings import delete_connection_api_key, read_connection_settings, write_engine_directory  # noqa: F401
 
 
@@ -169,11 +170,6 @@ def require_external_project_destination(destination_parent: Path) -> None:
         )
 
 
-def project_folder_name(title: str) -> str:
-    clean = re.sub("[\\\\/:\\x00-\\x1f]", "_", title).strip(". ")
-    return f"{clean or 'irodori-scena'}.scena"
-
-
 def discard_legacy_llm_settings() -> None:
     try:
         loaded = json.loads(deps.CONNECTION_SETTINGS_FILE.read_text(encoding="utf-8"))
@@ -244,35 +240,61 @@ def write_draft_debug_request(
     )
 
 
-def draft_yield_profile_key(request: deps.DraftRequest) -> str:
+def _yield_key_parts(request: deps.DraftRequest) -> tuple[str, str, str]:
     profile = deps.active_draft_capability_profile() or {}
     backend = str(profile.get("runtimeBackend") or profile.get("backend") or request.provider)
-    context = profile.get("runtimeContextLimit") or profile.get("effectiveContext") or "unknown"
     structured = "structured" if deps.ollama_structured_enabled(request) else "plain"
-    fingerprint = str(profile.get("modelFingerprint") or request.model)
-    return f"draft-performance-v4:{fingerprint}:{backend}:{context}:{structured}"
+    return str(profile.get("modelFingerprint") or request.model), backend, structured
 
 
-def draft_performance_profile(request: deps.DraftRequest) -> dict[str, Any]:
-    """Return conservative accepted characters and healthy batch after three responses."""
+def draft_yield_profile_key(request: deps.DraftRequest) -> str:
+    """Model, backend and protocol; the context size is not part of it (it split one model's learning)."""
+    fingerprint, backend, structured = _yield_key_parts(request)
+    return f"draft-performance-v5:{fingerprint}:{backend}:{structured}"
+
+
+def _legacy_yield_keys(payload: dict[str, Any], request: deps.DraftRequest) -> list[str]:
+    """draft-performance-v4 keys of the same model, backend and protocol under any context size."""
+    fingerprint, backend, structured = _yield_key_parts(request)
+    prefix, suffix = f"draft-performance-v4:{fingerprint}:{backend}:", f":{structured}"
+    return [key for key in payload if key.startswith(prefix) and key.endswith(suffix)
+            and ":" not in key[len(prefix):-len(suffix)]]
+
+
+def _yield_history(payload: Any, request: deps.DraftRequest) -> list[dict[str, Any]]:
+    """The model's last twenty samples: v4 records of every context size (oldest update first), then the v5 one."""
+    if not isinstance(payload, dict):
+        return []
+    keys = [*sorted(_legacy_yield_keys(payload, request), key=lambda key: payload[key].get("updatedAt", 0)
+                    if isinstance(payload[key], dict) else 0), draft_yield_profile_key(request)]
+    history = []
+    for key in keys:
+        record = payload.get(key)
+        if isinstance(record, dict) and record.get("schemaVersion") == 4:
+            history.extend(item for item in record.get("history", []) if isinstance(item, dict))
+    return history[-20:]
+
+
+def draft_performance_profile(request: deps.DraftRequest, maximum_batch: int = STRUCTURED_BATCH) -> dict[str, Any]:
+    """Return conservative accepted characters and healthy batch (at most maximum_batch) after three responses."""
     with deps.DRAFT_YIELD_PROFILES_LOCK:
         try:
             payload = json.loads(deps.LLM_YIELD_PROFILES_FILE.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return {"samples": 0, "acceptedCharacters": 600, "batch": 1}
-    record = payload.get(draft_yield_profile_key(request), {}) if isinstance(payload, dict) else {}
-    history = record.get("history", []) if isinstance(record, dict) and record.get("schemaVersion") == 4 else []
-    valid = [item for item in history[-20:] if isinstance(item, dict)]
+    valid = _yield_history(payload, request)
     if len(valid) < 3:
         return {"samples": len(valid), "acceptedCharacters": 600, "batch": 1}
     accepted = sorted(max(0, int(item.get("acceptedCharacters", 0))) for item in valid)
     position = max(0, math.ceil(len(accepted) * .20) - 1)
+    # The first call and the ending are written alone by design, so only body calls show how many scenes fit a call.
     healthy = [max(1, int(item.get("completedDevelopments", 0))) for item in valid
-               if not any(item.get(flag) for flag in ("truncated", "repeated", "transportFailed"))
+               if item.get("section", "body") == "body"
+               and not any(item.get(flag) for flag in ("truncated", "repeated", "transportFailed"))
                and int(item.get("completedDevelopments", 0)) == int(item.get("requestedDevelopments", 0))]
     batch = sorted(healthy)[max(0, math.ceil(len(healthy) * .20) - 1)] if len(healthy) >= 3 else 1
     return {"samples": len(valid), "acceptedCharacters": max(400, min(900, accepted[position])),
-            "batch": max(1, min(3, batch))}
+            "batch": max(1, min(maximum_batch, batch))}
 
 
 def draft_yield_ratio(request: deps.DraftRequest) -> tuple[float, int]:
@@ -282,12 +304,8 @@ def draft_yield_ratio(request: deps.DraftRequest) -> tuple[float, int]:
             payload = json.loads(deps.LLM_YIELD_PROFILES_FILE.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return (deps.DRAFT_DEFAULT_YIELD_RATIO, 0)
-        record = payload.get(draft_yield_profile_key(request), {}) if isinstance(payload, dict) else {}
-        if not isinstance(record, dict) or record.get("schemaVersion") != 4:
-            return (deps.DRAFT_DEFAULT_YIELD_RATIO, 0)
-        history = record.get("history", [])
         valid = [float(item.get("acceptedCharacters", 0)) / max(1, float(item.get("requestedCharacters", 1)))
-                 for item in history[-20:] if isinstance(item, dict)]
+                 for item in _yield_history(payload, request)]
         if len(valid) < 3:
             return (deps.DRAFT_DEFAULT_YIELD_RATIO, len(valid))
         ordered = sorted(valid)
@@ -310,10 +328,9 @@ def record_draft_yield(request: deps.DraftRequest, *, requested: int, accepted: 
         if not isinstance(payload, dict):
             payload = {}
         key = draft_yield_profile_key(request)
-        previous = payload.get(key, {}) if isinstance(payload.get(key), dict) else {}
-        if previous.get("schemaVersion") != 4:
-            previous = {}
-        history = [item for item in previous.get("history", []) if isinstance(item, dict)]
+        history = _yield_history(payload, request)
+        for legacy in _legacy_yield_keys(payload, request):  # merged into the v5 record written below
+            payload.pop(legacy)
         history = [*history[-19:], {
             "requestedCharacters": int(requested), "acceptedCharacters": int(accepted),
             "requestedDevelopments": int(requested_developments),
@@ -344,7 +361,6 @@ deps.register(
         "draft_yield_ratio",
         "ensure_data_root",
         "is_within_directory",
-        "project_folder_name",
         "record_draft_yield",
         "require_external_project_destination",
         "restore_active_workspace",

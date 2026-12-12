@@ -1,17 +1,11 @@
 /* eslint-disable react-hooks/set-state-in-effect -- This component synchronizes controlled drafts, imperative media, or stable lifecycle owners at explicit boundaries. */
 import { useEffect, useState } from "react";
-import type { DialogueLine, StudioSettings } from "../../types";
+import type { DialogueLine } from "../../types";
+import { useModelCapabilities } from "../shared/useModelCapabilities";
+import { isCfgKey, lineCfgMeaning, type CfgDefaults } from "./cfgScaleLabels";
 import { LineStatusIcon } from "./LineStatusIcon";
 import { DeferredNumberInput } from "../shared/DeferredNumberInput";
 import { adjustedLineNumericValue, type BatchLineNumericField } from "./lineNumericBatch";
-
-type CfgKey = "textCfg" | "voiceCfg" | "captionCfg";
-
-const controls: Array<{ key: CfgKey; meaning: string }> = [
-  { key: "textCfg", meaning: "台詞への追従" },
-  { key: "voiceCfg", meaning: "基準ボイスへの追従" },
-  { key: "captionCfg", meaning: "ト書きへの追従" },
-];
 
 export function LineCfgControls({
   line,
@@ -23,7 +17,7 @@ export function LineCfgControls({
   onPreviewSelected,
 }: {
   line: DialogueLine;
-  defaults: Pick<StudioSettings, CfgKey>;
+  defaults: CfgDefaults;
   focused: boolean;
   onUpdate: (patch: Partial<DialogueLine>) => void;
   onAdjustSelected?: (field: BatchLineNumericField, directions: readonly (-1 | 1)[]) => void;
@@ -31,6 +25,7 @@ export function LineCfgControls({
   onPreviewSelected?: (field: BatchLineNumericField, directions: readonly (-1 | 1)[] | null) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const controls = useModelCapabilities().cfgScales.flatMap((scale) => (scale.scope === "line" && isCfgKey(scale.key) ? [{ key: scale.key, meaning: lineCfgMeaning[scale.key], fallback: scale.default }] : []));
   useEffect(() => {
     if (!focused) setExpanded(false);
   }, [focused]);
@@ -50,8 +45,8 @@ export function LineCfgControls({
           <path d={expanded ? "M17.5 7l-5 5 5 5M11.5 7l-5 5 5 5" : "M6.5 7l5 5-5 5M12.5 7l5 5-5 5"} />
         </svg>
       </button>
-      {controls.map(({ key, meaning }) => {
-        const inherited = defaults[key] ?? (key === "voiceCfg" ? 5 : 3);
+      {controls.map(({ key, meaning, fallback }) => {
+        const inherited = defaults[key] ?? fallback;
         const value = line[key];
         const label = `${key}（${meaning}）`;
         if (!expanded && value === undefined) return null;

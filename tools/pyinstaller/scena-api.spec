@@ -30,6 +30,8 @@ datas = [
     # Rhubarb status is queried when the Settings page mounts on every desktop
     # platform. The frozen module cannot read this catalogue from the PYZ.
     (str(ROOT / "server" / "catalogs" / "rhubarb-runtime.json"), "server/catalogs"),
+    # The palette and the server share one tag vocabulary; the frozen module reads it as a file.
+    (str(ROOT / "server" / "catalogs" / "expression-tags.json"), "server/catalogs"),
 ]
 if sys.platform == "win32":
     # The frozen API reads this catalogue while coordinating llama.cpp and TTS
@@ -41,13 +43,19 @@ if sys.platform == "win32":
 # bytecode embedded in SCENA's Python archive is not visible to that interpreter.
 datas.extend([
     (str(ROOT / "server" / "irodori_worker.py"), "server"),
+    (str(ROOT / "server" / "irodori_v5_worker.py"), "server"),
     (str(ROOT / "server" / "irodori_runtime_layout.py"), "server"),
+    (str(ROOT / "server" / "irodori_watermark.py"), "server"),
     (str(ROOT / "server" / "irodori_host.py"), "server"),
     (str(ROOT / "server" / "irodori_load_adapter.py"), "server"),
     (str(ROOT / "server" / "irodori_acceleration_adapter.py"), "server"),
     (str(ROOT / "server" / "irodori_acceleration_sampler.py"), "server"),
     (str(ROOT / "server" / "irodori_cuda_calibration.py"), "server"),
     (str(ROOT / "server" / "irodori_cuda_graphs.py"), "server"),
+    (str(ROOT / "server" / "irodori_v5_acceleration.py"), "server"),
+    (str(ROOT / "server" / "irodori_v5_attention.py"), "server"),
+    (str(ROOT / "server" / "irodori_v5_candidates.py"), "server"),
+    (str(ROOT / "server" / "irodori_v5_conditions.py"), "server"),
 ])
 if sys.platform != "win32":
     datas.extend([

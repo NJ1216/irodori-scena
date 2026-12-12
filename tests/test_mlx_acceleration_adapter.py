@@ -88,7 +88,7 @@ class RunTest(unittest.TestCase):
         self.assertIn("workerTotal", report["stageTimingsMs"])
 
     def test_failing_feature_restores_methods_and_retries_once_plainly(self):
-        self.addCleanup(adapter.reset_failures)
+        self.addCleanup(adapter._FAILURE.clear)
         model = FakeModel()
         originals = (model.model.encode_conditions_full, model._encode_ref_audios, model.dacvae.decode)
 
@@ -350,7 +350,7 @@ class CompileFeatureTest(unittest.TestCase):
 class StickyFallbackTest(unittest.TestCase):
     def setUp(self):
         adapter.clear_caches()
-        self.addCleanup(adapter.reset_failures)
+        self.addCleanup(adapter._FAILURE.clear)
 
     def test_after_an_optimized_failure_later_calls_use_the_plain_path(self):
         @contextlib.contextmanager
@@ -377,11 +377,11 @@ class WorkerTestCase(unittest.TestCase):
 
     def setUp(self):
         adapter.clear_caches()
-        adapter.reset_failures()
+        adapter._FAILURE.clear()
         patcher = patch.object(adapter, "_mx_compile", lambda function: function)
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.addCleanup(adapter.reset_failures)
+        self.addCleanup(adapter._FAILURE.clear)
 
 
 class WorkerPrepareTest(WorkerTestCase):

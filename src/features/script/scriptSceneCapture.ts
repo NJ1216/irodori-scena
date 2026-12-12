@@ -7,7 +7,7 @@ type PreparedScene = { element: HTMLElement; rect: DOMRect; image: Promise<CastS
 const prepared = new Map<string, PreparedScene>();
 let expiryTimer: number | null = null;
 
-export function visibleScene(id: string): VisibleScene | null {
+function visibleScene(id: string): VisibleScene | null {
   const canvas = document.querySelector<HTMLElement>(".script-canvas");
   const element = canvas?.querySelector<HTMLElement>(`.scene-box[data-scene-id="${CSS.escape(id)}"]`);
   if (!canvas || !element) return null;

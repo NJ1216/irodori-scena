@@ -115,7 +115,7 @@ button {
   border: 1px solid var(--scena-paper-border);
 }
 .notice {
-  font-size: 13px;
+  font-size: var(--type-label-size);
 }
 .speaker-rail {
   display: flex;
@@ -192,7 +192,7 @@ button {
   padding: 20px;
   color: var(--scena-text-muted);
   text-align: center;
-  font-size: 13px;
+  font-size: var(--type-label-size);
 }
 .script-canvas {
   min-width: 0;
@@ -234,7 +234,7 @@ button {
 .disclosure {
   border-radius: var(--scena-radius-sm);
   padding: 6px 9px;
-  font-size: 12px;
+  font-size: var(--type-small-size);
 }
 .line-stack {
   display: grid;
@@ -254,7 +254,7 @@ button {
   width: 27px;
   height: 27px;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--type-small-size);
   background: #b66a28;
 }
 .line-main select {
@@ -351,7 +351,7 @@ button {
 }
 .eyebrow {
   margin: 0 0 5px;
-  font-size: 11px;
+  font-size: var(--type-eyebrow-size);
   font-weight: 800;
 }
 .page-heading h1 {
@@ -376,7 +376,7 @@ button {
   gap: 6px;
   margin: 13px 0;
   color: #785f4d;
-  font-size: 13px;
+  font-size: var(--type-label-size);
   font-weight: 700;
 }
 .panel input,
@@ -594,8 +594,9 @@ body {
 .app-header .topbar {
   top: auto;
 }
+/* One text line (20px) plus 9px padding and the 1px border is 39px; the cancel-button variant below uses smaller padding, so the shared minimum keeps both the same height and the page below the header does not move when a cancellable notice appears. */
 .notice {
-  min-height: 36px;
+  min-height: 39px;
   padding: 9px 30px;
   color: var(--scena-text-secondary);
   background: #efeeffdd;
@@ -1072,7 +1073,7 @@ html[data-platform="windows"] .gpu-meter-value {
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
-  font-size: 13px;
+  font-size: var(--type-label-size);
   line-height: 1.35;
 }
 .model-card-body {
@@ -1176,7 +1177,7 @@ html[data-platform="windows"] .gpu-meter-value {
 .llm-sampling-settings legend {
   padding: 0 5px;
   color: var(--scena-brand-strong);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 800;
 }
 .llm-sampling-settings .subtle {
@@ -1187,7 +1188,7 @@ html[data-platform="windows"] .gpu-meter-value {
   display: grid;
   gap: var(--scena-space-1);
   margin: 0;
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 800;
 }
 .dialog-footer.modal-actions.llm-route-footer {
@@ -1741,7 +1742,7 @@ html[data-platform="windows"] .gpu-meter-value {
   color: var(--scena-brand-strong);
   background: var(--scena-brand-soft);
   border-radius: var(--scena-radius-pill);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 800;
   letter-spacing: 0.04em;
 }
@@ -1887,7 +1888,7 @@ html[data-platform="windows"] .gpu-meter-value {
 .llm-detail-section h3 {
   margin: 0;
   color: var(--scena-brand-strong);
-  font-size: 12px;
+  font-size: var(--type-small-size);
 }
 .llm-detail-section-heading {
   display: flex;
@@ -1980,7 +1981,7 @@ html[data-platform="windows"] .gpu-meter-value {
   gap: var(--scena-space-3);
   align-items: center;
   margin: var(--scena-space-2) 0 0;
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 800;
 }
 .llm-card-details > label input,
@@ -1992,7 +1993,7 @@ html[data-platform="windows"] .gpu-meter-value {
   grid-template-columns: none;
   align-items: center;
   gap: var(--scena-choice-item-gap);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 800;
 }
 .llm-remote-code-warning {

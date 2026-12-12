@@ -5,7 +5,7 @@
   color: var(--scena-brand-strong);
   background: var(--scena-brand-soft);
   border-radius: var(--scena-radius-pill);
-  font-size: 12px;
+  font-size: var(--type-small-size);
 }
 .pronunciation-caution {
   display: flex;
@@ -18,7 +18,7 @@
   background: var(--scena-paper-soft);
   border: 1px solid #ead6ae;
   border-radius: var(--scena-radius-sm);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   line-height: 1.6;
 }
 .pronunciation-caution-mark {
@@ -91,7 +91,7 @@
   border-collapse: collapse;
   color: var(--scena-text-strong);
   background: var(--scena-surface-raised);
-  font-size: 13px;
+  font-size: var(--type-label-size);
 }
 .dictionary-character-column {
   width: 34%;
@@ -113,7 +113,7 @@
 .dictionary-table thead th {
   color: var(--scena-brand-strong);
   background: var(--scena-surface-soft);
-  font-size: 12px;
+  font-size: var(--type-small-size);
 }
 .dictionary-table tbody tr:last-child > * {
   border-bottom: 0;
@@ -223,7 +223,7 @@
   border: 1px dashed var(--scena-border-ruled);
   border-radius: var(--scena-radius-sm);
   text-align: center;
-  font-size: 13px;
+  font-size: var(--type-label-size);
 }
 @media (max-width: 640px) {
   .pronunciation-title-heading {

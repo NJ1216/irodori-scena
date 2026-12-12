@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import scena_test_isolation  # noqa: F401
+from scena_test_isolation import patched_project_roots
 import asyncio
 import json
 import unittest
@@ -31,11 +32,7 @@ class HistoryMediaTargetTests(unittest.TestCase):
             ]}]}
             project_file.write_text(json.dumps(original), encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root / "data"),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media),
-                patch.object(constants, "ACTIVE_PROJECT_PATH", None),
+                patched_project_roots(root, project_file, media, data_root=root / "data", ACTIVE_PROJECT_PATH=None),
                 patch("server.modules.derived_audio_preparation.reset_overlap_preparation"),
             ):
                 history.begin_history_session()
@@ -121,11 +118,9 @@ class HistoryMediaTargetTests(unittest.TestCase):
             }
             project_file.write_text(json.dumps(before_project), encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", base / "data"),
-                patch.object(constants, "ACTIVE_PROJECT_PATH", container),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media),
+                patched_project_roots(
+                    root, project_file, media, data_root=base / "data", ACTIVE_PROJECT_PATH=container
+                ),
                 patch("server.modules.derived_audio_preparation.reset_overlap_preparation"),
             ):
                 project_container.sync_container(container, root)
@@ -164,10 +159,7 @@ class HistoryMediaTargetTests(unittest.TestCase):
             project = {"revision": 1, "takes": []}
             project_file.write_text(json.dumps(project), encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root / "data"),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media),
+                patched_project_roots(root, project_file, media, data_root=root / "data"),
                 patch("server.modules.derived_audio_preparation.reset_overlap_preparation"),
             ):
                 history.begin_history_session()

@@ -1,0 +1,7 @@
+{
+  "note": "Numbers only, from a generic OpenAI-compatible llama.cpp card running Gemma 4 26B-A4B with no thinking control: the whole output budget was spent and no text came back.",
+  "provider": "openai",
+  "maxTokens": 1764,
+  "completionTokens": 1764,
+  "text": ""
+}

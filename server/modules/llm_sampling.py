@@ -8,8 +8,20 @@ from server.modules.anthropic_messages import is_anthropic_base_url
 
 SamplingPolicy = Literal["creative", "deterministic"]
 
+# Repetition penalties a feature sends by default (not card settings; the temperature stays the feature's).
+# draft-dialogue: presence/frequency 0.3 cut runaway 「……。」 repetition from 4 to 1 of 15 replayed calls on Gemma 4
+# 26B-A4B through llama.cpp b10647 while keeping the per-line direction fields (docs/notes/inference-findings.md).
+FEATURE_REPETITION_PENALTIES: dict[str, dict[str, float]] = {
+    "draft-dialogue": {"presence_penalty": 0.3, "frequency_penalty": 0.3},
+}
+# Logical providers whose runtime takes presence_penalty and frequency_penalty under these names: SCENA's own runtime
+# (llama.cpp server on Windows, oMLX 0.6.4 on macOS) and Ollama (native options and its OpenAI-compatible API).
+# A generic OpenAI-compatible server is unknown and an official cloud API is not the measured model: neither gets them.
+PENALTY_PROVIDERS = frozenset({"scena-local", "ollama"})
 
-def resolve_sampling_settings(request: Any, temperature: float, policy: SamplingPolicy = "creative") -> dict[str, Any]:
+
+def resolve_sampling_settings(request: Any, temperature: float, policy: SamplingPolicy = "creative",
+                              feature: str | None = None) -> dict[str, Any]:
     """Resolve effective values while the request still identifies its logical card."""
     provider = request.provider
     base_url = request.base_url
@@ -31,6 +43,8 @@ def resolve_sampling_settings(request: Any, temperature: float, policy: Sampling
                                ("repetitionPenalty", "repeat_penalty")):
             if settings.get(setting) is not None:
                 resolved[field] = settings[setting]
+    if provider in PENALTY_PROVIDERS:
+        resolved.update(FEATURE_REPETITION_PENALTIES.get(feature or "", {}))
     return resolved
 
 

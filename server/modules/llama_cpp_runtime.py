@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import shutil
 import ctypes
 import os
 import threading
-import urllib.request
 import uuid
 import zipfile
 import stat
@@ -14,6 +12,8 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from server.app_deps import HTTPException
+from server.modules.download_stream import resumable_download
+from server.modules.file_hash import file_sha256
 from server.registry import deps
 
 LOCK = threading.RLock()
@@ -96,24 +96,19 @@ def llama_cpp_runtime_status(backend: str | None = None) -> dict[str, Any]:
 
 
 def _download(url: str, expected_hash: str, partial: Path) -> Path:
-    offset = partial.stat().st_size if partial.is_file() else 0
-    headers = {"Range": f"bytes={offset}-"} if offset else {}
-    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as response:
-        if offset and getattr(response, "status", 200) != 206:
-            offset = 0
+
+    def opened(response: Any, offset: int) -> None:
         length = getattr(response, "headers", {}).get("Content-Length")
         if length:
             with LOCK:
                 JOB["totalBytes"] += offset + int(length)
-        with partial.open("ab" if offset else "wb") as output:
-            while chunk := response.read(1024 * 1024):
-                if CANCEL.is_set():
-                    raise InterruptedError
-                output.write(chunk)
-                with LOCK:
-                    JOB["downloadedBytes"] += len(chunk)
-    digest = hashlib.sha256(partial.read_bytes()).hexdigest()
-    if digest != expected_hash:
+
+    def advanced(size: int) -> None:
+        with LOCK:
+            JOB["downloadedBytes"] += size
+
+    resumable_download(url, partial, cancel=CANCEL, on_open=opened, on_chunk=advanced)
+    if file_sha256(partial) != expected_hash:
         partial.unlink(missing_ok=True)
         raise ValueError("llama.cpp配布物のSHA-256が一致しません。")
     completed = partial.with_suffix("")

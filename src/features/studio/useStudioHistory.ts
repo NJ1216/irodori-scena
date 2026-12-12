@@ -5,6 +5,7 @@ import { api, HISTORY_APPLIED_EVENT, HISTORY_CHANGED_EVENT, type HistoryScope } 
 import type { StudioState } from "./useStudioState";
 import { cancelScriptLineRestoration, prepareScriptLineRestoration } from "../script/scriptLineRestorationMotion";
 import type { Tab } from "./types";
+import { errorMessage } from "../../api-failure";
 
 type Scope = HistoryScope;
 type Status = { canUndo: boolean; canRedo: boolean; busy: boolean };
@@ -40,7 +41,7 @@ async function refreshAfterFailedRestore(model: HistoryModel) {
     return true;
   } catch (error) {
     await model.selectedLineGenerationCancelRef?.current();
-    model.setNotice(`履歴復元後の生成を再開できません: ${(error as Error).message}`);
+    model.setNotice(`履歴復元後の生成を再開できません: ${errorMessage(error)}`);
     return false;
   }
 }
@@ -97,12 +98,12 @@ export function useStudioHistory(model: HistoryModel) {
         window.dispatchEvent(new CustomEvent<HistoryScope>(HISTORY_APPLIED_EVENT, { detail: scope }));
         setNotice(direction === "undo" ? "変更を元に戻しました。" : "変更をやり直しました。");
       } catch (error) {
-        setNotice(`履歴を復元できません: ${(error as Error).message}`);
+        setNotice(`履歴を復元できません: ${errorMessage(error)}`);
         if (resumeSelected) mayResume = await refreshAfterFailedRestore(model);
       } finally {
         applyingRef.current = false;
         setApplying(false);
-        if (mayResume && resumeSelected) void resumeSelected().catch((error) => setNotice(`生成を再開できません: ${(error as Error).message}`));
+        if (mayResume && resumeSelected) void resumeSelected().catch((error) => setNotice(`生成を再開できません: ${errorMessage(error)}`));
       }
     },
     [blocked, model, scope, selectedGenerationActive, selectedGenerationBusy, setNotice],

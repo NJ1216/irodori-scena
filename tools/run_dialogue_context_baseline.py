@@ -242,18 +242,8 @@ def add_result(
     )
 
 
-def run_worker(args: argparse.Namespace) -> int:
-    engine_dir = args.engine_dir.resolve()
-    if str(engine_dir) not in sys.path:
-        sys.path.insert(0, str(engine_dir))
-    from irodori_tts.inference_runtime import InferenceRuntime, RuntimeKey, download_hf_checkpoint, save_wav
-
-    fixture_path = args.fixture.resolve()
-    fixture = load_fixture(fixture_path)
-    reference_overrides = parse_reference_wavs(
-        args.reference_wav,
-        valid_speakers={speaker["id"] for speaker in fixture["speakers"]},
-    )
+def prepare_destination(args: argparse.Namespace, fixture: dict[str, Any]) -> Path:
+    """Create the output directory, refusing to overwrite an earlier run unless explicitly allowed."""
     destination = output_directory(args)
     if destination.exists():
         if not args.allow_existing_output:
@@ -264,32 +254,14 @@ def run_worker(args: argparse.Namespace) -> int:
         if existing_scenarios:
             raise SystemExit("Refusing to overwrite existing scenario output: " + ", ".join(existing_scenarios))
     destination.mkdir(parents=True, exist_ok=args.allow_existing_output)
-    settings = fixture["sway_16"]
-    checkpoint = download_hf_checkpoint(str(fixture["checkpoint"]))
-    runtime = InferenceRuntime.from_key(
-        RuntimeKey(
-            checkpoint=checkpoint,
-            model_device=str(settings["model_device"]),
-            codec_repo="Aratako/Semantic-DACVAE-Japanese-32dim",
-            model_precision=str(settings["model_precision"]),
-            codec_device=str(settings["codec_device"]),
-            codec_precision=str(settings["codec_precision"]),
-        )
-    )
-    manifest: dict[str, Any] = {
-        "suite_version": fixture["suite_version"],
-        "started_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
-        "output_dir": str(destination),
-        "fixture_path": str(fixture_path),
-        "fixture_sha256": sha256(fixture_path),
-        "engine_dir": str(engine_dir),
-        "engine_git_revision": git_revision(engine_dir),
-        "checkpoint": str(checkpoint),
-        "platform": platform.platform(),
-        "python": sys.version,
-        "settings": settings,
-        "runs": [],
-    }
+    return destination
+
+
+def generate_speaker_references(
+    runtime: Any, save_wav: Any, fixture: dict[str, Any], settings: dict[str, Any], destination: Path,
+    reference_overrides: dict[str, Path], manifest: dict[str, Any],
+) -> dict[str, Path]:
+    """One reference voice per speaker: a supplied wav is reused, otherwise it is synthesized."""
     references: dict[str, Path] = {}
     for speaker in fixture["speakers"]:
         speaker_id = speaker["id"]
@@ -331,53 +303,104 @@ def run_worker(args: argparse.Namespace) -> int:
             speaker_id=speaker_id,
         )
         print(f"Generated speaker reference: {output_wav}", flush=True)
+    return references
 
-    for scenario in fixture["scenarios"]:
-        scenario_wavs: list[Path] = []
-        for index, line in enumerate(fixture["dialogue"], start=1):
-            caption = caption_for(scenario, line, str(fixture["scene_context"]))
-            seed = int(line.get("seed", 2026081500 + index))
-            text = (
-                str(scenario.get("text_prefix", ""))
-                + str(scenario.get("line_text_prefixes", {}).get(line["id"], ""))
-                + line["text"]
-            )
-            output_wav = destination / "dialogue" / scenario["id"] / f"{line['id']}-{line['speaker']}.wav"
-            output_wav.parent.mkdir(parents=True, exist_ok=True)
-            result = runtime.synthesize(
-                sampling_request(
-                    text=text,
-                    caption=caption,
-                    seed=seed,
-                    ref_wav=references[line["speaker"]],
-                    settings=settings,
-                )
-            )
-            save_wav(output_wav, result.audio, result.sample_rate)
-            scenario_wavs.append(output_wav)
-            add_result(
-                manifest,
-                kind="dialogue",
-                identifier=f"{scenario['id']}/{line['id']}",
-                output_wav=output_wav,
-                result=result,
-                caption=caption,
-                speaker_id=line["speaker"],
-            )
-            print(f"Generated dialogue: {output_wav}", flush=True)
-        preview_wav = destination / "dialogue" / scenario["id"] / "full-dialogue.wav"
-        concatenate_wavs(scenario_wavs, preview_wav)
-        manifest["runs"].append(
-            {
-                "kind": "dialogue-preview",
-                "id": scenario["id"],
-                "wav": str(preview_wav.relative_to(destination)),
-                "wav_sha256": sha256(preview_wav),
-                "wav_details": wav_details(preview_wav),
-                "line_pause_seconds": 0.35,
-            }
+
+def generate_scenario(
+    runtime: Any, save_wav: Any, scenario: dict[str, Any], fixture: dict[str, Any], settings: dict[str, Any],
+    destination: Path, references: dict[str, Path], manifest: dict[str, Any],
+) -> None:
+    """Synthesize every line of the dialogue under one scenario and join them into a preview wav."""
+    scenario_wavs: list[Path] = []
+    for index, line in enumerate(fixture["dialogue"], start=1):
+        caption = caption_for(scenario, line, str(fixture["scene_context"]))
+        seed = int(line.get("seed", 2026081500 + index))
+        text = (
+            str(scenario.get("text_prefix", ""))
+            + str(scenario.get("line_text_prefixes", {}).get(line["id"], ""))
+            + line["text"]
         )
-        print(f"Generated dialogue preview: {preview_wav}", flush=True)
+        output_wav = destination / "dialogue" / scenario["id"] / f"{line['id']}-{line['speaker']}.wav"
+        output_wav.parent.mkdir(parents=True, exist_ok=True)
+        result = runtime.synthesize(
+            sampling_request(
+                text=text,
+                caption=caption,
+                seed=seed,
+                ref_wav=references[line["speaker"]],
+                settings=settings,
+            )
+        )
+        save_wav(output_wav, result.audio, result.sample_rate)
+        scenario_wavs.append(output_wav)
+        add_result(
+            manifest,
+            kind="dialogue",
+            identifier=f"{scenario['id']}/{line['id']}",
+            output_wav=output_wav,
+            result=result,
+            caption=caption,
+            speaker_id=line["speaker"],
+        )
+        print(f"Generated dialogue: {output_wav}", flush=True)
+    preview_wav = destination / "dialogue" / scenario["id"] / "full-dialogue.wav"
+    concatenate_wavs(scenario_wavs, preview_wav)
+    manifest["runs"].append(
+        {
+            "kind": "dialogue-preview",
+            "id": scenario["id"],
+            "wav": str(preview_wav.relative_to(destination)),
+            "wav_sha256": sha256(preview_wav),
+            "wav_details": wav_details(preview_wav),
+            "line_pause_seconds": 0.35,
+        }
+    )
+    print(f"Generated dialogue preview: {preview_wav}", flush=True)
+
+
+def run_worker(args: argparse.Namespace) -> int:
+    engine_dir = args.engine_dir.resolve()
+    if str(engine_dir) not in sys.path:
+        sys.path.insert(0, str(engine_dir))
+    from irodori_tts.inference_runtime import InferenceRuntime, RuntimeKey, download_hf_checkpoint, save_wav
+
+    fixture_path = args.fixture.resolve()
+    fixture = load_fixture(fixture_path)
+    reference_overrides = parse_reference_wavs(
+        args.reference_wav,
+        valid_speakers={speaker["id"] for speaker in fixture["speakers"]},
+    )
+    destination = prepare_destination(args, fixture)
+    settings = fixture["sway_16"]
+    checkpoint = download_hf_checkpoint(str(fixture["checkpoint"]))
+    runtime = InferenceRuntime.from_key(
+        RuntimeKey(
+            checkpoint=checkpoint,
+            model_device=str(settings["model_device"]),
+            codec_repo="Aratako/Semantic-DACVAE-Japanese-32dim",
+            model_precision=str(settings["model_precision"]),
+            codec_device=str(settings["codec_device"]),
+            codec_precision=str(settings["codec_precision"]),
+        )
+    )
+    manifest: dict[str, Any] = {
+        "suite_version": fixture["suite_version"],
+        "started_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "output_dir": str(destination),
+        "fixture_path": str(fixture_path),
+        "fixture_sha256": sha256(fixture_path),
+        "engine_dir": str(engine_dir),
+        "engine_git_revision": git_revision(engine_dir),
+        "checkpoint": str(checkpoint),
+        "platform": platform.platform(),
+        "python": sys.version,
+        "settings": settings,
+        "runs": [],
+    }
+    references = generate_speaker_references(
+        runtime, save_wav, fixture, settings, destination, reference_overrides, manifest)
+    for scenario in fixture["scenarios"]:
+        generate_scenario(runtime, save_wav, scenario, fixture, settings, destination, references, manifest)
 
     manifest_path = destination / "run-manifest.json"
     if manifest_path.exists():

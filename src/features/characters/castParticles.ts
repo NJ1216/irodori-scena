@@ -1,3 +1,4 @@
+import { clamp } from "../shared/number";
 export const castParticleLimit = 2500;
 export const particleGrainSizeCssPx = 3;
 export const castDeletionDurationMs = 2000;
@@ -5,7 +6,7 @@ export type CastParticle = { x: number; y: number; color: string; rgba: [number,
 type Pose = { x: number; y: number; alpha: number };
 
 /** A flat colour covering this share of the opaque pixels is a surface (a card's paper), not ink. */
-export const backgroundColorShare = 0.15;
+const backgroundColorShare = 0.15;
 /** Below this many ink pixels the surface itself is the only content, so it stays a particle source. */
 const minimumInkPixels = 64;
 const colorKey = (pixels: Uint8ClampedArray, offset: number) => ((pixels[offset] >> 3) << 10) | ((pixels[offset + 1] >> 3) << 5) | (pixels[offset + 2] >> 3);
@@ -75,8 +76,8 @@ export function createCastParticles(pixels: Uint8ClampedArray, width: number, he
   if (width <= 0 || height <= 0 || limit <= 0) return [];
   const sources = particleSources(pixels, width * height, inkOnly);
   const coarseLimit = Math.max(1, Math.floor(limit / 4));
-  const columns = Math.max(1, Math.min(width, Math.floor(Math.sqrt((coarseLimit * width) / height))));
-  const rows = Math.max(1, Math.min(height, Math.floor(coarseLimit / columns)));
+  const columns = clamp(Math.floor(Math.sqrt((coarseLimit * width) / height)), 1, width);
+  const rows = clamp(Math.floor(coarseLimit / columns), 1, height);
   const cellSamples = new Int32Array(columns * rows).fill(-1);
   const cellCounts = new Uint32Array(cellSamples.length);
   let opaqueCount = 0;

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { audioEngine, MASTER_MAX_DB, MASTER_MIN_DB, type MasterVolumeDb, type StereoLevel } from "./audioEngine";
 import { adjustMasterVolume, formatMasterVolume, masterVolumeAngle, stepMasterVolume } from "./masterVolumeScale";
+import { clamp } from "./number";
 
 const emptyLevel: StereoLevel = { left: -60, right: -60, leftSamplePeak: -60, rightSamplePeak: -60, leftPeak: -60, rightPeak: -60, active: false };
 const METER_RANGE_DB = MASTER_MAX_DB - MASTER_MIN_DB;
-const meterPercent = (value: number) => `${((Math.max(MASTER_MIN_DB, Math.min(MASTER_MAX_DB, value)) - MASTER_MIN_DB) / METER_RANGE_DB) * 100}%`;
+const meterPercent = (value: number) => `${((clamp(value, MASTER_MIN_DB, MASTER_MAX_DB) - MASTER_MIN_DB) / METER_RANGE_DB) * 100}%`;
 const zeroPercent = meterPercent(0);
 
 function StereoMeter({ level }: { level: StereoLevel }) {

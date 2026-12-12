@@ -1,9 +1,10 @@
 import type { CSSProperties } from "react";
 import type { MemoryBreakdown, MemorySnapshot } from "../../types";
 import { ResourceMeterIcon } from "./ResourceMeterIcon";
+import { formatGbCompact } from "../shared/formatBytes";
+import { clamp } from "../shared/number";
 
 const labels = ["その他", "SCENA本体", "LLM", "Irodori-TTS", "空き"];
-const gb = (value: number | null | undefined) => (value == null ? "—" : `${(value / 1_000_000_000).toFixed(1)}GB`);
 
 function values(memory: MemoryBreakdown) {
   return [memory.otherUsedBytes, memory.scenaAppBytes, memory.llmBytes, memory.ttsBytes, memory.availableBytes];
@@ -15,7 +16,7 @@ function segments(memory: MemoryBreakdown): Segment[] {
   if (!memory.totalBytes || memory.totalBytes <= 0) return [];
   let left = 0;
   return values(memory).flatMap((value, index) => {
-    const width = value == null ? 0 : Math.max(0, Math.min(100, (value / memory.totalBytes!) * 100));
+    const width = value == null ? 0 : clamp((value / memory.totalBytes!) * 100, 0, 100);
     const segment = value != null && value > 0 && width > 0 ? [{ index, label: labels[index], left, width, value }] : [];
     left += width;
     return segment;
@@ -36,7 +37,7 @@ function Bar({ name, memory }: { name: string; memory: MemoryBreakdown }) {
         ))}
       </span>
       {parts.map((segment) => {
-        const tooltip = `${segment.label} ${gb(segment.value)}`;
+        const tooltip = `${segment.label} ${formatGbCompact(segment.value)}`;
         return <span key={segment.label} className={`memory-part-hit memory-part-hit-${segment.index}`} style={segmentStyle(segment)} data-tooltip={tooltip} tabIndex={0} aria-label={`${name} ${tooltip}`} />;
       })}
     </span>
@@ -74,7 +75,7 @@ export function MemoryMeter({ memory }: { memory: MemorySnapshot | null }) {
           <ResourceMeterIcon name="gpuMemory" label="VRAM" />
         </span>
         <Bar name="VRAM" memory={memory.vram} />
-        <span className="unified-memory-value">{gb(memory.ram.availableBytes)} 空き</span>
+        <span className="unified-memory-value">{formatGbCompact(memory.ram.availableBytes)} 空き</span>
       </div>
     );
   }
@@ -84,7 +85,7 @@ export function MemoryMeter({ memory }: { memory: MemorySnapshot | null }) {
         <ResourceMeterIcon name="memory" label="メモリ" />
       </span>
       <Bar name="メモリ" memory={memory} />
-      <span className="unified-memory-value">{gb(memory.availableBytes)} 空き</span>
+      <span className="unified-memory-value">{formatGbCompact(memory.availableBytes)} 空き</span>
     </div>
   );
 }

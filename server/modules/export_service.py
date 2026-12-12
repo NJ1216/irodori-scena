@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from server.app_deps import json, Path, Any, Callable, HTTPException
 from server.registry import deps
+from server.modules.base_delivery import base_delivery_tag
 from server.modules.job_publication import public_job
 from server.modules.line_synthesis_inputs import line_speech_timing, line_spoken_text
 from server.modules.pronunciation_dictionary import dictionary_transaction
@@ -149,8 +150,14 @@ def line_render_signature(project: dict[str, Any], line: dict[str, Any]) -> str:
             "voiceCfg": line.get("voiceCfg", settings.get("voiceCfg", 5.0)),
             "captionCfg": line.get("captionCfg", settings.get("captionCfg", 3.0)),
         })
+        if capabilities.get("expressionControl") == "tags":
+            for key, default in (("styleCfg", 5.0), ("tagCfg", 5.0)):
+                value = line.get(key)
+                value = settings.get(key) if value is None else value
+                sampling[key] = default if value is None else value
     else:
         sampling.pop("quality", None)
+    base_tag = base_delivery_tag(line.get("baseDelivery")) if capabilities.get("expressionControl") == "tags" else None
     return json.dumps(
         {
             "characterId": line.get("characterId"),
@@ -169,6 +176,7 @@ def line_render_signature(project: dict[str, Any], line: dict[str, Any]) -> str:
                 "codecRevision": selection.get("codecRevision"),
             },
             "seed": line.get("manualSeed", line.get("fixedSeed", settings.get("seed", 0))),
+            **({"baseDelivery": base_tag} if base_tag else {}),
         },
         ensure_ascii=False,
         sort_keys=True,
@@ -312,34 +320,6 @@ def _complete_unjoined_export(job_id: str, project: dict[str, Any], generated_li
         completedLines=len(prepared_lines),
         generatedLines=generated_lines,
         message="未生成の発話行をすべて自動生成しました。",
-        completedAt=deps.now_ms(),
-    )
-
-
-def _individual_export(job_id: str, final_project: dict[str, Any], generated_lines: int) -> None:
-    lines = export_spoken_lines(final_project)
-    names = {str(item.get("id", "")): str(item.get("name", "キャスト")) for item in final_project.get("characters", [])}
-    files = []
-    for index, (_, line) in enumerate(lines, 1):
-        if export_cancel_requested(job_id):
-            raise deps.GenerationCancelled("エクスポートをキャンセルしました。")
-        cast_name = deps.safe_download_name(names.get(str(line.get("characterId", "")), "キャスト"), "キャスト")
-        source = take_audio_path(selected_take_record(line) or {})
-        files.append(
-            {
-                "localPath": str(source.resolve()),
-                "audioUrl": deps.media_url(source),
-                "fileName": f"{index:04d}_{cast_name}.wav",
-            }
-        )
-    update_export_job(
-        job_id,
-        status="completed",
-        currentLineId=None,
-        completedLines=len(lines),
-        generatedLines=generated_lines,
-        message="保存するWAVを台本順に準備しました。",
-        files=files,
         completedAt=deps.now_ms(),
     )
 

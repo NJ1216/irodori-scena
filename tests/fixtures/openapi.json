@@ -5,6 +5,26 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/llm/recommended-model": {
+      "get": {
+        "summary": "Get Recommended Local Llm",
+        "operationId": "get_recommended_local_llm_api_llm_recommended_model_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Recommended Local Llm Api Llm Recommended Model Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/system/memory": {
       "get": {
         "summary": "Get Memory Snapshot",
@@ -7837,6 +7857,21 @@
             "title": "Emoji Expressions",
             "default": false
           },
+          "tag_expressions": {
+            "type": "boolean",
+            "title": "Tag Expressions",
+            "default": false
+          },
+          "sound_tags": {
+            "type": "boolean",
+            "title": "Sound Tags",
+            "default": false
+          },
+          "scope_tags": {
+            "type": "boolean",
+            "title": "Scope Tags",
+            "default": false
+          },
           "filler_richness": {
             "type": "boolean",
             "title": "Filler Richness",
@@ -7925,6 +7960,21 @@
           "remove_emoji_expressions": {
             "type": "boolean",
             "title": "Remove Emoji Expressions",
+            "default": false
+          },
+          "remove_tag_expressions": {
+            "type": "boolean",
+            "title": "Remove Tag Expressions",
+            "default": false
+          },
+          "remove_sound_tags": {
+            "type": "boolean",
+            "title": "Remove Sound Tags",
+            "default": false
+          },
+          "remove_scope_tags": {
+            "type": "boolean",
+            "title": "Remove Scope Tags",
             "default": false
           },
           "remove_speech_rate": {
@@ -8048,7 +8098,7 @@
         "properties": {
           "keywords": {
             "type": "string",
-            "maxLength": 1000,
+            "maxLength": 3000,
             "title": "Keywords",
             "default": ""
           },
@@ -8132,6 +8182,45 @@
             "minimum": 0.0,
             "title": "Caption Cfg",
             "default": 3.0
+          },
+          "style_cfg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style Cfg"
+          },
+          "tag_cfg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag Cfg"
+          },
+          "emotion_voice_cfg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emotion Voice Cfg"
           },
           "voice_design": {
             "anyOf": [
@@ -8419,6 +8508,21 @@
           "emoji_expressions": {
             "type": "boolean",
             "title": "Emoji Expressions",
+            "default": false
+          },
+          "tag_expressions": {
+            "type": "boolean",
+            "title": "Tag Expressions",
+            "default": false
+          },
+          "sound_tags": {
+            "type": "boolean",
+            "title": "Sound Tags",
+            "default": false
+          },
+          "scope_tags": {
+            "type": "boolean",
+            "title": "Scope Tags",
             "default": false
           },
           "filler_richness": {
@@ -9592,6 +9696,11 @@
             "title": "Emoji Expressions",
             "default": false
           },
+          "tag_expressions": {
+            "type": "boolean",
+            "title": "Tag Expressions",
+            "default": false
+          },
           "filler_richness": {
             "type": "boolean",
             "title": "Filler Richness",
@@ -9904,6 +10013,39 @@
               }
             ],
             "title": "Captioncfg"
+          },
+          "voiceCaptionCfg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voicecaptioncfg"
+          },
+          "styleCfg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stylecfg"
+          },
+          "tagCfg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagcfg"
           }
         },
         "additionalProperties": true,
@@ -10227,6 +10369,28 @@
             ],
             "title": "Captioncfg"
           },
+          "styleCfg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stylecfg"
+          },
+          "tagCfg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagcfg"
+          },
           "targetDurationSeconds": {
             "anyOf": [
               {
@@ -10271,6 +10435,9 @@
               }
             ],
             "title": "Startoffsetseconds"
+          },
+          "baseDelivery": {
+            "title": "Basedelivery"
           }
         },
         "additionalProperties": true,
@@ -10374,6 +10541,28 @@
             ],
             "title": "Captioncfg"
           },
+          "styleCfg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stylecfg"
+          },
+          "tagCfg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagcfg"
+          },
           "seed": {
             "type": "integer",
             "title": "Seed"
@@ -10416,6 +10605,17 @@
               }
             ],
             "title": "Emojiexpressions"
+          },
+          "tagExpressions": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagexpressions"
           },
           "fillerRichness": {
             "anyOf": [
@@ -10593,6 +10793,9 @@
               }
             ],
             "title": "Renderedtext"
+          },
+          "baseDelivery": {
+            "title": "Basedelivery"
           },
           "ttsConfiguration": {
             "anyOf": [
@@ -11069,7 +11272,7 @@
           },
           "voice_keywords": {
             "type": "string",
-            "maxLength": 1000,
+            "maxLength": 3000,
             "title": "Voice Keywords",
             "default": ""
           },
@@ -11190,6 +11393,11 @@
           "emoji_expressions": {
             "type": "boolean",
             "title": "Emoji Expressions",
+            "default": false
+          },
+          "tag_expressions": {
+            "type": "boolean",
+            "title": "Tag Expressions",
             "default": false
           },
           "filler_richness": {
@@ -11711,7 +11919,7 @@
           },
           "voice_keywords": {
             "type": "string",
-            "maxLength": 300,
+            "maxLength": 3000,
             "title": "Voice Keywords",
             "default": ""
           },
@@ -11813,6 +12021,70 @@
         ],
         "title": "ValidationError"
       },
+      "VoiceDesignCurrentSelects": {
+        "properties": {
+          "age": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          },
+          "pitch": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pitch"
+          },
+          "qualities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Qualities"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "VoiceDesignCurrentSelects",
+        "description": "The form's selects at request time; only the v5 prompt uses them (so the free fields do not restate them)."
+      },
       "VoiceDesignModel": {
         "properties": {
           "age": {
@@ -11868,6 +12140,7 @@
                   "かなり低い",
                   "低い",
                   "やや低い",
+                  "普通",
                   "やや高い",
                   "高い",
                   "かなり高い"
@@ -11943,6 +12216,12 @@
             "maxLength": 600,
             "title": "Notes",
             "default": ""
+          },
+          "styleNotes": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Stylenotes",
+            "default": ""
           }
         },
         "type": "object",
@@ -11961,6 +12240,16 @@
             "maxLength": 8000,
             "title": "Character Context",
             "default": ""
+          },
+          "current_selects": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VoiceDesignCurrentSelects"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

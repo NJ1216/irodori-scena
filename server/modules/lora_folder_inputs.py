@@ -11,7 +11,8 @@ import uuid
 from fastapi import HTTPException
 
 from server.modules.lora_inputs import MAX_FILE_BYTES, MAX_TOTAL_BYTES, _row, input_audio_url
-from server.modules.lora_storage import digest, owned_path, write_json
+from server.modules.lora_storage import owned_path, write_json
+from server.modules.file_hash import file_sha256
 
 MAX_FOLDER_ENTRIES = 10000
 MAX_FOLDER_FILES = 500
@@ -91,7 +92,7 @@ def copy_source(path: Path, source: Path, destination: Path) -> int:
 def _copied_file(path: Path, source: Path, directory: Path) -> tuple[dict, int]:
     destination = directory / f"{uuid.uuid4().hex}{path.suffix.lower()}"
     size = copy_source(path, source, destination)
-    return {"name": path.name, "relativePath": path.relative_to(source).as_posix(), "file": destination.name, "hash": digest(destination)}, size
+    return {"name": path.name, "relativePath": path.relative_to(source).as_posix(), "file": destination.name, "hash": file_sha256(destination)}, size
 
 
 def _folder_rows(source: Path, groups: dict, directory: Path, identifier: str) -> tuple[list, int]:

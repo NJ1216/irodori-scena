@@ -1,10 +1,10 @@
 """Device-local LoRA storage; project containers retain references only."""
 from __future__ import annotations
-import hashlib
 import json
 import re
 from pathlib import Path
 from fastapi import HTTPException
+from server.modules.atomic_files import write_json_atomic
 from server.registry import deps
 
 
@@ -12,19 +12,8 @@ def lora_root() -> Path:
     return deps.TTS_ASSETS_ROOT / "lora"
 
 
-def digest(path: Path) -> str:
-    value = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            value.update(chunk)
-    return value.hexdigest()
-
-
 def write_json(path: Path, value: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
-    temporary.replace(path)
+    write_json_atomic(path, value, trailing_newline=False)
 
 
 def owned_path(kind: str, identifier: str) -> Path:

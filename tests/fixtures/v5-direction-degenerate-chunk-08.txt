@@ -1,0 +1,71 @@
+{
+  "records": [
+    {
+      "line": "L211",
+      "tags": "excited@line_start;brief pause@よし、いくで！;enthusiastic@せーの！",
+      "base": "cheerful, animated",
+      "rate": 
+      "1.2",
+      "gap": 
+      "0.2",
+      "direction": "勢いよく"
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    

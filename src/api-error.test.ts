@@ -72,6 +72,18 @@ it("does not expose or log an internal generation failure detail", async () => {
   expect(logged.mock.calls.flat().join(" ")).not.toMatch(/secret|API_KEY|台詞本文/);
 });
 
+it.each([
+  ["voice_caption_too_long", "声の指定が長すぎます。補足メモなどを短くしてから、もう一度お試しください。"],
+  ["style_caption_too_long", "ト書きが長すぎます。短くしてから、もう一度お試しください。"],
+])("shows the caption length message verbatim: %s", async (code, message) => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ detail: { code, message } }, { status: 422 })),
+  );
+  await expect(request("/api/characters/candidates", { method: "POST" })).rejects.toMatchObject({ status: 422, code, message });
+});
+
 it.each(["voice_design_sample_too_long", "voice_design_clip_too_long"])("shows the VoiceDesign length message verbatim: %s", async (code) => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const detail = { code, message: "試聴台詞を短くしてから、もう一度お試しください。" };

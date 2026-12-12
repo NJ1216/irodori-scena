@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import scena_test_isolation  # noqa: F401
+from scena_test_isolation import patched_project_roots
 import asyncio
 import json
 import unittest
@@ -13,7 +14,7 @@ from fastapi.testclient import TestClient
 from server.app import app
 from starlette.requests import Request
 from starlette.responses import Response
-from server.modules import constants, history
+from server.modules import history
 
 
 class HistoryMediaTargetTests(unittest.TestCase):
@@ -59,10 +60,7 @@ class HistoryMediaTargetTests(unittest.TestCase):
             take.write_bytes(b"take")
             project = {"scenes": [{"id": "scene-1", "lines": [{"id": "line-1", "takes": []}]}]}
             with (
-                patch.object(constants, "DATA_ROOT", root / "data"),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media),
+                patched_project_roots(root, project_file, media, data_root=root / "data"),
                 patch("server.modules.project_repository.read_project", return_value=project),
                 patch("server.modules.project_repository.write_project", side_effect=lambda value: value),
                 patch("server.modules.dialogue_cues.normalize_scene_cues"),

@@ -5,7 +5,6 @@ import { api } from "../../api";
 import type { TtsCatalog, TtsRegistry } from "../../types";
 import { DialogFooter, DialogHeader, ModalBackdrop } from "../shared/overlays";
 import { recommendedTtsModel, useTtsInstallJob } from "../settings/useTtsInstallJob";
-import { LlmModelHintDialog } from "../settings/LlmModelHintDialog";
 import { installationIdentity } from "../../installationIdentity";
 
 export const FIRST_RUN_SETUP_KEY = `irodori-scena:first-run-setup:${metadata.version}`;
@@ -31,7 +30,6 @@ export function FirstRunSetupDialog({ onOpenLlmSettings }: { onOpenLlmSettings: 
   const [catalog, setCatalog] = useState<TtsCatalog | null>(null);
   const [registry, setRegistry] = useState<TtsRegistry | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [hintOpen, setHintOpen] = useState(false);
   const refresh = useCallback(async () => {
     const [nextCatalog, nextRegistry] = await Promise.all([api.ttsCatalog(), api.ttsRegistry()]);
     setCatalog(nextCatalog);
@@ -94,12 +92,7 @@ export function FirstRunSetupDialog({ onOpenLlmSettings }: { onOpenLlmSettings: 
             )}
           </section>
           <section className="surface-soft first-run-setup-section" aria-labelledby="first-run-llm-title">
-            <div className="first-run-section-heading">
-              <h3 id="first-run-llm-title">AI機能（LLM）</h3>
-              <button type="button" className="quiet-button llm-hint-link" onClick={() => setHintOpen(true)}>
-                使い方のヒント
-              </button>
-            </div>
+            <h3 id="first-run-llm-title">AI機能（LLM）</h3>
             <p>AI台本などを使うにはLLMが必要です。ローカルで使う場合はモデルを取得し、外部のLLMを使う場合は接続先を設定してください。</p>
             <button type="button" className="button-ai" onClick={openLlm}>
               LLM設定を開く
@@ -133,7 +126,6 @@ export function FirstRunSetupDialog({ onOpenLlmSettings }: { onOpenLlmSettings: 
           </span>
         </DialogFooter>
       </section>
-      {hintOpen && <LlmModelHintDialog onClose={() => setHintOpen(false)} />}
     </ModalBackdrop>
   );
 }

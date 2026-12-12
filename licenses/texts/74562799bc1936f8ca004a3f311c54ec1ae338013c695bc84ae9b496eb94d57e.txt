@@ -1,0 +1,25 @@
+---
+library_name: mlx
+license: gemma
+base_model: google/gemma-4-31B-it
+tags:
+- mlx
+- mlx-vlm
+- gemma4
+- image-text-to-text
+---
+
+# mlx-community/gemma-4-31b-it-nvfp4
+
+MLX conversion of [google/gemma-4-31B-it](https://huggingface.co/google/gemma-4-31B-it) for Apple silicon.
+
+- Source revision: `3548789868c5356dbf307c98e6f609007b82b1e06f`
+- Variant: `nvfp4`
+- Converted with `mlx_vlm.convert` from the local `mlx-vlm` checkout.
+
+## Usage
+
+```bash
+pip install mlx-vlm
+python -m mlx_vlm.generate --model mlx-community/gemma-4-31b-it-nvfp4 --prompt "Describe this image." --image path/to/image.jpg
+```

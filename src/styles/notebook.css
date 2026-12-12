@@ -106,7 +106,7 @@
   align-items: center;
   gap: var(--scena-space-1);
   color: var(--scena-brand-strong);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 800;
   line-height: 17px;
   pointer-events: none;
@@ -169,7 +169,7 @@
   flex: 0 0 auto;
   min-width: 29px;
   padding: 0 6px;
-  font-size: 12px;
+  font-size: var(--type-small-size);
 }
 .modal select {
   width: 100%;
@@ -270,7 +270,7 @@
   margin: 0;
   padding-left: 1em;
   color: var(--scena-text-secondary);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   line-height: 28px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -723,7 +723,7 @@
   margin: 0;
   padding-left: 1em;
   color: var(--scena-text-control);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   line-height: var(--cast-notebook-rule-height);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -770,7 +770,7 @@
 .cast-notebook-empty-details {
   margin: 0;
   color: var(--scena-meter-border);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   line-height: var(--cast-notebook-rule-height);
 }
 .cast-notebook-empty-details {

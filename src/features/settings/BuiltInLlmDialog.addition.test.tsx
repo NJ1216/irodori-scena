@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { api } from "../../api";
 import { BuiltInLlmDialog } from "./BuiltInLlmDialog";
 
 vi.mock("../shared/platform", () => ({ isWindows: () => true }));
+beforeEach(() => {
+  vi.spyOn(api, "recommendedLlmModel").mockResolvedValue({ tier: null, model: null });
+});
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();

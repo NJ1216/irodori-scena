@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import scena_test_isolation  # noqa: F401
+from scena_test_isolation import patched_project_roots
 import json
 import unittest
 from pathlib import Path
@@ -8,7 +9,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import server.app  # noqa: F401
-from server.modules import constants, history
+from server.modules import history
 from server.modules.history_pending import PendingCaptures
 
 
@@ -20,10 +21,7 @@ class HistoryPendingBlobTests(unittest.TestCase):
             data_root.mkdir()
             project_file.write_text(json.dumps({"revision": 1, "title": "a"}))
             with (
-                patch.object(constants, "DATA_ROOT", data_root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", data_root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", data_root / "media"),
+                patched_project_roots(data_root, project_file, data_root / "media"),
                 patch.object(history, "_HISTORY", {"script": [], "characters": [], "pronunciation": []}),
                 patch.object(history, "_CURSOR", {"script": 0, "characters": 0, "pronunciation": 0}),
                 patch.object(history, "_ROOT", None),

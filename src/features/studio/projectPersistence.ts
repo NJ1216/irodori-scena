@@ -3,7 +3,8 @@ import { api } from "../../api";
 import type { StudioProject } from "../../types";
 import { ApiError } from "../../api-error";
 import { mergeProjectValue } from "./projectSessionMerge";
-import { inferSaveIntent, type SaveIntent } from "./projectSaveIntent";
+import { inferSaveIntent, renderInputFields, type SaveIntent } from "./projectSaveIntent";
+import { errorMessage } from "../../api-failure";
 
 export function useProjectPersistenceState() {
   const projectSaveQueue = useRef<Promise<void>>(Promise.resolve());
@@ -47,7 +48,7 @@ type PendingSave = NonNullable<ProjectPersistenceState["projectSavePending"]["cu
 async function persist(snapshot: StudioProject, intent: SaveIntent) {
   if (intent.kind === "full") return api.saveProject(snapshot);
   const result = intent.kind === "metadata" ? await api.patchProjectMetadata(snapshot.revision, intent.changes) : intent.kind === "settings" ? await api.patchProjectSettings(snapshot.revision, intent.changes) : await api.patchProjectLine(intent.lineId, snapshot.revision, intent.changes);
-  if (intent.kind === "line" && !Object.hasOwn(intent.changes, "selectedTakeId") && ["text", "stageDirection", "characterId", "speechRate"].some((key) => Object.hasOwn(intent.changes, key))) {
+  if (intent.kind === "line" && !Object.hasOwn(intent.changes, "selectedTakeId") && renderInputFields.some((key) => Object.hasOwn(intent.changes, key))) {
     const scenes = snapshot.scenes.map((scene) => ({ ...scene, lines: scene.lines.map((line) => (line.id === intent.lineId ? { ...line, selectedTakeId: null } : line)) }));
     return { ...snapshot, scenes, revision: result.revision };
   }
@@ -125,8 +126,8 @@ async function drainProjectSaves(model: PersistenceModel & Partial<ProjectPersis
         const resolved = await resolveRevisionConflict(model as PersistenceModel, pending, error);
         saved = resolved === true;
         if (resolved === null) {
-          model.projectSaveFailureReason.current = (error as Error).message;
-          showSaveFailure(model as PersistenceModel, `${pending.failurePrefix}: ${(error as Error).message}`);
+          model.projectSaveFailureReason.current = errorMessage(error);
+          showSaveFailure(model as PersistenceModel, `${pending.failurePrefix}: ${errorMessage(error)}`);
         }
       } catch (retryError) {
         model.projectSaveFailureReason.current = (retryError as Error).message;

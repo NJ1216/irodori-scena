@@ -1,0 +1,47 @@
+/* The scope name tag. Fixed to the viewport and drawn over the page, so showing, hiding or hovering it never moves the text. */
+.scope-name {
+  position: fixed;
+  z-index: var(--scena-z-menu);
+  display: flex;
+  gap: var(--scena-scope-name-gap);
+  align-items: center;
+  white-space: nowrap;
+  font-size: var(--scena-scope-name-font-size);
+}
+.scope-name-label {
+  padding: var(--scena-scope-name-padding-block) var(--scena-scope-name-padding-inline);
+  color: var(--scope-name-fg);
+  font-weight: 700;
+  line-height: inherit;
+  background: var(--scope-name-bg);
+  border: 1px solid var(--scope-name-border);
+  border-bottom: 0;
+  border-radius: var(--scena-radius-sm) var(--scena-radius-sm) 0 0;
+}
+.scope-name[data-placement="below"] .scope-name-label {
+  border-top: 0;
+  border-bottom: 1px solid var(--scope-name-border);
+  border-radius: 0 0 var(--scena-radius-sm) var(--scena-radius-sm);
+}
+.scope-name-close {
+  width: var(--scena-scope-name-close-size);
+  height: var(--scena-scope-name-close-size);
+  padding: 0;
+  color: var(--scena-text-muted);
+  line-height: 1;
+  background: var(--scena-surface-raised);
+  border-radius: var(--scena-radius-pill);
+  box-shadow: 0 0 0 1px var(--scena-border);
+}
+.scope-name-close:hover,
+.scope-name-close:focus-visible {
+  color: var(--scena-brand-strong);
+  background: var(--scena-brand-soft);
+}
+.line-context-menu.scope-name-menu {
+  min-width: var(--scena-scope-name-menu-min-width);
+}
+.scope-name-menu button[aria-checked="true"] {
+  font-weight: 700;
+  opacity: 1;
+}

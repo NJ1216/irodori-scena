@@ -62,11 +62,7 @@ def _context_caches(model: Any, encoded: tuple[Any, ...], conditional: tuple[Any
     return bundled, condition_only
 
 
-def sample_euler_rf_cfg(**args: Any) -> Any:
-    """Run SCENA's independent-CFG path with one initial schedule sync."""
-    import torch
-
-    model = args["model"]
+def _require_supported_options(args: dict[str, Any]) -> None:
     if args.get("cfg_guidance_mode", "independent") != "independent":
         raise ValueError("SCENA optimized sampling supports independent CFG only.")
     if args.get("speaker_uncond_mode", "mask") != "mask":
@@ -74,22 +70,10 @@ def sample_euler_rf_cfg(**args: Any) -> Any:
     if any(args.get(name) is not None for name in ("cfg_scale", "rescale_k", "rescale_sigma", "speaker_kv_scale")):
         raise ValueError("SCENA optimized sampling received an unsupported advanced option.")
 
-    device, dtype = model.device, model.dtype
-    text_ids, text_mask = args["text_input_ids"], args["text_mask"]
-    batch_size = text_ids.shape[0]
-    generator, generator_device = _rng(torch, int(args.get("seed", 0)), device)
-    latent = torch.randn(
-        (batch_size, int(args["sequence_length"]), model.cfg.patched_latent_dim),
-        device=generator_device,
-        dtype=dtype,
-        generator=generator,
-    )
-    if generator_device != device:
-        latent = latent.to(device=device)
-    truncation = args.get("truncation_factor")
-    if truncation is not None:
-        latent = latent * float(truncation)
 
+
+def _rf_schedule(torch: Any, args: dict[str, Any], device: Any) -> tuple[Any, list[float]]:
+    """The decreasing RF timestep schedule and its host-side copy for control flow."""
     steps = int(args.get("num_steps", 40))
     schedule_mode = str(args.get("t_schedule_mode", "linear")).strip().lower()
     unit = torch.linspace(0.0, 1.0, steps + 1, device=device)
@@ -107,26 +91,12 @@ def sample_euler_rf_cfg(**args: Any) -> Any:
     controls = schedule.detach().to("cpu").tolist()
     if any(left <= right for left, right in zip(controls, controls[1:])):
         raise ValueError("RF schedule must be strictly decreasing.")
+    return schedule, controls
 
-    conditions = model.encode_conditions(
-        text_input_ids=text_ids,
-        text_mask=text_mask,
-        ref_latent=args.get("ref_latent"),
-        ref_mask=args.get("ref_mask"),
-        caption_input_ids=args.get("caption_input_ids"),
-        caption_mask=args.get("caption_mask"),
-        speaker_state_override=args.get("speaker_state_override"),
-        speaker_mask_override=args.get("speaker_mask_override"),
-        speaker_uncond_mode="mask",
-    )
+
+def _cfg_bundles(torch: Any, conditions: tuple[Any, ...], names: list[str]) -> tuple[list[tuple[Any, ...]], tuple[Any, ...]]:
+    """The conditional bundle plus one bundle per active guidance term with that condition zeroed, stacked for one pass."""
     text_state, text_mask_cond, speaker_state, speaker_mask, caption_state, caption_mask = conditions
-    scales = {
-        "text": float(args.get("cfg_scale_text", 3.0)),
-        "speaker": float(args.get("cfg_scale_speaker", 5.0)) if model.cfg.use_speaker_condition_resolved else 0.0,
-        "caption": float(args.get("cfg_scale_caption", 3.0)) if model.cfg.use_caption_condition else 0.0,
-    }
-    caption_enabled = bool(caption_mask is not None and caption_mask.any().detach().to("cpu").item())
-    names = [name for name in ("text", "speaker", "caption") if scales[name] > 0 and (name != "caption" or caption_enabled)]
     zero_text, zero_text_mask = torch.zeros_like(text_state), torch.zeros_like(text_mask_cond)
     zero_speaker = torch.zeros_like(speaker_state) if speaker_state is not None else None
     zero_speaker_mask = torch.zeros_like(speaker_mask) if speaker_mask is not None else None
@@ -151,6 +121,53 @@ def sample_euler_rf_cfg(**args: Any) -> Any:
         _cat(torch, [item[4] for item in bundles]),
         _cat(torch, [item[5] for item in bundles]),
     )
+    return bundles, encoded
+
+
+def sample_euler_rf_cfg(**args: Any) -> Any:
+    """Run SCENA's independent-CFG path with one initial schedule sync."""
+    import torch
+
+    model = args["model"]
+    _require_supported_options(args)
+    device, dtype = model.device, model.dtype
+    text_ids, text_mask = args["text_input_ids"], args["text_mask"]
+    batch_size = text_ids.shape[0]
+    generator, generator_device = _rng(torch, int(args.get("seed", 0)), device)
+    latent = torch.randn(
+        (batch_size, int(args["sequence_length"]), model.cfg.patched_latent_dim),
+        device=generator_device,
+        dtype=dtype,
+        generator=generator,
+    )
+    if generator_device != device:
+        latent = latent.to(device=device)
+    truncation = args.get("truncation_factor")
+    if truncation is not None:
+        latent = latent * float(truncation)
+
+    schedule, controls = _rf_schedule(torch, args, device)
+
+    conditions = model.encode_conditions(
+        text_input_ids=text_ids,
+        text_mask=text_mask,
+        ref_latent=args.get("ref_latent"),
+        ref_mask=args.get("ref_mask"),
+        caption_input_ids=args.get("caption_input_ids"),
+        caption_mask=args.get("caption_mask"),
+        speaker_state_override=args.get("speaker_state_override"),
+        speaker_mask_override=args.get("speaker_mask_override"),
+        speaker_uncond_mode="mask",
+    )
+    text_state, text_mask_cond, speaker_state, speaker_mask, caption_state, caption_mask = conditions
+    scales = {
+        "text": float(args.get("cfg_scale_text", 3.0)),
+        "speaker": float(args.get("cfg_scale_speaker", 5.0)) if model.cfg.use_speaker_condition_resolved else 0.0,
+        "caption": float(args.get("cfg_scale_caption", 3.0)) if model.cfg.use_caption_condition else 0.0,
+    }
+    caption_enabled = bool(caption_mask is not None and caption_mask.any().detach().to("cpu").item())
+    names = [name for name in ("text", "speaker", "caption") if scales[name] > 0 and (name != "caption" or caption_enabled)]
+    bundles, encoded = _cfg_bundles(torch, conditions, names)
     kv_cache, conditional_kv_cache = _context_caches(
         model, encoded, conditions, bool(args.get("use_context_kv_cache", True))
     )

@@ -18,7 +18,9 @@ from server.modules.anthropic_messages import effort_supported, is_anthropic_bas
 
 # Parameters SCENA may omit without changing what is asked; others are never dropped.
 DROPPABLE_PARAMETERS = {"temperature", "top_p", "reasoning_effort", "seed", "presence_penalty",
-                        "frequency_penalty", "stream_options", "prompt_cache_key"}
+                        "frequency_penalty", "stream_options", "prompt_cache_key", "chat_template_kwargs"}
+# Thinking-off controls whose rejection is recognised by the name in the error message when the server gives no code.
+REASONING_CONTROLS = ("reasoning_effort", "chat_template_kwargs")
 NON_CHAT_OPENAI_MODELS = ("embedding", "tts", "whisper", "dall-e", "moderation", "transcribe",
                           "gpt-image", "realtime", "davinci", "babbage", "sora")
 # (parameter, rejected JSON value or None when the parameter itself is unsupported)
@@ -92,8 +94,12 @@ def adapt_rejected_parameter(request: Any, payload: dict[str, Any], status: int,
         error = json.loads(detail).get("error")
     except (ValueError, AttributeError):
         return False
-    if not isinstance(error, dict) or error.get("code") not in {"unsupported_parameter", "unsupported_value"}:
+    if isinstance(error, str):
+        error = {"message": error}
+    if not isinstance(error, dict):
         return False
+    if error.get("code") not in {"unsupported_parameter", "unsupported_value"}:
+        return _drop_named_reasoning_control(request, payload, str(error.get("message") or ""))
     parameter = str(error.get("param") or "")
     if parameter not in payload or (parameter != "max_tokens" and parameter not in DROPPABLE_PARAMETERS):
         return False
@@ -107,11 +113,28 @@ def adapt_rejected_parameter(request: Any, payload: dict[str, Any], status: int,
     return True
 
 
+def _drop_named_reasoning_control(request: Any, payload: dict[str, Any], message: str) -> bool:
+    """llama.cpp, vLLM and proxies reject an unknown field with a plain message and no code: match the field name."""
+    parameter = next((name for name in REASONING_CONTROLS if name in payload and name in message), None)
+    if parameter is None:
+        return False
+    value = _value(payload.pop(parameter))
+    with _LOCK:
+        _REJECTED.setdefault(_key(request), set()).add((parameter, value))
+    return True
+
+
+def chat_completions_endpoint(base_url: str) -> str:
+    """The OpenAI-compatible chat route for a configured base URL (a full route is kept as written)."""
+    base = base_url.rstrip("/")
+    return base if base.endswith("/chat/completions") else f"{base}/chat/completions"
+
+
 def chat_model_ids(base_url: str, ids: list[str]) -> list[str]:
     if not is_openai_base_url(base_url):
         return ids
     return [item for item in ids if not any(marker in item.lower() for marker in NON_CHAT_OPENAI_MODELS)]
 
 
-deps.register(__name__, ["adapt_rejected_parameter", "chat_model_ids", "is_openai_base_url",
+deps.register(__name__, ["adapt_rejected_parameter", "chat_completions_endpoint", "chat_model_ids", "is_openai_base_url",
                          "prepare_official_payload"])

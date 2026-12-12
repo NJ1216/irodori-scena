@@ -1,4 +1,4 @@
-export const CHARACTER_MEMO_MAX_LENGTH = 2000;
+const CHARACTER_MEMO_MAX_LENGTH = 2000;
 
 export function characterMemoLength(value: string) {
   return Array.from(value).length;

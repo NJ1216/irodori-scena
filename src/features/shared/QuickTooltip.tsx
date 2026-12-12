@@ -6,7 +6,9 @@ const TOOLTIP_DELAY_MS = 80;
 type TooltipState = { label: string; x: number; y: number; below: boolean; adjusted: boolean };
 
 function titledElement(target: EventTarget | null) {
-  return target instanceof Element ? target.closest<HTMLElement>("[data-scena-tooltip], [title]") : null;
+  const element = target instanceof Element ? target.closest<HTMLElement>("[data-scena-tooltip], [title]") : null;
+  // The line editor marks itself while its scope name tag is up: the band text would cover the tag.
+  return element?.closest("[data-scope-name-active]") ? null : element;
 }
 
 /** Shared tooltip: title uses a short delay; data-scena-tooltip displays immediately. */
@@ -67,6 +69,7 @@ export function QuickTooltip() {
       if (element) show(element);
     };
     const onFocusOut = () => hide();
+    document.addEventListener("scena-hide-tooltip", hide);
     document.addEventListener("mouseover", onMouseOver, true);
     document.addEventListener("mouseout", onMouseOut, true);
     document.addEventListener("focusin", onFocusIn, true);
@@ -74,6 +77,7 @@ export function QuickTooltip() {
     window.addEventListener("scroll", hide, true);
     return () => {
       hide();
+      document.removeEventListener("scena-hide-tooltip", hide);
       document.removeEventListener("mouseover", onMouseOver, true);
       document.removeEventListener("mouseout", onMouseOut, true);
       document.removeEventListener("focusin", onFocusIn, true);

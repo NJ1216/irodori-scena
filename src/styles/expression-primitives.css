@@ -1,0 +1,81 @@
+/* Shared expression-palette primitives: SegmentedTabs, Chip, SearchField. Hover and focus change colour/ring only, never position or size. */
+.segmented-tabs {
+  display: flex;
+  gap: var(--scena-space-1);
+  align-items: center;
+}
+.segmented-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: var(--scena-segmented-tab-padding-block) 0;
+  color: var(--scena-text-muted);
+  font: inherit;
+  font-size: var(--type-small-size);
+  text-align: center;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--scena-radius-pill);
+  cursor: pointer;
+}
+/* Keyboard focus uses the shared button:focus-visible ring from primitives.css; hover colours are not a focus cue. */
+.segmented-tab:hover {
+  color: var(--scena-brand-strong);
+  background: var(--scena-surface-soft);
+}
+.segmented-tab[aria-selected="true"] {
+  color: var(--scena-brand-strong);
+  background: var(--scena-brand-soft);
+  border-color: var(--scena-border);
+}
+
+.expression-chip {
+  display: inline-flex;
+  gap: var(--scena-expression-chip-gap);
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--scena-expression-chip-height);
+  padding: 0 var(--scena-expression-chip-padding-end) 0 var(--scena-expression-chip-padding-start);
+  color: var(--chip-fg);
+  font-family: inherit;
+  font-size: var(--scena-expression-chip-font-size);
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--chip-bg);
+  border: 1px solid var(--chip-border);
+  border-radius: var(--scena-radius-pill);
+  cursor: pointer;
+  user-select: none;
+}
+.expression-chip:hover {
+  box-shadow: var(--scena-expression-chip-hover-ring);
+  filter: brightness(0.95);
+}
+.expression-chip-icon {
+  display: inline-flex;
+  flex: none;
+  width: var(--scena-expression-chip-icon-size);
+  height: var(--scena-expression-chip-icon-size);
+}
+.expression-chip-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.expression-chip.is-icon-only {
+  justify-content: center;
+  width: var(--scena-expression-chip-height);
+  padding: 0;
+  border-radius: var(--scena-radius-circle);
+}
+
+.search-field {
+  box-sizing: border-box;
+  width: var(--scena-search-field-width);
+  padding: var(--scena-space-1) var(--scena-space-3);
+  color: var(--scena-text);
+  font: inherit;
+  font-size: var(--type-small-size);
+  background: var(--scena-surface-raised);
+  border: 1px solid var(--scena-border);
+  border-radius: var(--scena-radius-pill);
+}

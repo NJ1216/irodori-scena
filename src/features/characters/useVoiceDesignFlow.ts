@@ -1,42 +1,34 @@
 import { useState } from "react";
 import type { VoiceDesignEmotion } from "../../types";
-import type { VoiceDesign } from "./voiceDesign";
+import type { CandidateGenerationOptions, VoiceDesign } from "./voiceDesign";
 import { reportCharacterMemoLimit } from "./characterMemo";
+import { defaultEmotionTexts, switchEmotionDefaults } from "./voiceDesignExpression";
 
-const initialEmotionTexts: Record<VoiceDesignEmotion, string> = {
-  normal: "今日は穏やかに話せて、うれしいです。",
-  joy: "わあ、😆本当に😊うれしいです！",
-  anger: "もう、😠本当に💥見過ごせません。",
-  sorrow: "🥺少しだけ、😭寂しくなりました。",
-  delight: "やった、😆😊素敵な時間ですね。",
-};
+/** The scales an emotion request carries (see the controller: they follow the generation). */
+export type EmotionGenerationSettings = Omit<CandidateGenerationOptions, "kind" | "emotion" | "referenceCandidateId" | "voiceDesign">;
+
 const emotionKeys: VoiceDesignEmotion[] = ["normal", "joy", "anger", "sorrow", "delight"];
 
 export function useVoiceDesignFlow({
   onGenerateCandidates,
   onSaveVoiceDesign,
   onInvalid,
+  expressionControl = "emoji",
 }: {
-  onGenerateCandidates: (
-    keywords: string,
-    count: number,
-    text: string,
-    options: {
-      kind: "emotion";
-      emotion: VoiceDesignEmotion;
-      referenceCandidateId: string;
-      speechRate: number;
-      textCfg?: number;
-      voiceCfg?: number;
-      captionCfg?: number;
-      voiceDesign?: VoiceDesign;
-    },
-  ) => Promise<boolean>;
+  /** The selected model's expression control; the default emotion lines follow it. */
+  expressionControl?: "emoji" | "tags";
+  onGenerateCandidates: (keywords: string, count: number, text: string, options: CandidateGenerationOptions) => Promise<boolean>;
   onSaveVoiceDesign: (payload: { baselineCandidateId: string; emotionCandidateIds: Partial<Record<VoiceDesignEmotion, string>>; name: string; profile: string; voiceKeywords: string; voiceDesign: VoiceDesign; characterId?: string }) => Promise<boolean>;
   /** Reports a failed input check inline in the dialog; a field names the control at fault. */
   onInvalid: (message: string, field?: string) => void;
 }) {
-  const [emotionTexts, setEmotionTexts] = useState(initialEmotionTexts);
+  const [emotionTexts, setEmotionTexts] = useState(() => defaultEmotionTexts(expressionControl));
+  // A model switch swaps only the lines the author has not edited (adjusting state while rendering, not in an effect).
+  const [seededControl, setSeededControl] = useState(expressionControl);
+  if (seededControl !== expressionControl) {
+    setSeededControl(expressionControl);
+    setEmotionTexts((current) => switchEmotionDefaults(current, expressionControl));
+  }
   const [suggestedEmotionTexts, setSuggestedEmotionTexts] = useState<Set<VoiceDesignEmotion>>(new Set());
   const [baselineCandidateId, setBaselineCandidateId] = useState<string | null>(null);
   const [emotionCandidateIds, setEmotionCandidateIds] = useState<Partial<Record<VoiceDesignEmotion, string>>>({});
@@ -47,7 +39,7 @@ export function useVoiceDesignFlow({
     setIncludeEmotions(false);
     setSuggestedEmotionTexts(new Set());
   }
-  async function generateEmotion(emotion: VoiceDesignEmotion, keywords: string, voiceDesign: VoiceDesign, count: number, settings: { speechRate: number; textCfg?: number; voiceCfg?: number; captionCfg?: number }) {
+  async function generateEmotion(emotion: VoiceDesignEmotion, keywords: string, voiceDesign: VoiceDesign, count: number, settings: EmotionGenerationSettings) {
     if (!baselineCandidateId) return onInvalid("先に基準ボイスを選んでください。");
     if (!emotionTexts[emotion].trim()) return onInvalid("感情用の台詞を入力してください。", `emotion-${emotion}`);
     await onGenerateCandidates(keywords, count, emotionTexts[emotion], {

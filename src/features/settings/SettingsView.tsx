@@ -1,6 +1,5 @@
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect } from "react";
 import type { LlmConnection, TtsProjectSelection } from "../../types";
-import { LlmModelHintDialog } from "./LlmModelHintDialog";
 import { LlmRegistrySetting, LlmRuntimeManagementButton } from "./LlmRegistrySetting";
 import { TtsRegistrySetting } from "./TtsRegistrySetting";
 import { AppUpdateSetting } from "./AppUpdateSetting";
@@ -21,7 +20,6 @@ export function SettingsView({
   focusLlmHeading?: boolean;
   onHeadingFocused?: () => void;
 }) {
-  const [hintOpen, setHintOpen] = useState(false);
   useLayoutEffect(() => {
     if (!focusLlmHeading) return;
     const heading = document.getElementById("llm-settings-heading");
@@ -49,14 +47,10 @@ export function SettingsView({
                 </h2>
                 <LlmRuntimeManagementButton />
               </span>
-              <button type="button" className="quiet-button llm-hint-link" onClick={() => setHintOpen(true)}>
-                使い方のヒント
-              </button>
             </div>
             <p className="subtle">AI機能で使う既定のモデルです。外部接続は内蔵LLM実行基盤の影響を受けません。</p>
           </div>
           <LlmRegistrySetting />
-          {hintOpen && <LlmModelHintDialog onClose={() => setHintOpen(false)} />}
         </section>
         <section className="panel settings-panel" aria-labelledby="rhubarb-settings-heading">
           <RhubarbSetting />

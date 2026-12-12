@@ -9,7 +9,7 @@ from time import monotonic, sleep
 from unittest.mock import patch
 
 from server.app import app as _registered_app  # noqa: F401
-from server.modules import derived_audio_preparation as preparation, history
+from server.modules import derived_audio_preparation as preparation, derived_audio_requests as requests, history
 
 
 def _line(line_id: str, gap: float) -> dict[str, object]:
@@ -85,7 +85,7 @@ class DerivedAudioPreparationTests(unittest.TestCase):
             preparation._ACTIVE = active
             preparation._enqueue("project", "far", 10)
         with patch.object(preparation, "_ensure_worker"):
-            preparation.update_playback("playback", ["one", "two"], start=True)
+            requests.update_playback("playback", ["one", "two"], start=True)
         self.assertFalse(active.cancel.is_set())
         self.assertEqual(active.priority, 0)
         self.assertEqual([(job.priority, job.signature) for job in sorted(preparation._QUEUE)],
@@ -135,7 +135,7 @@ class DerivedAudioPreparationTests(unittest.TestCase):
             patch.object(preparation, "_ensure_worker"),
         ):
             preparation.start_overlap_preparation(project)
-            response = preparation.update_playback("playback", ["two", "one", "three"])
+            response = requests.update_playback("playback", ["two", "one", "three"])
 
         queued = sorted(preparation._QUEUE)
         self.assertEqual(response["leadingLineIds"], ["two", "one"])
@@ -160,7 +160,7 @@ class DerivedAudioPreparationTests(unittest.TestCase):
         ):
             preparation.start_overlap_preparation(project)
             preparation._ACTIVE = background
-            preparation.update_playback("playback", ["one", "one", "two"])
+            requests.update_playback("playback", ["one", "one", "two"])
             first = preparation._enqueue("project", "one", 0)
             second = preparation._enqueue("project", "one", 0)
 
@@ -220,7 +220,7 @@ class DerivedAudioPreparationTests(unittest.TestCase):
         ):
             preparation.start_overlap_preparation(project)
             self.assertTrue(background_started.wait(1))
-            preparation.update_playback("playback", ["one", "two"], start=True)
+            requests.update_playback("playback", ["one", "two"], start=True)
             self.assertTrue(urgent_complete.wait(2))
 
         self.assertEqual(completed[:2], ["one", "two"])
@@ -235,7 +235,7 @@ class DerivedAudioPreparationTests(unittest.TestCase):
         preparation._STATE[("project", "one")] = {"leadingLineId": "one", "status": "queued"}
 
         with patch.object(preparation, "_ensure_worker"):
-            preparation.stop_playback("playback")
+            requests.stop_playback("playback")
 
         self.assertEqual(len(preparation._QUEUE), 1)
         self.assertEqual(preparation._QUEUE[0].priority, 10)
@@ -264,7 +264,7 @@ class DerivedAudioPreparationTests(unittest.TestCase):
             return {"signature": boundary["signature"], "audioUrl": f"/media/{line_id}.wav"}
 
         with patch("server.modules.overlap_mix.render_prepared_overlap", side_effect=render), self.running_worker():
-            preparation.stop_playback("playback")
+            requests.stop_playback("playback")
             self.assertTrue(first_started.wait(1))
             self.assertEqual(calls, ["background"])
             self.assertFalse(second_started.is_set())
@@ -303,7 +303,7 @@ class DerivedAudioPreparationTests(unittest.TestCase):
         background = preparation._Work("background", "project", "other", "other", {}, 10, {"other"})
         preparation._ACTIVE = background
 
-        result = preparation.request_overlap("one")
+        result = requests.request_overlap("one")
 
         self.assertEqual(result["audioUrl"], "/media/cached.wav")
         self.assertEqual(result["diagnostics"]["snapshotMs"], 0.0)
@@ -324,7 +324,7 @@ class DerivedAudioPreparationTests(unittest.TestCase):
         preparation._ACTIVE = background
 
         with patch.object(preparation, "_ensure_worker"):
-            preparation.update_playback("playback", ["one"], start=True)
+            requests.update_playback("playback", ["one"], start=True)
 
         self.assertTrue(background.cancel.is_set())
         self.assertFalse(preparation._PLAYBACKS["playback"].window_announced)
@@ -361,7 +361,7 @@ class DerivedAudioPreparationTests(unittest.TestCase):
         ):
             preparation.start_overlap_preparation(project)
             with ThreadPoolExecutor(max_workers=2) as pool:
-                results = list(pool.map(preparation.request_overlap, ("one", "alias")))
+                results = list(pool.map(requests.request_overlap, ("one", "alias")))
 
         self.assertEqual(render_count, 1)
         self.assertEqual(results[0]["signature"], results[1]["signature"])
@@ -397,7 +397,7 @@ class DerivedAudioPreparationTests(unittest.TestCase):
             patch("server.modules.overlap_mix.prepare_overlap_boundaries", return_value=new),
             patch.object(preparation, "_ensure_worker"),
         ):
-            result = preparation.refresh_overlap_preparation({"revision": 2})
+            result = requests.refresh_overlap_preparation({"revision": 2})
 
         self.assertEqual(result["changedBoundaryIds"], ["two"])
         self.assertIs(preparation._WORK[("project", "signature-one")], retained["one"])
@@ -437,22 +437,53 @@ class DerivedAudioPreparationTests(unittest.TestCase):
         preparation._PLANS["project"] = preparation._Plan("project", boundaries)
         preparation._CURRENT_PROJECT_KEY = "project"
         with patch.object(preparation, "_ensure_worker"):
-            preparation.update_playback("old", ["one"], {"one": 1_000}, start=True)
-            preparation.update_playback("new", ["two"], {"two": 2_000}, start=True)
-            stale = preparation.update_playback("old", ["one"], {"one": 3_000})
+            requests.update_playback("old", ["one"], {"one": 1_000}, start=True)
+            requests.update_playback("new", ["two"], {"two": 2_000}, start=True)
+            stale = requests.update_playback("old", ["one"], {"one": 3_000})
 
         self.assertTrue(stale["stale"])
         self.assertEqual(stale["leadingLineIds"], [])
         self.assertNotIn("old", preparation._PLAYBACKS)
         self.assertEqual(preparation._STATE[("project", "two")]["deadlineInMs"], 2_000)
-        preparation.stop_playback("old")
+        requests.stop_playback("old")
         self.assertEqual(preparation._ACTIVE_PLAYBACKS["project"], "new")
-        preparation.stop_playback("new")
+        requests.stop_playback("new")
         self.assertNotIn("project", preparation._ACTIVE_PLAYBACKS)
 
     def test_derived_mix_requests_do_not_snapshot_undo_history(self) -> None:
         self.assertIsNone(history._scope_for("/api/lines/line-1/overlap-mix", "POST"))
         self.assertIsNone(history._scope_for("/api/scenes/scene-1/lines/line-1/cue-mix", "POST"))
+
+    def test_prioritize_queues_urgent_boundaries_and_returns_status(self) -> None:
+        project = {"revision": 1, "scenes": []}
+        with (
+            preparation._CONDITION,
+            patch.object(preparation, "_project_key", return_value="project"),
+            patch("server.modules.overlap_mix.prepare_overlap_boundaries", return_value=_boundaries("one", "two")),
+            patch.object(preparation, "_ensure_worker"),
+        ):
+            preparation.start_overlap_preparation(project)
+            result = requests.prioritize_overlap_preparation(["two", "missing"])
+        self.assertEqual(result["projectKey"], "project")
+        self.assertEqual({item["leadingLineId"] for item in result["boundaries"]}, {"one", "two"})
+        self.assertEqual([job.signature for job in preparation._QUEUE if job.priority == 0], ["signature-two"])
+
+    def test_prioritize_route_returns_status(self) -> None:
+        from fastapi.testclient import TestClient
+
+        project = {"revision": 1, "scenes": []}
+        with (
+            patch.object(preparation, "_project_key", return_value="project"),
+            patch("server.modules.overlap_mix.prepare_overlap_boundaries", return_value=_boundaries("one")),
+            patch.object(preparation, "_ensure_worker"),
+            self.running_worker(),
+        ):
+            preparation.start_overlap_preparation(project)
+            response = TestClient(_registered_app).post(
+                "/api/project/derived-audio/prioritize", json={"leadingLineIds": ["one"]}
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["projectKey"], "project")
 
 
 if __name__ == "__main__":

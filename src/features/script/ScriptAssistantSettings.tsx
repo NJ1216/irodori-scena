@@ -138,7 +138,7 @@ function CastStep({
         <ScriptAssistantCastPicker characters={characters} selectedIds={characterIds} requiredIds={operation === "paraphrase" ? requiredSpeakerIds : []} busy={busy} onChange={onCharacterIds} />
         {operation === "cast-compose" && <p className="script-assistant-cast-help">選択行に登場するキャストから、プロフィールとの整合を確認する対象を選びます</p>}
       </fieldset>
-      {showSettings && operation !== "cast-compose" && selected.length > 0 && <CastSettingsTable characters={selected} settings={castSettings} onChange={onCastSetting} showPriority={operation === "insert" || (operation === "rewrite" && !sparse)} />}
+      {showSettings && operation !== "cast-compose" && selected.length > 0 && <CastSettingsTable characters={selected} settings={castSettings} onChange={onCastSetting} tagKinds={false} showPriority={operation === "insert" || (operation === "rewrite" && !sparse)} />}
     </section>
   );
 }
@@ -207,7 +207,7 @@ function InsertSettings(props: SettingsProps) {
       <CastStep {...props} number={1} showSettings={false} />
       <section className="script-assistant-step">
         <StepHeading number={2}>キャスト設定</StepHeading>
-        <CastSettingsTable characters={selected} settings={props.castSettings} onChange={props.onCastSetting} />
+        <CastSettingsTable characters={selected} settings={props.castSettings} onChange={props.onCastSetting} tagKinds={false} />
       </section>
       <section className="script-assistant-step" aria-labelledby="script-assistant-generation-heading">
         <div id="script-assistant-generation-heading">

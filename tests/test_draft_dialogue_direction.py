@@ -157,8 +157,8 @@ class DraftDialogueDirectionTests(unittest.TestCase):
         self.assertEqual(lines[0]["cueId"], lines[1]["cueId"])
         self.assertEqual([line["startOffsetSeconds"] for line in lines], [0.0, 0.0])
         self.assertIn("cue=SIM:S1", completion.call_args.kwargs["system"])
-        self.assertIn("emoji, rate, gap, direction, cue fields", completion.call_args.kwargs["system"])
-        self.assertNotIn("Use only emoji, rate, gap, direction fields", completion.call_args.kwargs["system"])
+        self.assertIn("使う項目はemoji, rate, gap, direction, cueだけ", completion.call_args.kwargs["system"])
+        self.assertNotIn("使う項目はemoji, rate, gap, directionだけ", completion.call_args.kwargs["system"])
         self.assertIn("実演している場合", completion.call_args.kwargs["system"])
 
     def test_incomplete_cue_discards_only_cue_fields(self) -> None:
@@ -252,7 +252,7 @@ class DraftDialogueDirectionTests(unittest.TestCase):
         sent = completion.call_args.kwargs
         sections = {key: value for section in sent["user"]["sections"] for key, value in section.items()}
         self.assertIn("許可EMOJI", sections["request_settings"])
-        self.assertIn("emoji uses", sent["system"])
+        self.assertIn("emojiは`絵文字列@", sent["system"])
         self.assertEqual(sections["participating_casts"], cast_context)
         self.assertIn("📢は叫び・大声・強調を表すEMOJIではない", sent["system"])
         self.assertIn("莉里|おはよう。", sections["lines"])

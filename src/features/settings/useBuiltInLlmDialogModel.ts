@@ -10,6 +10,9 @@ import { availableHfTagValues, type HfFilterKind, type HfModel, searchOrderOptio
 import { modelMatches, needsModelMetadata, mergeModelMetadata } from "./hfGgufCatalog";
 import { additionError, additionFinished, additionState } from "./modelAddition";
 import { useHfGgufSelection } from "./useHfGgufSelection";
+import { errorMessage } from "../../api-failure";
+import type { RecommendedLlmModel } from "../../api-llm";
+import { useRecommendedLlm } from "./recommendedLlm";
 
 export type Download = Awaited<ReturnType<typeof api.huggingFaceDownload>>;
 export type LocalModel = Awaited<ReturnType<typeof api.scanExternalLlmModels>>["models"][number];
@@ -64,7 +67,7 @@ function useHfSearch(blocked: React.RefObject<boolean>) {
     } catch (error) {
       if (current === generation.current) {
         setCompleted(false);
-        setMessage(`検索できませんでした: ${(error as Error).message}`);
+        setMessage(`検索できませんでした: ${errorMessage(error)}`);
       }
     } finally {
       if (current === generation.current) setSearching(false);
@@ -143,7 +146,7 @@ function useHfDownload(search: ReturnType<typeof useHfSearch>, route: string, on
       try {
         await onAdded(tracked!.displayName);
       } catch (error) {
-        search.setMessage((error as Error).message);
+        search.setMessage(errorMessage(error));
       }
     },
     errorPolicy: (reason) => (retryableStatusFailure(reason) ? "retry" : "stop"),
@@ -163,20 +166,25 @@ function useHfDownload(search: ReturnType<typeof useHfSearch>, route: string, on
       setNeedsToken(true);
       return;
     }
+    await start(model.repoId, selection.selectedVariant || undefined, model.displayName, async () => {
+      if (!model.gated || !token.trim()) return;
+      await api.saveHuggingFaceToken(token);
+      setToken("");
+      setHasToken(true);
+    });
+  }
+  /** Searched and pinned recommended models share one managed download and its tracking. */
+  async function start(repoId: string, variant: string | undefined, displayName: string, before?: () => Promise<void>) {
     setStarting(true);
     try {
-      if (model.gated && token.trim()) {
-        await api.saveHuggingFaceToken(token);
-        setToken("");
-        setHasToken(true);
-      }
-      const job = await api.downloadHuggingFace(model.repoId, selection.selectedVariant || undefined);
+      await before?.();
+      const job = await api.downloadHuggingFace(repoId, variant);
       const next = await api.huggingFaceDownload(job.id);
       setStatus(next);
       previous.current = { bytes: next.downloadedBytes, at: performance.now() };
-      setTracked({ jobId: job.id, displayName: model.displayName });
+      setTracked({ jobId: job.id, displayName });
     } catch (error) {
-      search.setMessage((error as Error).message);
+      search.setMessage(errorMessage(error));
     } finally {
       setStarting(false);
     }
@@ -189,10 +197,10 @@ function useHfDownload(search: ReturnType<typeof useHfSearch>, route: string, on
       setStatus((await api.cancelHuggingFaceDownload(status.id)) as Download);
     } catch (error) {
       setStatus(jobGone(error) ? null : before);
-      search.setMessage(`取消を要求できませんでした: ${(error as Error).message}`);
+      search.setMessage(`取消を要求できませんでした: ${errorMessage(error)}`);
     }
   }
-  return { ...selection, starting, status, speed, token, setToken, needsToken, setNeedsToken, download, cancel };
+  return { ...selection, starting, status, speed, token, setToken, needsToken, setNeedsToken, download, start, cancel };
 }
 
 function useLocalModels(onAdded: (name: string) => Promise<void>, setMessage: (value: string) => void) {
@@ -207,7 +215,7 @@ function useLocalModels(onAdded: (name: string) => Promise<void>, setMessage: (v
       setModels(result.models);
       setMessage(result.models.length ? "利用できるモデルを選んでください。" : "利用できるモデルが見つかりませんでした。");
     } catch (error) {
-      setMessage(`フォルダを確認できませんでした: ${(error as Error).message}`);
+      setMessage(`フォルダを確認できませんでした: ${errorMessage(error)}`);
     }
   }
   async function register() {
@@ -218,7 +226,7 @@ function useLocalModels(onAdded: (name: string) => Promise<void>, setMessage: (v
       await api.registerExternalLlmModel(model.path);
       await onAdded(model.displayName);
     } catch (error) {
-      setMessage(`登録できませんでした: ${(error as Error).message}`);
+      setMessage(`登録できませんでした: ${errorMessage(error)}`);
     } finally {
       setRegistering(false);
     }
@@ -232,7 +240,13 @@ export function useBuiltInLlmDialogModel(onAdded: (name: string) => Promise<void
   const search = useHfSearch(blocked);
   const download = useHfDownload(search, route, onAdded);
   const local = useLocalModels(onAdded, search.setMessage);
+  const recommendation = useRecommendedLlm();
   const busy = search.searching || download.starting || local.registering || (!!download.status && !additionFinished(download.status));
   blocked.current = busy;
-  return { route, setRoute, search, download, local, busy };
+  const downloadRecommended = (model: RecommendedLlmModel) => {
+    if (busy) return;
+    search.setMessage("");
+    void download.start(model.repoId, model.variant ?? undefined, model.displayName);
+  };
+  return { route, setRoute, search, download, local, recommendation, downloadRecommended, busy };
 }

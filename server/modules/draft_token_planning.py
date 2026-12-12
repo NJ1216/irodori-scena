@@ -38,8 +38,7 @@ def select_draft_job_context(
     *, ceiling: int, prompt_tokens: int, target_characters: int, minimize_calls: bool = False,
     dynamic_output: bool = False, provider_output_ceiling: int | None = None,
 ) -> dict[str, Any]:
-    tiers = (4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576)
-    candidates = [tier for tier in tiers if tier <= ceiling] or [ceiling]
+    candidates = [tier for tier in deps.CONTEXT_TIERS if tier <= ceiling] or [ceiling]
     max_characters = target_characters if dynamic_output else deps.MAX_DRAFT_CHUNK_CHARACTERS
     scored = []
     for context in candidates:

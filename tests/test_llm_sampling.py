@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import server.app  # noqa: F401
-from server.modules.llm_client import _completion_options
+from server.modules.llm_call_setup import completion_options as _completion_options
 from server.modules.llm_sampling import resolve_sampling_settings
 
 

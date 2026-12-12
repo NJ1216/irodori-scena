@@ -1,36 +1,20 @@
 from __future__ import annotations
 
 import scena_test_isolation  # noqa: F401
-import json
+from scena_test_isolation import patched_project_roots
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from fastapi import HTTPException
 
+from pronunciation_history_case import PronunciationHistoryCase
 from server.app import app as _app  # noqa: F401
-from server.modules import constants
 from server.modules import history
 
 
-class LinePronunciationHistoryTests(unittest.TestCase):
-    def _change(self, project_file: Path, pronunciations: list[dict[str, str]]) -> None:
-        before = history.capture_history_before("script")
-        self._write(project_file, pronunciations)
-        history.commit_history("script", before)
-
-    @staticmethod
-    def _write(project_file: Path, pronunciations: list[dict[str, str]]) -> None:
-        project_file.write_text(
-            json.dumps({"scenes": [{"lines": [{"pronunciations": pronunciations}]}]}), encoding="utf-8"
-        )
-
-    @staticmethod
-    def _read(project_file: Path) -> list[dict[str, str]]:
-        return json.loads(project_file.read_text(encoding="utf-8"))["scenes"][0]["lines"][0]["pronunciations"]
-
+class LinePronunciationHistoryCharacterTests(PronunciationHistoryCase):
     def test_character_history_checks_only_character_media_boundary(self) -> None:
         self.addCleanup(history.begin_history_session)
         with tempfile.TemporaryDirectory() as directory:
@@ -45,12 +29,13 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             global_file.write_text("[]", encoding="utf-8")
             dictionary_file.write_text("[]", encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
-                patch.object(constants, "GLOBAL_MEDIA_ROOT", global_media_root),
-                patch.object(constants, "GLOBAL_CHARACTERS_FILE", global_file),
+                patched_project_roots(
+                    root,
+                    project_file,
+                    media_root,
+                    GLOBAL_MEDIA_ROOT=global_media_root,
+                    GLOBAL_CHARACTERS_FILE=global_file,
+                ),
             ):
                 history.begin_history_session()
                 unrelated = global_media_root / "unrelated.bin"
@@ -90,12 +75,13 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             global_file.write_text("[]", encoding="utf-8")
             dictionary_file.write_text("[]", encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
-                patch.object(constants, "GLOBAL_MEDIA_ROOT", global_media_root),
-                patch.object(constants, "GLOBAL_CHARACTERS_FILE", global_file),
+                patched_project_roots(
+                    root,
+                    project_file,
+                    media_root,
+                    GLOBAL_MEDIA_ROOT=global_media_root,
+                    GLOBAL_CHARACTERS_FILE=global_file,
+                ),
             ):
                 history.begin_history_session()
                 snapshot = history.capture_history_before("characters")
@@ -120,12 +106,13 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             project_file.write_text('{"characters":[],"scenes":[]}', encoding="utf-8")
             dictionary_file.write_text("[]", encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
-                patch.object(constants, "GLOBAL_MEDIA_ROOT", global_media_root),
-                patch.object(constants, "GLOBAL_CHARACTERS_FILE", global_file),
+                patched_project_roots(
+                    root,
+                    project_file,
+                    media_root,
+                    GLOBAL_MEDIA_ROOT=global_media_root,
+                    GLOBAL_CHARACTERS_FILE=global_file,
+                ),
             ):
                 history.begin_history_session()
                 global_file.write_text('[{"id":"cast-1"},{"id":"cast-2"}]', encoding="utf-8")

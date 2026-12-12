@@ -3,6 +3,7 @@ import { api } from "../../api";
 import type { StudioController } from "../studio/useStudioController";
 import { DialogFooter, DialogHeader, ModalBackdrop } from "../shared/overlays";
 import { matchedCharacterId, parseScriptImport } from "./scriptImport";
+import { errorMessage } from "../../api-failure";
 
 function importIsReady(lineCount: number, characterCount: number, hasLeadingUnassignedLine: boolean, hasSpeakers: boolean, speakersAssigned: boolean, singleCharacterId: string) {
   if (!lineCount || !characterCount || hasLeadingUnassignedLine) return false;
@@ -39,7 +40,7 @@ export function ScriptImportDialog({ model }: { model: StudioController }) {
       close();
       setNotice(`${lines.length}行を台本に読み込みました。`);
     } catch (error) {
-      setNotice(`台本を読み込めませんでした: ${(error as Error).message}`);
+      setNotice(`台本を読み込めませんでした: ${errorMessage(error)}`);
     } finally {
       setBusy(null);
     }

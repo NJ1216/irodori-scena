@@ -15,21 +15,34 @@ _OPERATIONS: dict[str, dict[str, Any]] = {}
 _ORDER: list[str] = []
 _CONTEXT = threading.local()
 USAGE_TOTAL_FIELDS = ("inputTokens", "outputTokens", "totalTokens", "cachedInputTokens",
-                      "unknownUsageCalls", "unconfirmedInputTokens", "unattributedTokens")
+                      "unknownUsageCalls", "unconfirmedInputTokens", "unattributedTokens", "reportedCalls")
+# Per operation: [prompt tokens the provider reported, the app's input estimate for those same calls].
+_INPUT_CALIBRATION: dict[str, list[int]] = {}
 
 
 def _empty_usage() -> dict[str, Any]:
     return {"inputTokens": 0, "outputTokens": 0, "totalTokens": 0, "cachedInputTokens": 0,
-            "unknownUsageCalls": 0, "unconfirmedInputTokens": 0, "unattributedTokens": 0,
+            "unknownUsageCalls": 0, "unconfirmedInputTokens": 0, "unattributedTokens": 0, "reportedCalls": 0,
             "inputEstimated": False, "outputEstimated": False, "totalEstimated": False,
             "cachedInputEstimated": False}
 
 
 def _classification(usage: dict[str, Any]) -> str:
+    """The flags say a total contains an estimate; a mix of reported and estimated calls is partial, not estimated."""
     if usage.get("unknownUsageCalls"):
         return "partial"
     flags = [usage[key] for key in ("inputEstimated", "outputEstimated", "totalEstimated")]
-    return "estimated" if all(flags) else "partial" if any(flags) else "reported"
+    if all(flags) and not usage.get("reportedCalls"):
+        return "estimated"
+    return "partial" if any(flags) else "reported"
+
+
+def _estimated_input(operation_id: str, input_estimate: int) -> int:
+    """A call the provider reported no usage for (a stream the app stopped on a loop sends no usage chunk) is
+    estimated from the prompt's characters; that estimate is scaled by what the provider reported for the same
+    operation's other calls (2.1-2.4 times too high for Gemma 4 26B on llama.cpp, ai_job_902a6e7c4086)."""
+    reported, estimated = _INPUT_CALIBRATION.get(operation_id, (0, 0))
+    return round(input_estimate * reported / estimated) if reported > 0 and estimated > 0 else input_estimate
 
 
 def _operation_card(provider: str, model: str) -> tuple[str, str, dict[str, Any]]:
@@ -60,18 +73,20 @@ def begin_llm_operation(operation_id: str, name: str, provider: str = "", model:
         require_generation_available(provider)
         _OPERATIONS[operation_id] = {"id": operation_id, "name": name, "provider": provider, "model": model,
             "runtimeId": card.get("runtimeId"), "cardId": card.get("id"),
-            "status": "running", "startedAt": int(time.time() * 1000), "completedAt": None,
+            "status": "running", "startedAt": deps.now_ms(), "completedAt": None,
             "callCount": 0, "usage": _empty_usage()}
         _ORDER.append(operation_id)
         while len(_ORDER) > 100:
-            _OPERATIONS.pop(_ORDER.pop(0), None)
+            evicted = _ORDER.pop(0)
+            _OPERATIONS.pop(evicted, None)
+            _INPUT_CALIBRATION.pop(evicted, None)
 
 
 def finish_llm_operation(operation_id: str, status: str) -> None:
     with _LOCK:
         operation = _OPERATIONS.get(operation_id)
         if operation:
-            operation.update(status=status, completedAt=int(time.time() * 1000))
+            operation.update(status=status, completedAt=deps.now_ms())
 
 
 def record_llm_call(*, operation_id: str | None, usage: dict[str, int] | int | None, input_estimate: int,
@@ -81,11 +96,16 @@ def record_llm_call(*, operation_id: str | None, usage: dict[str, int] | int | N
         return _empty_usage()
     begin_llm_operation(operation_id, getattr(_CONTEXT, "name", "LLM操作"), provider, model)
     reported = usage if isinstance(usage, dict) else ({"totalTokens": usage} if isinstance(usage, int) else {})
-    input_tokens = reported.get("promptTokens", input_estimate)
+    with _LOCK:
+        if isinstance(reported.get("promptTokens"), int) and input_estimate > 0:
+            calibration = _INPUT_CALIBRATION.setdefault(operation_id, [0, 0])
+            calibration[0] += reported["promptTokens"]
+            calibration[1] += input_estimate
+        input_tokens = reported.get("promptTokens", _estimated_input(operation_id, input_estimate))
     output_tokens = reported.get("completionTokens", math.ceil(len(output_text.encode("utf-8")) / 4) if output_text else 0)
     total_tokens = reported.get("totalTokens", input_tokens + output_tokens)
     call = {"inputTokens": input_tokens, "outputTokens": output_tokens, "totalTokens": total_tokens,
-        "unknownUsageCalls": 0, "unconfirmedInputTokens": 0,
+        "unknownUsageCalls": 0, "unconfirmedInputTokens": 0, "reportedCalls": int(bool(reported)),
         "unattributedTokens": max(0, total_tokens - input_tokens - output_tokens) if all(
             key in reported for key in ("promptTokens", "completionTokens", "totalTokens")) else 0,
         "cachedInputTokens": reported.get("cachedTokens", 0), "inputEstimated": "promptTokens" not in reported,
@@ -144,7 +164,8 @@ def reset_session_usage() -> dict[str, Any]:
     with _LOCK:
         _OPERATIONS.clear()
         _ORDER.clear()
-        _SESSION_STARTED_AT = max(_SESSION_STARTED_AT + 1, int(time.time() * 1000))
+        _INPUT_CALIBRATION.clear()
+        _SESSION_STARTED_AT = max(_SESSION_STARTED_AT + 1, deps.now_ms())
     return session_usage()
 
 

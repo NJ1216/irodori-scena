@@ -32,7 +32,7 @@ def _pytorch_runtime(root: Path) -> tuple[Path, Path, dict]:
 def _worker_environment(engine: Path, runtime: dict) -> dict:
     with patch.object(runtime_state, "INFERENCE_WORKER", None), patch(
         "server.modules.tts_registry.selected_tts_runtime", return_value=runtime
-    ), patch.object(inference.subprocess, "Popen") as popen:
+    ), patch.object(inference.subprocess, "Popen") as popen, patch.object(inference, "_managed_watermark_dir", return_value=Path("watermark")):
         inference.inference_worker_locked(engine)
     return popen.call_args.kwargs["env"]
 
@@ -75,7 +75,7 @@ class QuantizedWorkerTests(unittest.TestCase):
             }}
             with patch.object(runtime_state, "INFERENCE_WORKER", None), patch(
                 "server.modules.tts_registry.selected_tts_runtime", return_value=runtime
-            ), patch.object(inference.subprocess, "Popen") as popen:
+            ), patch.object(inference.subprocess, "Popen") as popen, patch.object(inference, "_managed_watermark_dir", return_value=Path("watermark")):
                 inference.inference_worker_locked(engine)
             environment = popen.call_args.kwargs["env"]
             self.assertEqual(environment["IRODORI_TTS_CHECKPOINT"], str(checkpoint))

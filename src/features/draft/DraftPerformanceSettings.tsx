@@ -2,6 +2,7 @@ import { IRODORI_EMOJI_PALETTE } from "../shared/studio-utils";
 import { useEmojiTooltip } from "../shared/EmojiTooltip";
 import type { DraftPerformanceSettings as Settings } from "../studio/types";
 import { DeferredNumberInput } from "../shared/DeferredNumberInput";
+import { useModelCapabilities } from "../shared/useModelCapabilities";
 
 type Props = { performance: Settings; onPerformanceChange: (performance: Settings) => void };
 
@@ -71,6 +72,7 @@ export function PerformanceSettingsFields({
   onSimultaneousCues,
   onOverlappingSpeech,
 }: Props & { simultaneousCues: boolean; simultaneousCuesDisabled: boolean; overlappingSpeech: boolean; onSimultaneousCues: (value: boolean) => void; onOverlappingSpeech: (value: boolean) => void }) {
+  const { expressionControl } = useModelCapabilities();
   return (
     <div className="draft-performance-settings">
       {!simultaneousCuesDisabled && (
@@ -105,7 +107,7 @@ export function PerformanceSettingsFields({
       )}
       <RangeRow label="話速" minimum={0.5} maximum={2} step={0.05} values={[performance.speechRateMin, performance.speechRateMax]} onChange={(index, value) => updateRange({ performance, onPerformanceChange }, index ? "speechRateMax" : "speechRateMin", value)} />
       <RangeRow label="発話間隔（秒）" minimum={-30} maximum={9999} step={0.1} values={[performance.gapMin, performance.gapMax]} onChange={(index, value) => updateRange({ performance, onPerformanceChange }, index ? "gapMax" : "gapMin", value)} />
-      <EmojiAllowlist performance={performance} onPerformanceChange={onPerformanceChange} />
+      {expressionControl !== "tags" && <EmojiAllowlist performance={performance} onPerformanceChange={onPerformanceChange} />}
     </div>
   );
 }

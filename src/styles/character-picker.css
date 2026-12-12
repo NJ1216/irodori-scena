@@ -50,7 +50,7 @@
 .line-character-picker.is-field .line-character-name {
   min-width: 0;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;

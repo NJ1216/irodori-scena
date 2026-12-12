@@ -3,6 +3,7 @@ import { api } from "../../api";
 import type { DialogueLine, ExportJob } from "../../types";
 import { isTerminalJob, monitorJobEvents, snapshotFromProgressEvent, updatesAfterVersion } from "./jobEventMonitor";
 import type { StudioEffectModel } from "./studioEffectTypes";
+import { errorMessage } from "../../api-failure";
 
 function applyLineUpdates(model: StudioEffectModel, operation: ReturnType<StudioEffectModel["editSession"]["capture"]>, updates: NonNullable<ExportJob["lineUpdates"]>) {
   model.editSession.applyServerUpdate(operation, (current) => {
@@ -75,7 +76,7 @@ export function useStudioExportMonitor(model: StudioEffectModel) {
     }).catch((error) => {
       if (active()) {
         setBusy(null);
-        setNotice(`エクスポートの進捗を確認できません: ${(error as Error).message}`);
+        setNotice(`エクスポートの進捗を確認できません: ${errorMessage(error)}`);
       }
     });
     return () => controller.abort();

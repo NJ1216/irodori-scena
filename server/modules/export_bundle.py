@@ -245,46 +245,6 @@ def write_split(
     return count, failures
 
 
-def joined_timeline(project: dict[str, Any], lines: list[ExportLine]) -> tuple[list[tuple[Path, float]], list[tuple[str, float, float]], list[Path | None]]:
-    default_gap = float(project.get("settings", {}).get("lineGap", 0.7))
-    groups: list[list[ExportLine]] = []
-    for item in lines:
-        cue_id = str(item.line.get("cueId", ""))
-        if cue_id and groups and groups[-1][0].scene is item.scene and str(groups[-1][0].line.get("cueId", "")) == cue_id:
-            groups[-1].append(item)
-        else:
-            groups.append([item])
-    inputs, entries, durations, gaps = [], [], [], []
-    for group in groups:
-        item = group[0]
-        if len(group) > 1:
-            mix = deps.render_cue_mix(item.scene, str(item.line.get("id", "")))
-            audio = deps.MEDIA_ROOT / str(mix["audioUrl"]).removeprefix("/media/")
-        else:
-            audio = selected_audio(item)
-        duration = export_wav_duration(audio)
-        gap_value = deps._strict_float(item.line.get("gapSeconds"))
-        gap = max(-9999.0, min(9999.0, gap_value if gap_value is not None else default_gap))
-        inputs.append((audio, gap))
-        durations.append(duration)
-        gaps.append(gap)
-    starts, effective = deps.effective_unit_starts(durations, gaps)
-    inputs = [(audio, effective[index] if index < len(effective) else 0.0) for index, (audio, _gap) in enumerate(inputs)]
-    entries = [
-        (item.text, starts[index], starts[index] + durations[index])
-        for index, group in enumerate(groups) for item in group
-    ]
-    overlap_files: list[Path | None] = []
-    for index, gap in enumerate(effective):
-        if gap < 0:
-            overlap = deps.render_adjacent_overlap(project, str(groups[index][0].line.get("id", "")))
-            overlap_files.append(deps.MEDIA_ROOT / str(overlap["audioUrl"]).removeprefix("/media/"))
-        else:
-            overlap_files.append(None)
-    overlap_files.append(None)
-    return inputs, entries, overlap_files
-
-
 def write_joined(
     staging: Path, base: str, project: dict[str, Any], lines: list[ExportLine], formats: list[str], delimiter: str,
     quote_dialogue: bool, subtitle_include_emoji: bool,
@@ -352,6 +312,6 @@ def export_bundle(job_id: str, project: dict[str, Any], request: dict[str, Any])
 
 deps.register(__name__, [
     "build_export_lines", "clean_export_text", "csv_field", "export_bundle", "line_base_name",
-    "joined_timeline", "normalized_file_key", "safe_file_component", "script_text", "srt_text", "truncate_file_name",
+    "normalized_file_key", "safe_file_component", "script_text", "srt_text", "truncate_file_name",
     "export_wav_duration", "subtitle_export_text", "validate_split_names",
 ])

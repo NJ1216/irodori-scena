@@ -1,5 +1,6 @@
 import { fulfillTimeline, installTimelineMedia } from "./mock-timeline-handlers";
 import type { Page, Route } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import metadata from "../../release-metadata.json" with { type: "json" };
 import rhubarbCatalog from "../../server/catalogs/rhubarb-runtime.json" with { type: "json" };
 import { API_SCHEMA_HASH } from "../../src/generated/api-schema-hash";
@@ -15,6 +16,7 @@ import {
   fulfillProfileSuggestion,
   fulfillScriptOperations,
   fulfillTts,
+  installedV5Model,
   fulfillVoiceDesign,
   json,
   projectFixture,
@@ -25,6 +27,8 @@ type MockApiOptions = {
   generatedTake?: boolean;
   completeTakes?: boolean;
   registeredTts?: boolean;
+  /** Selects the v5 mock model (expressionControl "tags") in the TTS registry. */
+  v5Tts?: boolean;
   downloadsRunning?: boolean;
   runtimeDownloadRunning?: boolean;
   simultaneousCue?: boolean;
@@ -36,7 +40,12 @@ type MockApiOptions = {
   timelineAudioUrl?: string;
   /** Overrides every mock take duration so a test can observe live playback state for longer than a loaded machine's scheduling jitter. */
   takeDurationSeconds?: number;
+  /** Fields merged into the first line after the project is built (text, pronunciations, baseDelivery…). */
+  firstLine?: Partial<(typeof projectFixture)["scenes"][number]["lines"][number]>;
 };
+
+/** The real line patch allow-list, so the mock rejects what the server would reject. */
+const serverLineFields = new Set([...(/^LINE_FIELDS\s*=\s*frozenset\(\{([^}]*)\}\)/m.exec(readFileSync(new URL("../../server/modules/project_patch_service.py", import.meta.url), "utf8"))?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((match) => match[1]));
 
 function takeAudioUrl(value?: string) {
   return value ?? "/api/media/takes/take-e2e-1.wav";
@@ -74,15 +83,18 @@ async function fulfillProjectPatch(route: Route, project: typeof projectFixture,
   else if (/^\/api\/lines\/[^/]+$/.test(path) && request.method() === "PATCH") {
     const lineId = decodeURIComponent(path.split("/").at(-1)!);
     const changes = request.postDataJSON().changes;
+    const rejected = Object.keys(changes).filter((key) => !serverLineFields.has(key));
+    if (rejected.length) return route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ detail: `Unsupported line fields: ${rejected.join(", ")}` }) }).then(() => true);
     for (const scene of project.scenes) scene.lines = scene.lines.map((line) => (line.id === lineId ? { ...line, ...changes } : line));
   } else return false;
   project.revision += 1;
   return json(route, { revision: project.revision }).then(() => true);
 }
 
-function createMockProject({ lineCount = 2, sceneLineCounts, simultaneousCue = false, generatedTake = false, completeTakes = false, generatedTakeAudioUrl, takeDurationSeconds }: MockApiOptions) {
+function createMockProject({ lineCount = 2, sceneLineCounts, simultaneousCue = false, generatedTake = false, completeTakes = false, generatedTakeAudioUrl, takeDurationSeconds, firstLine }: MockApiOptions) {
   const project = structuredClone(projectFixture);
   extendProjectLines(project, lineCount, sceneLineCounts);
+  if (firstLine) Object.assign(project.scenes[0].lines[0], firstLine);
   if (simultaneousCue) applySimultaneousCue(project);
   if (generatedTake) {
     const [line, followingLine] = project.scenes[0].lines;
@@ -236,7 +248,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
     await page.addInitScript((version) => window.localStorage.setItem(`irodori-scena:first-run-setup:${version}`, "seen"), metadata.version);
   }
   const project = createMockProject(options);
-  const ttsSelection = { modelId: registeredTts ? "Aratako/Irodori-TTS-v4.1-Small@2b28324" : null };
+  const ttsSelection = { modelId: options.v5Tts ? installedV5Model.id : registeredTts ? "Aratako/Irodori-TTS-v4.1-Small@2b28324" : null };
   const omlxState = { optionalInstalled: multipleOmlxRuntimes, recommendedInstalled: true };
   let draft: typeof draftFixture & { cancelRequested?: boolean } = { ...draftFixture };
   async function fulfillDraft(route: Route) {

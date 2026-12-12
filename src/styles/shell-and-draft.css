@@ -355,7 +355,7 @@ body,
   margin: var(--scena-space-3) 0 0;
   padding-left: 1.4em;
   color: var(--scena-text-control);
-  font-size: 13px;
+  font-size: var(--type-label-size);
   font-weight: 800;
   line-height: 1.8;
 }
@@ -370,7 +370,7 @@ body,
 .script-import-count {
   margin: var(--scena-space-2) 0 0;
   color: #5d907f;
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 800;
 }
 .script-import-assignments {
@@ -402,7 +402,7 @@ body,
 .script-import-error {
   margin: var(--scena-space-3) 0 0;
   color: var(--scena-danger-strong);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 800;
 }
 .voice-suggestion-modal .connection-hint + label {
@@ -464,13 +464,13 @@ body,
 }
 .speaker-card.is-script-cast .script-cast-role {
   color: var(--scena-text);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 800;
   line-height: 1.45;
 }
 .speaker-card.is-script-cast .script-cast-context {
   color: var(--scena-text-muted);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   line-height: 1.6;
 }
 .speaker-card.is-script-cast .script-cast-context-edit {
@@ -658,7 +658,7 @@ body,
   color: var(--scena-surface-raised);
   background: var(--scena-brand);
   border-radius: var(--scena-radius-circle);
-  font-size: 12px;
+  font-size: var(--type-small-size);
 }
 .draft-step-heading + label {
   margin: var(--scena-space-3) 0 0;
@@ -710,7 +710,7 @@ body,
   align-items: center;
   gap: var(--scena-space-2);
   color: var(--scena-brand-strong);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 700;
 }
 .draft-performance-range-row > span:first-child {
@@ -739,7 +739,7 @@ body,
   gap: 6px;
   align-items: center;
   color: var(--scena-brand-strong);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 700;
 }
 .draft-emoji-action {

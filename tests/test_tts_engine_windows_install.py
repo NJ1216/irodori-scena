@@ -59,8 +59,8 @@ class WindowsEngineInstallTests(unittest.TestCase):
         return (
             patch.object(tts_downloads, "deps", self.deps),
             patch.object(tts_downloads, "is_windows", return_value=True),
-            patch.object(tts_downloads, "_download_url", side_effect=self._download),
-            patch.object(tts_downloads, "_safe_extract", side_effect=self._extract),
+            patch.object(tts_downloads, "download_url", side_effect=self._download),
+            patch.object(tts_downloads, "safe_extract", side_effect=self._extract),
             patch.object(tts_downloads, "_sha256", side_effect=lambda path: "archive-sha" if path.name == "engine.tar.gz" else "lock-sha"),
             patch.object(tts_downloads, "_uv_binary", return_value="uv"),
             patch.object(tts_downloads, "run_environment_command", side_effect=self._run),
@@ -99,6 +99,103 @@ class WindowsEngineInstallTests(unittest.TestCase):
         self.assertEqual(Path(card["pythonPath"]), self.root / "environments/commit/Scripts/python.exe")
         self.assertTrue(Path(card["path"], "infer.py").is_file())
         self.assertTrue(Path(card["pythonPath"]).is_file())
+
+    def test_posix_retry_clears_leftover_staged_environment_only_inside_downloads(self):
+        staged = self.root / "downloads/engine-commit/environment"
+        staged.mkdir(parents=True)
+        (staged / "pyvenv.cfg").write_text("stale", encoding="utf-8")
+        (self.root / "engines").mkdir()
+        (self.root / "environments").mkdir()
+        commands = []
+
+        def run(command, **_kwargs):
+            commands.append(command)
+            if command[1] == "venv":
+                self.assertIn("--clear", command)
+                target = Path(command[-1])
+                self.assertEqual(target, staged)
+                self.assertTrue(target.is_relative_to(self.deps.TTS_DOWNLOADS_ROOT))
+                (target / "bin").mkdir(parents=True, exist_ok=True)
+                (target / "bin/python").write_text("python", encoding="utf-8")
+
+        patches = self._patch_install()
+        with patches[0], patches[2], patches[3], patches[4], patches[5], patches[7], patches[8], \
+                patch.object(tts_downloads, "is_windows", return_value=False), \
+                patch.object(tts_downloads, "engine_environment_path", side_effect=lambda staging, _target: staging), \
+                patch.object(tts_downloads, "environment_python", side_effect=lambda path: path / "bin/python"), \
+                patch("server.modules.tts_install_placement.environment_python", side_effect=lambda path: path / "bin/python"), \
+                patch.object(tts_downloads, "run_environment_command", side_effect=run):
+            tts_downloads._install_engine(self.item, {}, threading.Event())
+
+        self.assertEqual([command[1] for command in commands], ["venv", "sync"])
+        self.assertTrue((self.root / "environments/commit/bin/python").is_file())
+        self.assertEqual(self.registry["engines"][0]["id"], "engine")
+
+    def _posix_install(self, item):
+        commands, requirements = [], []
+        (self.root / "engines").mkdir(exist_ok=True)
+        (self.root / "environments").mkdir(exist_ok=True)
+        staged = self.root / "downloads/engine-commit/environment"
+
+        def run(command, **_kwargs):
+            commands.append(command)
+            if command[1] == "venv":
+                (staged / "bin").mkdir(parents=True, exist_ok=True)
+                (staged / "bin/python").write_text("python", encoding="utf-8")
+            if command[1:3] == ["pip", "install"]:
+                requirements.append(Path(command[-1]).read_text(encoding="utf-8"))
+                if self.fail_pip:
+                    raise OSError("pip failed")
+
+        patches = self._patch_install()
+        with patches[0], patches[2], patches[3], patches[4], patches[5], patches[7], patches[8], \
+                patch.object(tts_downloads, "is_windows", return_value=False), \
+                patch.object(tts_downloads, "engine_environment_path", side_effect=lambda staging, _target: staging), \
+                patch.object(tts_downloads, "environment_python", side_effect=lambda path: path / "bin/python"), \
+                patch("server.modules.tts_install_placement.environment_python", side_effect=lambda path: path / "bin/python"), \
+                patch.object(tts_downloads, "run_environment_command", side_effect=run):
+            tts_downloads._install_engine(item, {}, threading.Event())
+        return commands, requirements
+
+    fail_pip = False
+
+    def test_engine_without_wheel_overrides_keeps_its_exact_commands(self):
+        commands, _ = self._posix_install(self.item)
+
+        self.assertEqual(commands[1], ["uv", "sync", "--frozen", "--no-dev", "--extra", "cu128", "--project",
+                                       str(self.root / "downloads/engine-commit/source/engine")])
+
+    def test_engine_with_wheel_overrides_installs_hash_pinned_binary_wheels_after_the_sync(self):
+        from server.modules import tts_catalog
+        item = {**self.item, "wheelOverrides": tts_catalog.V5_WHEEL_OVERRIDES}
+        commands, requirements = self._posix_install(item)
+
+        source = str(self.root / "downloads/engine-commit/source/engine")
+        self.assertEqual([c[1] for c in commands], ["venv", "sync", "pip"])
+        self.assertEqual(commands[1], ["uv", "sync", "--frozen", "--no-dev", "--extra", "cu128",
+                                       "--no-install-package", "sentencepiece", "--project", source])
+        staged_python = str(self.root / "downloads/engine-commit/environment/bin/python")
+        self.assertEqual(commands[2][:9], ["uv", "pip", "install", "--python", staged_python, "--only-binary", ":all:", "--require-hashes", "-r"])
+        self.assertEqual(Path(commands[2][-1]).parent, self.root / "downloads/engine-commit")
+        self.assertTrue(requirements[0].startswith("sentencepiece==0.2.3"))
+        for digest in tts_catalog.V5_WHEEL_OVERRIDES[0]["sha256"]:
+            self.assertIn(f"--hash=sha256:{digest}", requirements[0])
+        self.assertEqual(self.registry["engines"][0]["id"], "engine")
+
+    def test_failed_wheel_install_publishes_nothing_and_the_retry_succeeds(self):
+        from server.modules import tts_catalog
+        item = {**self.item, "wheelOverrides": tts_catalog.V5_WHEEL_OVERRIDES}
+        self.fail_pip = True
+        with self.assertRaisesRegex(OSError, "pip failed"):
+            self._posix_install(item)
+        self.assertEqual(self.registry["engines"], [])
+        self.assertFalse((self.root / "engines/commit").exists())
+
+        self.fail_pip = False
+        commands, _ = self._posix_install(item)
+        self.assertEqual([c[1] for c in commands], ["venv", "sync", "pip"])
+        self.assertIn("--clear", commands[0])
+        self.assertEqual(self.registry["engines"][0]["id"], "engine")
 
     def test_cancelling_environment_construction_never_publishes_the_engine(self):
         cancel = threading.Event()

@@ -16,6 +16,7 @@ import { ModelSelectionPopover } from "./ModelSelectionPopover";
 import { sortLlmModelCards } from "./modelCardOrder";
 import { OmlxRuntimeSetting } from "./OmlxRuntimeSetting";
 import { useSequentialPolling } from "../shared/useSequentialPolling";
+import { errorMessage } from "../../api-failure";
 
 const providerClasses: Record<LlmEndpoint["provider"], string> = {
   ollama: "is-ollama",
@@ -32,7 +33,7 @@ function CardDialog({ card, endpoint, isDefault, onClose, onRegistry, onMessage,
   const [settings, setSettings] = useState(card.settings);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const removal = card.source === "managed" ? "SCENAが管理するモデルファイルもMacから削除します。この操作は元に戻せません。" : card.source === "external" ? "選んだフォルダの元ファイルは削除しません。" : "";
+  const removal = card.source === "managed" ? "SCENAが管理するモデルファイルもこのパソコンから削除します。この操作は元に戻せません。" : card.source === "external" ? "選んだフォルダの元ファイルは削除しません。" : "";
   const remove = async () => {
     const action = card.source === "managed" ? "削除" : "登録解除";
     const confirmation = removal || "このLLMの登録を解除します。";
@@ -43,7 +44,7 @@ function CardDialog({ card, endpoint, isDefault, onClose, onRegistry, onMessage,
       onMessage(result.action === "deleted" ? "モデルと管理ファイルを削除しました。" : "LLMの登録を解除しました。");
       onClose();
     } catch (error) {
-      onMessage(`削除できませんでした: ${(error as Error).message}`);
+      onMessage(`削除できませんでした: ${errorMessage(error)}`);
     }
   };
   const removalClass = `llm-removal-button ${card.source === "managed" ? "danger" : "secondary"}${confirming ? " is-confirming" : ""}`;
@@ -66,7 +67,7 @@ function CardDialog({ card, endpoint, isDefault, onClose, onRegistry, onMessage,
       await onRefresh();
       onClose();
     } catch (error) {
-      setSaveError(`保存できませんでした: ${(error as Error).message}`);
+      setSaveError(`保存できませんでした: ${errorMessage(error)}`);
     } finally {
       setSaving(false);
     }
@@ -140,7 +141,7 @@ function LlmModelSelector({ registry, message, onAccept, onMessage, onDialog, on
       onMessage("");
       return true;
     } catch (error) {
-      onMessage(`既定のLLMを切り替えられませんでした: ${(error as Error).message}`);
+      onMessage(`既定のLLMを切り替えられませんでした: ${errorMessage(error)}`);
       return false;
     }
   };
@@ -183,7 +184,7 @@ export function LlmRegistrySetting() {
     window.dispatchEvent(new CustomEvent("scena-llm-registry", { detail: value }));
   };
   const refresh = async () => accept(await api.llmRegistry());
-  useSequentialPolling({ enabled: true, intervalMs: 2000, poll: api.llmRegistry, onResult: accept, onError: (error) => setMessage((error as Error).message), errorPolicy: "retry" });
+  useSequentialPolling({ enabled: true, intervalMs: 2000, poll: api.llmRegistry, onResult: accept, onError: (error) => setMessage(errorMessage(error)), errorPolicy: "retry" });
   const selectedCard = registry?.cards.find((item) => item.id === selected);
   return (
     <div className="llm-registry-setting">
@@ -209,6 +210,7 @@ export function LlmRegistrySetting() {
       {dialog === "built-in" && (
         <BuiltInLlmDialog
           onClose={() => setDialog(null)}
+          onOpenExternal={() => setDialog("remote")}
           onAdded={async (name) => {
             await refresh();
             setDialog(null);

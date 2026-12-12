@@ -1,23 +1,23 @@
 from __future__ import annotations
 
-import hashlib
 import os
 import shutil
 from server import subprocess_boundary as subprocess
 import sys
-import tarfile
 import threading
 import time
-import traceback
-import urllib.request
 import uuid
+import traceback
 from pathlib import Path
 from typing import Any
 
 from huggingface_hub import HfApi
 
 from server.app_deps import HTTPException
+from server.modules.tts_download_files import download_url, publish_model_directory, safe_extract, tree_bytes
+from server.modules.file_hash import file_sha256 as _sha256
 from server.modules.huggingface_models import _download_file, _model_info_with_optional_token
+from server.modules.tts_catalog import CAPABILITY_KEYS
 from server.modules.tts_environment_commands import inference_install_options, run_environment_command
 from server.modules.tts_install_placement import (
     engine_environment_path,
@@ -27,15 +27,16 @@ from server.modules.tts_install_placement import (
     validate_engine_source,
     validate_environment,
 )
+from server.modules.tts_wheel_overrides import install_command, skipped_package_options, validate_wheel_overrides, write_requirements
 from server.platform_support import environment_python
 from server.modules.tts_mlx_variants import mlx_engine_id, mlx_runtime
+from server.modules.tts_watermark import ensure_watermark, huggingface_hub_dir
 from server.registry import deps
 
 TTS_JOBS: dict[str, dict[str, Any]] = {}
 TTS_CANCEL: dict[str, threading.Event] = {}
 TTS_JOB_LOCK = threading.RLock()
 ACTIVE_TTS_JOB: str | None = None
-CHUNK_BYTES = 1024 * 1024
 
 
 def _job(asset_kind: str, asset_id: str) -> tuple[dict[str, Any], threading.Event]:
@@ -78,52 +79,6 @@ def _catalog_variant(model_id: str, variant_id: str) -> dict[str, Any]:
             "baseRepo": model["repo"], "baseRevision": model["revision"], "baseDisplayName": model["displayName"]}
 
 
-def _safe_extract(archive: Path, destination: Path) -> Path:
-    with tarfile.open(archive, "r:gz") as bundle:
-        members = bundle.getmembers()
-        roots = {Path(member.name).parts[0] for member in members if Path(member.name).parts}
-        if len(roots) != 1:
-            raise ValueError("エンジンarchiveのルートが一つではありません。")
-        for member in members:
-            relative = Path(member.name)
-            if relative.is_absolute() or ".." in relative.parts or member.issym() or member.islnk():
-                raise ValueError("エンジンarchiveに安全でないパスがあります。")
-            resolved = (destination / relative).resolve()
-            resolved.relative_to(destination.resolve())
-        bundle.extractall(destination, filter="data")
-    return destination / next(iter(roots))
-
-
-def _download_url(url: str, destination: Path, state: dict[str, Any], cancel: threading.Event) -> None:
-    if destination.is_file():
-        state.update(downloadedBytes=destination.stat().st_size, totalBytes=destination.stat().st_size, stage="downloaded")
-        return
-    partial = destination.with_suffix(destination.suffix + ".part")
-    offset = partial.stat().st_size if partial.is_file() else 0
-    headers = {"Range": f"bytes={offset}-"} if offset else {}
-    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as response:
-        total = int(response.headers.get("Content-Length", "0")) + offset
-        state.update(totalBytes=total, downloadedBytes=offset, stage="downloading")
-        if offset and getattr(response, "status", 200) != 206:
-            offset = 0
-            state.update(totalBytes=int(response.headers.get("Content-Length", "0")), downloadedBytes=0)
-        with partial.open("ab" if offset else "wb") as output:
-            while chunk := response.read(CHUNK_BYTES):
-                if cancel.is_set():
-                    raise InterruptedError
-                output.write(chunk)
-                state["downloadedBytes"] += len(chunk)
-    partial.replace(destination)
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        while chunk := source.read(CHUNK_BYTES):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _uv_binary() -> str:
     configured = os.environ.get("SCENA_UV_EXECUTABLE", "")
     candidates = [Path(configured)] if configured else []
@@ -140,7 +95,8 @@ def _uv_binary() -> str:
 
 
 def _engine_venv_command(uv: str, item: dict[str, Any], environment: Path, platform: str | None = None) -> list[str]:
-    windows_options = ["--no-project", "--clear", "--force"] if is_windows(platform) else []
+    # The staged environment is reused by retries, so every platform starts from a clean one.
+    windows_options = ["--no-project", "--clear", "--force"] if is_windows(platform) else ["--clear"]
     return [uv, "venv", *windows_options, "--python", item["pythonVersion"], str(environment)]
 
 
@@ -155,24 +111,31 @@ def _install_engine(item: dict[str, Any], state: dict[str, Any], cancel: threadi
     environment = engine_environment_path(staged_environment, env_target)
     staging.mkdir(parents=True, exist_ok=True)
     state["currentFile"] = "Irodori-TTS source"
-    _download_url(item["archiveUrl"], archive, state, cancel)
+    download_url(item["archiveUrl"], archive, state, cancel)
     state["stage"] = "verifying"
     if _sha256(archive) != item["archiveSha256"]:
         archive.unlink(missing_ok=True)
         raise ValueError("エンジンarchiveのSHA-256が一致しません。")
     shutil.rmtree(extracted, ignore_errors=True)
-    source = _safe_extract(archive, extracted)
+    source = safe_extract(archive, extracted)
     validate_engine_source(source, item["dependencyLockSha256"], _sha256)
     if cancel.is_set():
         raise InterruptedError
-    state.update(stage="environment", currentFile="Python 3.10 / inference dependencies")
+    state.update(stage="environment", currentFile=f"Python {item['pythonVersion']} / inference dependencies")
     if shutil.disk_usage(staging).free < 10 * 1024**3:
         raise OSError("Python環境を構築する空き容量が不足しています。")
     uv = _uv_binary()
     run_environment_command(_engine_venv_command(uv, item, environment), timeout=600, cancel=cancel)
     env = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(environment)}
     options, profile = inference_install_options()
-    run_environment_command([uv, "sync", "--frozen", "--no-dev", *options, "--project", str(source)], timeout=3600, env=env, cancel=cancel)
+    overrides = validate_wheel_overrides(item["wheelOverrides"]) if "wheelOverrides" in item else []
+    run_environment_command(
+        [uv, "sync", "--frozen", "--no-dev", *options, *skipped_package_options(overrides), "--project", str(source)],
+        timeout=3600, env=env, cancel=cancel,
+    )
+    if overrides:
+        requirements = write_requirements(overrides, staging)
+        run_environment_command(install_command(uv, environment_python(environment), requirements), timeout=1800, env=env, cancel=cancel)
     if cancel.is_set():
         raise InterruptedError
     validate_environment(environment)
@@ -189,7 +152,7 @@ def _install_engine(item: dict[str, Any], state: dict[str, Any], cancel: threadi
     registry["engines"].append({
         "id": item["id"], "displayName": item["displayName"], "source": "managed", "repo": item["repo"],
         "commit": item["commit"], "path": str(engine_target), "pythonPath": str(environment_python(env_target)),
-        "diskBytes": _tree_bytes(engine_target) + _tree_bytes(env_target), "verification": "verified",
+        "diskBytes": tree_bytes(engine_target) + tree_bytes(env_target), "verification": "verified",
         "optimizationProfile": profile or item["optimizationProfile"], "license": item["license"],
         "licenseUrl": item["licenseUrl"], "installedAt": int(time.time()),
     })
@@ -205,10 +168,6 @@ def _install_engine(item: dict[str, Any], state: dict[str, Any], cancel: threadi
                 pass
         raise
     shutil.rmtree(staging, ignore_errors=True)
-
-
-def _tree_bytes(root: Path) -> int:
-    return sum(path.stat().st_size for path in root.rglob("*") if path.is_file())
 
 
 def _download_hf_repo(
@@ -249,6 +208,15 @@ def _download_hf_repo(
             state["downloadedBytes"] += destination.stat().st_size
             continue
         _download_file(repo, entry.rfilename, revision, target, state, cancel, token, int(entry.size or 0))
+
+
+def ensure_watermark_assets(state: dict[str, Any] | None = None, cancel: threading.Event | None = None) -> Path:
+    """Directory of the pinned SilentCipher files, fetched first when missing (installs, and the worker start of older installs)."""
+    return ensure_watermark(
+        deps.TTS_WATERMARKS_ROOT, deps.TTS_DOWNLOADS_ROOT, _download_hf_repo, _sha256,
+        state if state is not None else {"totalBytes": 0, "downloadedBytes": 0}, cancel or threading.Event(),
+        huggingface_hub_dir(),
+    )
 
 
 def _download_legacy_tokenizer(item: dict[str, Any], model: Path, state: dict[str, Any], cancel: threading.Event) -> None:
@@ -297,16 +265,11 @@ def _ensure_mlx_environment(state: dict[str, Any], cancel: threading.Event, item
     return environment_python(environment)
 
 
-def _publish_model_directory(model: Path, target: Path) -> None:
-    """Atomically publish a first variant, then merge later shared-revision files."""
-    if not target.exists():
-        model.replace(target)
-        return
-    for source in model.rglob("*"):
-        if source.is_file():
-            destination = target / source.relative_to(model)
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            source.replace(destination)
+def _download_pytorch_support_assets(item: dict[str, Any], codec: Path, codec_target: Path, state: dict[str, Any], cancel: threading.Event) -> None:
+    """The Codec (when not yet installed) and the pinned watermark model, which every PyTorch engine needs."""
+    if not (codec_target / "weights.pth").is_file():
+        _download_hf_repo(item["codecRepo"], item["codecRevision"], codec, state, cancel)
+    ensure_watermark_assets(state, cancel)
 
 
 def _install_model(item: dict[str, Any], state: dict[str, Any], cancel: threading.Event) -> None:
@@ -330,8 +293,8 @@ def _install_model(item: dict[str, Any], state: dict[str, Any], cancel: threadin
     _download_legacy_tokenizer(item, model, state, cancel)
     mlx = item.get("backend") == "mlx"
     mlx_python = _ensure_mlx_environment(state, cancel, item) if mlx else None
-    if not mlx and not (codec_target / "weights.pth").is_file():
-        _download_hf_repo(item["codecRepo"], item["codecRevision"], codec, state, cancel)
+    if not mlx:
+        _download_pytorch_support_assets(item, codec, codec_target, state, cancel)
     codec_file = model / "dacvae" / "model.safetensors" if mlx else (codec_target / "weights.pth" if codec_target.exists() else codec / "weights.pth")
     checkpoint_file = str(item.get("checkpointFile") or "model.safetensors")
     if not (model / checkpoint_file).is_file() or not (model / "tokenizer").is_dir() or not codec_file.is_file():
@@ -351,7 +314,7 @@ def _install_model(item: dict[str, Any], state: dict[str, Any], cancel: threadin
         if not artifact_path.is_file() or _sha256(artifact_path) != artifact["sha256"]:
             artifact_path.unlink(missing_ok=True)
             raise ValueError(f"モデル資産 {artifact['path']} のSHA-256が一致しません。")
-    _publish_model_directory(model, model_target)
+    publish_model_directory(model, model_target)
     if not mlx and not codec_target.exists():
         codec.replace(codec_target)
     registry = deps.read_tts_registry()
@@ -381,11 +344,11 @@ def _install_model(item: dict[str, Any], state: dict[str, Any], cancel: threadin
         card = {
         "id": model_id, "displayName": item.get("baseDisplayName", item["displayName"]), "source": "managed", "repo": item.get("baseRepo", item["repo"]),
         "revision": item.get("baseRevision", item["revision"]), "path": str(model_target), "codecPath": str(model_target / "dacvae" if mlx else codec_target),
-        "codecRevision": item.get("codecRevision"), "diskBytes": _tree_bytes(model_target) + (0 if mlx else _tree_bytes(codec_target)),
+        "codecRevision": item.get("codecRevision"), "diskBytes": tree_bytes(model_target) + (0 if mlx else tree_bytes(codec_target)),
         "verification": "verified", "installedAt": int(time.time()),
         "license": item["license"], "modelCardUrl": item["modelCardUrl"],
         **{key: item[key] for key in ("author", "releasedAt", "publisher", "provenance", "notice", "tagline", "description") if key in item},
-        **{key: item[key] for key in ("generation", "referenceVoice", "voiceDesign", "combinedReferenceCaption", "legacy", "recommendedOrder", "flowParameterization", "fixedSteps", "supportsRuntimeCfg", "supportsQualityPresets")},
+        **{key: item.get(key) for key in CAPABILITY_KEYS},
         "installedVariants": [variant_card], "activeVariantId": variant_id,
         }
         registry["models"].append(card)
@@ -478,4 +441,4 @@ def cancel_tts_install(job_id: str) -> dict[str, Any]:
         return dict(TTS_JOBS[job_id])
 
 
-deps.register(__name__, ["cancel_tts_install", "start_tts_install", "start_tts_variant_install", "tts_install_status"])
+deps.register(__name__, ["cancel_tts_install", "ensure_watermark_assets", "start_tts_install", "start_tts_variant_install", "tts_install_status"])

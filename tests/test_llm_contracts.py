@@ -8,7 +8,10 @@ from unittest.mock import patch
 import server.app  # noqa: F401
 from server.modules import llm_completion_service
 from server.modules import llm_registry_metadata
-from server.modules.llm_contracts import LlmRecordContract, extract_complete_records, merge_record_fields
+from server.modules.llm_contracts import (
+    LlmRecordContract, extract_complete_records, merge_record_fields, relaxed_transport_options, without_property,
+)
+from server.modules.llm_degeneration import stop_on_degeneration
 
 
 class LlmContractTests(unittest.TestCase):
@@ -118,6 +121,19 @@ class LlmContractTests(unittest.TestCase):
         self.assertEqual(result.records[0]["text"], "kept")
         self.assertEqual(result.transport.warnings, ("response_format_unenforced",))
         self.assertEqual(states[0]["state"], "unsupported")
+
+
+class TransportOptionHelperTests(unittest.TestCase):
+    schema = {"type": "object", "properties": {"line": {"type": "string"}, "cue": {"type": "string"}}, "required": ["line", "cue"]}
+
+    def test_without_property_drops_the_key_and_its_requirement_only(self):
+        result = without_property(self.schema, "cue")
+        self.assertEqual(result, {"type": "object", "properties": {"line": {"type": "string"}}, "required": ["line"]})
+        self.assertIn("cue", self.schema["properties"])
+
+    def test_relaxed_transport_options_carry_the_strict_schema_and_the_degeneration_stop(self):
+        self.assertEqual(relaxed_transport_options(self.schema),
+                         {"strict_response_schema_override": self.schema, "stream_stop": stop_on_degeneration})
 
 
 if __name__ == "__main__":

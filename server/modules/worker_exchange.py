@@ -12,6 +12,18 @@ from fastapi import HTTPException
 from server.registry import deps
 
 
+# The engine rejects an over-long caption instead of truncating it (worker code "caption_too_long").
+CAPTION_TOO_LONG_DETAILS = {
+    "voice": {"code": "voice_caption_too_long", "message": "声の指定が長すぎます。補足メモなどを短くしてから、もう一度お試しください。"},
+    "style": {"code": "style_caption_too_long", "message": "ト書きが長すぎます。短くしてから、もう一度お試しください。"},
+}
+
+
+def keeps_worker(error: Exception) -> bool:
+    """A caption_too_long rejection is the engine's answer to a bad request; its worker stays up for the retry."""
+    return isinstance(error, HTTPException) and error.status_code == 422 and error.detail in CAPTION_TOO_LONG_DETAILS.values()
+
+
 class _PipeLines:
     def __init__(self, stream):
         self.fd = stream.fileno()
@@ -86,6 +98,8 @@ def _read_response(reader, deadline, operation, should_cancel):
         except ValueError as error:
             raise HTTPException(status_code=500, detail="Irodori-TTS worker returned invalid data.") from error
         if not response.get("ok"):
+            if response.get("code") == "caption_too_long" and response.get("caption") in CAPTION_TOO_LONG_DETAILS:
+                raise HTTPException(status_code=422, detail=CAPTION_TOO_LONG_DETAILS[response["caption"]])
             raise HTTPException(status_code=500, detail=str(response.get("error") or f"Irodori-TTS {operation} failed.")[-1800:])
         return response
 

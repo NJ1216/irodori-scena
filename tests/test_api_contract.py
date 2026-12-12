@@ -65,6 +65,32 @@ class ApiContractTests(unittest.TestCase):
         self.assertEqual(request.voice_keywords, "男")
         self.assertEqual(request.voice_design.gender, "男性")
 
+    def test_voice_design_save_accepts_two_full_notes_and_their_combined_caption(self) -> None:
+        from server.modules.models import SaveVoiceDesignRequest
+        from server.modules.voice_design import voice_design_keywords
+
+        design = {"age": "20代", "gender": "女性", "pitch": "低い", "qualities": ["ハスキー"], "style": "穏やか", "notes": "あ" * 600, "styleNotes": "い" * 600}
+        combined = voice_design_keywords(design)
+        self.assertGreater(len(combined), 1200)
+        request = SaveVoiceDesignRequest(baseline_candidate_id="baseline-1", name="彩", voice_keywords=combined, voice_design=design)
+        self.assertEqual(request.voice_keywords, combined)
+        with self.assertRaises(ValueError):
+            SaveVoiceDesignRequest(baseline_candidate_id="baseline-1", name="彩", voice_keywords="あ" * 1001)
+
+    def test_character_update_accepts_the_largest_caption_the_server_can_store(self) -> None:
+        from server.modules.models import UpdateCharacterRequest
+        from server.modules.voice_design import COMBINED_KEYWORDS_MAX, VoiceDesignModel, voice_design_keywords
+
+        design = VoiceDesignModel(
+            age="20代", gender="女性", pitch="低い", qualities=["ハスキー"] * 18, style="穏やか", notes="あ" * 600, styleNotes="い" * 600
+        ).model_dump()
+        stored = voice_design_keywords(design)
+        self.assertGreater(len(stored), 300)
+        self.assertLessEqual(len(stored), COMBINED_KEYWORDS_MAX)
+        self.assertEqual(UpdateCharacterRequest(name="彩", voice_keywords=stored).voice_keywords, stored)
+        with self.assertRaises(ValueError):
+            UpdateCharacterRequest(name="彩", voice_keywords="あ" * (COMBINED_KEYWORDS_MAX + 1))
+
     def test_voice_design_reference_import_accepts_emotion_metadata(self) -> None:
         from server.modules.models import ImportVoiceDesignReferenceRequest
 

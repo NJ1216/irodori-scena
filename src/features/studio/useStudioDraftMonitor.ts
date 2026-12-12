@@ -3,6 +3,7 @@ import { api } from "../../api";
 import type { DraftJob } from "../../types";
 import { isTerminalJob, monitorJobEvents, snapshotFromProgressEvent } from "./jobEventMonitor";
 import type { StudioEffectModel } from "./studioEffectTypes";
+import { errorMessage } from "../../api-failure";
 
 function disableAutoGeneration(model: StudioEffectModel) {
   model.autoGenerationRequestRef.current += 1;
@@ -75,7 +76,7 @@ export function useStudioDraftMonitor(model: StudioEffectModel) {
     }).catch((error) => {
       if (active()) {
         setBusy(null);
-        setNotice(`台本生成の進捗を確認できません: ${(error as Error).message}`);
+        setNotice(`台本生成の進捗を確認できません: ${errorMessage(error)}`);
       }
     });
     return () => controller.abort();

@@ -31,6 +31,7 @@ class PersistedTake(PersistedModel):
     generationSeconds: float | None = None
     createdAt: int
     renderedText: str | None = None
+    baseDelivery: Any = None  # kept as stored: a malformed value must not make the project unopenable
     ttsConfiguration: dict[str, str | None] | None = None
     ttsPerformance: dict[str, Any] | None = None
 
@@ -58,10 +59,13 @@ class PersistedLine(PersistedModel):
     textCfg: float | None = None
     voiceCfg: float | None = None
     captionCfg: float | None = None
+    styleCfg: float | None = None
+    tagCfg: float | None = None
     targetDurationSeconds: float | None = None
     enabled: bool | None = None
     cueId: str | None = None
     startOffsetSeconds: float | None = Field(default=None, ge=0)
+    baseDelivery: Any = None  # kept as stored; readers treat an invalid value as unset
 
 
 class PersistedScene(PersistedModel):
@@ -109,6 +113,9 @@ class PersistedCandidate(PersistedModel):
     textCfg: float | None = None
     voiceCfg: float | None = None
     captionCfg: float | None = None
+    voiceCaptionCfg: float | None = None
+    styleCfg: float | None = None
+    tagCfg: float | None = None
 
 
 class PersistedSettings(PersistedModel):
@@ -117,12 +124,15 @@ class PersistedSettings(PersistedModel):
     textCfg: float
     voiceCfg: float
     captionCfg: float | None = None
+    styleCfg: float | None = None
+    tagCfg: float | None = None
     seed: int
     quality: Literal["turbo", "fast", "quality"]
     lineGap: float | None = None
     llmBaseUrl: str
     llmModel: str
     emojiExpressions: bool | None = None
+    tagExpressions: bool | None = None
     fillerRichness: bool | None = None
 
 

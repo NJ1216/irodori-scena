@@ -8,7 +8,7 @@ from unittest.mock import patch
 import numpy as np
 from fastapi import HTTPException
 from server.modules import constants, lora_assets
-from server.modules.lora_storage import digest
+from server.modules.file_hash import file_sha256
 from server.modules.lora_validation import TARGET_PATTERN
 from test_lora_validation import tensor_file
 
@@ -30,7 +30,7 @@ class LoraAssetTests(unittest.TestCase):
             "base_model.model.duration_predictor.weight": np.ones((2, 3))})
         self.patches = [patch.object(constants, "TTS_ASSETS_ROOT", self.root / "managed"),
                         patch.object(lora_assets, "base_checkpoint", return_value=self.base),
-                        patch.object(lora_assets, "BASE_SHA256", digest(self.base))]
+                        patch.object(lora_assets, "BASE_SHA256", file_sha256(self.base))]
         for item in self.patches:
             item.start()
 

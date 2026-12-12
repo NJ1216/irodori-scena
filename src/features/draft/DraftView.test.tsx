@@ -1,13 +1,15 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
-import type { DraftJob, LlmConnection, StudioProject } from "../../types";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DraftJob, LlmConnection, StudioProject, TtsProjectSelection, TtsRegistry } from "../../types";
 import type { DraftComposerState } from "../studio/types";
 import { IRODORI_EMOJI_PALETTE } from "../shared/studio-utils";
 import { DraftView } from "./DraftView";
 import { displayedDraftProgress } from "./draftProgress";
 import { api } from "../../api";
+import { ModelCapabilitiesProvider } from "../shared/ModelCapabilitiesProvider";
+import { modelRegistryCache } from "../shared/modelRegistryCache";
 
 class ResizeObserverMock {
   observe() {}
@@ -234,5 +236,71 @@ describe("DraftView", () => {
 
     await waitFor(() => expect(start).toHaveBeenCalledWith(expect.objectContaining({ simultaneous_cues: false, overlapping_speech: false })));
     start.mockRestore();
+  });
+});
+
+describe("DraftView expression control", () => {
+  const selection: TtsProjectSelection = { engine: { repo: "e", commit: "c", externalId: null }, model: { repo: "m", revision: "r" }, codecRevision: "c", optimizationProfile: "compatible" };
+  const withControl = (expressionControl: "emoji" | "tags") => modelRegistryCache.setTts({ version: 1, defaultEngineId: null, defaultModelId: null, engines: [], models: [], libraries: [], projectSelection: selection, selectedModelCapabilities: { expressionControl } } as TtsRegistry);
+  const renderWithModel = (control: "emoji" | "tags") => {
+    withControl(control);
+    return render(
+      <ModelCapabilitiesProvider selection={selection}>
+        <ControlledDraftView withCast selected />
+      </ModelCapabilitiesProvider>,
+    );
+  };
+  beforeEach(() => modelRegistryCache.reset());
+
+  it("keeps the v4.1 labels, allowlist and payload keys on an emoji model", async () => {
+    const user = userEvent.setup();
+    const start = vi.spyOn(api, "startAiJob").mockResolvedValue({} as DraftJob);
+    renderWithModel("emoji");
+    expect(screen.getByRole("checkbox", { name: "あかり：表情EMOJIを使う" })).toBeInTheDocument();
+    expect(screen.queryByText("表情タグを使う")).not.toBeInTheDocument();
+    expect(screen.queryByText("音タグを使う")).not.toBeInTheDocument();
+    expect(screen.queryByText("範囲タグを使う")).not.toBeInTheDocument();
+    expect(screen.getByText("表情付けに利用する絵文字（45/45）")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /台本案を生成する/ }));
+    await waitFor(() => expect(start).toHaveBeenCalled());
+    expect(start.mock.calls[0][0]).toMatchObject({ cast_settings: { "cast-a": { emoji_expressions: false, filler_richness: false, appearance_priority: "standard" } } });
+    expect(JSON.stringify(start.mock.calls[0][0])).not.toContain("tag_expressions");
+    start.mockRestore();
+  });
+
+  it("shows the tag switch, hides the allowlist and sends tag_expressions on a tags model", async () => {
+    const user = userEvent.setup();
+    const start = vi.spyOn(api, "startAiJob").mockResolvedValue({} as DraftJob);
+    renderWithModel("tags");
+    const tagSwitch = screen.getByRole("checkbox", { name: "あかり：表情タグを使う" });
+    expect(tagSwitch).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "あかり：音タグを使う" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "あかり：範囲タグを使う" })).not.toBeChecked();
+    const rowOrder = screen.getAllByRole("rowheader").map((row) => row.textContent);
+    expect(rowOrder.slice(0, 3)).toEqual(["表情タグを使う", "音タグを使う", "範囲タグを使う"]);
+    expect(screen.queryByRole("checkbox", { name: "あかり：表情EMOJIを使う" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/表情付けに利用する絵文字/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "全許可" })).not.toBeInTheDocument();
+    await user.click(tagSwitch);
+    await user.click(screen.getByRole("checkbox", { name: "あかり：範囲タグを使う" }));
+    await user.click(screen.getByRole("button", { name: /台本案を生成する/ }));
+    await waitFor(() => expect(start).toHaveBeenCalled());
+    expect(start.mock.calls[0][0]).toMatchObject({ cast_settings: { "cast-a": { tag_expressions: true, sound_tags: false, scope_tags: true, emoji_expressions: false } } });
+    expect(start.mock.calls[0][0]).not.toHaveProperty("allowed_emojis");
+    start.mockRestore();
+  });
+
+  it("re-renders the matching set when the model changes while the form is open", async () => {
+    const user = userEvent.setup();
+    renderWithModel("emoji");
+    await user.click(screen.getByRole("checkbox", { name: "あかり：フィラーを多めに入れる" }));
+    act(() => withControl("tags"));
+    expect(screen.getByRole("checkbox", { name: "あかり：表情タグを使う" })).toBeInTheDocument();
+    expect(screen.queryByText(/表情付けに利用する絵文字/)).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "あかり：フィラーを多めに入れる" })).toBeChecked();
+    expect(screen.getByRole("textbox", { name: "テーマ／状況" })).toHaveValue("テスト用のテーマです。");
+    act(() => withControl("emoji"));
+    expect(screen.getByRole("checkbox", { name: "あかり：表情EMOJIを使う" })).toBeInTheDocument();
+    expect(screen.getByText("表情付けに利用する絵文字（45/45）")).toBeInTheDocument();
   });
 });

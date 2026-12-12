@@ -3,15 +3,15 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from server.app_deps import Field
-from pydantic import field_validator, model_validator
+from pydantic import model_validator
+from server.modules.ai_job_models import AiDirectionRequest, AiJobRequest, DraftCastSettings, DraftRequest  # noqa: F401
 from server.modules.image_prompt_models import ImagePromptPreferences
-from server.modules.request_model import StrictRequestModel
+from server.modules.request_model import LLM_PROVIDER_PATTERN, StrictRequestModel
 from server.modules.lora_reference import LoraReference
 from server.modules.lora_mix import LoraMix
 from server.registry import deps
-from server.modules.voice_design import CandidateRequest, VoiceDesignModel, voice_design_keywords  # noqa: F401
+from server.modules.voice_design import COMBINED_KEYWORDS_MAX, LEGACY_KEYWORDS_MAX, CandidateRequest, VoiceDesignModel, VoiceDesignSuggestionRequest, voice_design_keywords  # noqa: F401
 
-LLM_PROVIDER_PATTERN = "^(ollama|lmstudio|openai|scena-local)$"
 
 class ImportVoiceDesignReferenceRequest(StrictRequestModel):
     audio_base64: str = Field(min_length=16, max_length=34952536)
@@ -39,12 +39,15 @@ class SaveVoiceDesignRequest(StrictRequestModel):
     emotion_candidate_ids: dict[Literal["normal", "joy", "anger", "sorrow", "delight"], str] = Field(default_factory=dict)
     name: str = Field(min_length=1, max_length=80)
     profile: str = Field(default="", max_length=2000)
-    voice_keywords: str = Field(default="", max_length=1000)
+    # The client sends the combined caption of the design; the server rebuilds it from the design when present.
+    voice_keywords: str = Field(default="", max_length=COMBINED_KEYWORDS_MAX)
     voice_design: VoiceDesignModel | None = None
     character_id: str | None = Field(default=None, max_length=120)
 
     @model_validator(mode="after")
     def validate_emotion_candidates(self) -> "SaveVoiceDesignRequest":
+        if self.voice_design is None and len(self.voice_keywords) > LEGACY_KEYWORDS_MAX:
+            raise ValueError(f"voice_keywords must be at most {LEGACY_KEYWORDS_MAX} characters without a voice design.")
         if not self.voice_keywords.strip() and (self.voice_design is None or not voice_design_keywords(self.voice_design.model_dump())):
             raise ValueError("VoiceDesign requires voice_keywords or at least one structured field.")
         required = {"normal", "joy", "anger", "sorrow", "delight"}
@@ -72,7 +75,8 @@ class UpdateCharacterRequest(StrictRequestModel):
     loraMix: LoraMix | None = None
     name: str = Field(min_length=1, max_length=80)
     profile: str = Field(default="", max_length=2000)
-    voice_keywords: str = Field(default="", max_length=300)
+    # A designed voice stores the server-built caption (up to the combined limit) and the editor sends it back unchanged.
+    voice_keywords: str = Field(default="", max_length=COMBINED_KEYWORDS_MAX)
     profile_details: dict[str, Any] | None = None
     image_prompt: str | None = Field(default=None, max_length=12000)
     image_prompt_preferences: ImagePromptPreferences | None = None
@@ -81,182 +85,6 @@ class UpdateCharacterRequest(StrictRequestModel):
 class UpdateCharacterAvatarRequest(StrictRequestModel):
     original_image_base64: str = Field(min_length=32, max_length=12000000)
     thumbnail_image_base64: str = Field(min_length=32, max_length=1200000)
-
-
-class DraftCastSettings(StrictRequestModel):
-    emoji_expressions: bool = False
-    filler_richness: bool = False
-    appearance_priority: Literal["main", "supporting", "standard"] = "standard"
-
-
-class DraftRequest(StrictRequestModel):
-    base_url: str = Field(default="", max_length=400)
-    model: str = Field(default="", max_length=160)
-    api_key: str = Field(default="", max_length=500)
-    character_ids: list[str] = Field(min_length=1, max_length=8)
-    target_minutes: float = Field(ge=1, le=60)
-    theme: str = Field(min_length=1, max_length=4000)
-    speech_rate: float = Field(default=1.2, ge=0.5, le=2.0)
-    line_gap: float = Field(default=0.7, ge=0, le=9999)
-    provider: str = Field(default="openai", pattern=LLM_PROVIDER_PATTERN)
-    emoji_expressions: bool = False
-    filler_richness: bool = False
-    simultaneous_cues: bool = False
-    overlapping_speech: bool | None = None
-    cast_settings: dict[str, DraftCastSettings] = Field(default_factory=dict)
-    performance_speech_rate_min: float = Field(default=0.85, ge=0.5, le=2.0)
-    performance_speech_rate_max: float = Field(default=1.35, ge=0.5, le=2.0)
-    performance_gap_min: float = Field(default=-2.0, ge=-30, le=9999)
-    performance_gap_max: float = Field(default=5, ge=0, le=9999)
-    allowed_emojis: list[str] = Field(
-        default_factory=lambda: [emoji for emoji, _label, _description in deps.IRODORI_EMOJI_CATALOG],
-        max_length=45,
-    )
-
-    @model_validator(mode="after")
-    def validate_performance_constraints(self) -> "DraftRequest":
-        if self.overlapping_speech is None:
-            self.overlapping_speech = self.simultaneous_cues
-        if not self.overlapping_speech and self.performance_gap_min < 0:
-            self.performance_gap_min = 0
-        if self.performance_speech_rate_min > self.performance_speech_rate_max:
-            raise ValueError("performance_speech_rate_min must not exceed performance_speech_rate_max")
-        if self.performance_gap_min > self.performance_gap_max:
-            raise ValueError("performance_gap_min must not exceed performance_gap_max")
-        if unsupported := set(self.allowed_emojis) - deps.IRODORI_EMOJIS:
-            raise ValueError(f"allowed_emojis contains unsupported emoji: {', '.join(sorted(unsupported))}")
-        return self
-
-    @field_validator("theme")
-    @classmethod
-    def validate_theme(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("theme must not be blank")
-        return value
-
-
-class AiDirectionRequest(StrictRequestModel):
-    """A deliberately small, project-backed request for changing existing lines."""
-
-    base_url: str = Field(default="", max_length=400)
-    model: str = Field(default="", max_length=160)
-    api_key: str = Field(default="", max_length=500)
-    provider: str = Field(default="openai", pattern=LLM_PROVIDER_PATTERN)
-    line_ids: list[str] = Field(min_length=1, max_length=500)
-    emoji_expressions: bool = True
-    cast_settings: dict[str, DraftCastSettings] = Field(default_factory=dict)
-    speech_rate: bool = True
-    gap_seconds: bool = True
-    stage_direction: bool = True
-    remove_emoji_expressions: bool = False
-    remove_speech_rate: bool = False
-    remove_gap_seconds: bool = False
-    remove_stage_direction: bool = False
-    overwrite_existing: bool = False
-    allowed_emojis: list[str] = Field(default_factory=list, max_length=45)
-    speech_rate_min: float = Field(default=0.85, ge=0.5, le=2.0)
-    speech_rate_max: float = Field(default=1.35, ge=0.5, le=2.0)
-    gap_min: float = Field(default=0, ge=-30, le=9999)
-    gap_max: float = Field(default=5, ge=0, le=9999)
-    allow_negative_gap: bool = Field(default=False, exclude=True)
-
-    @model_validator(mode="after")
-    def validate_direction_constraints(self) -> "AiDirectionRequest":
-        if not any(
-            (
-                self.emoji_expressions,
-                self.speech_rate,
-                self.gap_seconds,
-                self.stage_direction,
-                self.remove_emoji_expressions,
-                self.remove_speech_rate,
-                self.remove_gap_seconds,
-                self.remove_stage_direction,
-            )
-        ):
-            raise ValueError("Select at least one direction item.")
-        conflicting = (
-            (self.emoji_expressions, self.remove_emoji_expressions),
-            (self.speech_rate, self.remove_speech_rate),
-            (self.gap_seconds, self.remove_gap_seconds),
-            (self.stage_direction, self.remove_stage_direction),
-        )
-        if any(add and remove for add, remove in conflicting):
-            raise ValueError("A direction item cannot be generated and deleted together.")
-        if self.gap_min < 0 and not self.allow_negative_gap:
-            raise ValueError("negative gaps are available only to AI drafts with simultaneous cues")
-        if self.speech_rate_min > self.speech_rate_max or self.gap_min > self.gap_max:
-            raise ValueError("minimum must not exceed maximum")
-        if unsupported := set(self.allowed_emojis) - deps.IRODORI_EMOJIS:
-            raise ValueError(f"allowed_emojis contains unsupported emoji: {', '.join(sorted(unsupported))}")
-        return self
-
-
-class AiJobRequest(StrictRequestModel):
-    """One asynchronous AI job contract for drafting and directing."""
-
-    mode: Literal["draft", "direction"]
-    base_url: str = Field(default="", max_length=400)
-    model: str = Field(default="", max_length=160)
-    api_key: str = Field(default="", max_length=500)
-    provider: str = Field(default="openai", pattern=LLM_PROVIDER_PATTERN)
-
-    # Draft-only inputs.
-    character_ids: list[str] = Field(default_factory=list, max_length=8)
-    target_minutes: float = Field(default=1, ge=1, le=60)
-    theme: str = Field(default="", max_length=4000)
-    # Draft uses a numeric default; direction accepts the legacy boolean field.
-    speech_rate: bool | float = 1.2
-    line_gap: float = Field(default=0.7, ge=0, le=9999)
-    emoji_expressions: bool = False
-    filler_richness: bool = False
-    simultaneous_cues: bool = False
-    overlapping_speech: bool | None = None
-    cast_settings: dict[str, DraftCastSettings] = Field(default_factory=dict)
-    performance_speech_rate_min: float = Field(default=0.85, ge=0.5, le=2.0)
-    performance_speech_rate_max: float = Field(default=1.35, ge=0.5, le=2.0)
-    performance_gap_min: float = Field(default=-2.0, ge=-30, le=9999)
-    performance_gap_max: float = Field(default=5, ge=0, le=9999)
-
-    # Direction-only inputs.
-    line_ids: list[str] = Field(default_factory=list, max_length=500)
-    # This is also the draft's emoji preference; its meaning is mode-specific.
-    emoji_expressions: bool = False
-    direction_speech_rate: bool | None = None
-    gap_seconds: bool = True
-    stage_direction: bool = True
-    remove_emoji_expressions: bool = False
-    remove_speech_rate: bool = False
-    remove_gap_seconds: bool = False
-    remove_stage_direction: bool = False
-    overwrite_existing: bool = False
-    allowed_emojis: list[str] = Field(default_factory=list, max_length=45)
-    speech_rate_min: float = Field(default=0.85, ge=0.5, le=2.0)
-    speech_rate_max: float = Field(default=1.35, ge=0.5, le=2.0)
-    gap_min: float = Field(default=0, ge=0, le=9999)
-    gap_max: float = Field(default=5, ge=0, le=9999)
-
-    @model_validator(mode="after")
-    def validate_job(self) -> "AiJobRequest":
-        if self.mode == "draft":
-            if isinstance(self.speech_rate, bool):
-                raise ValueError("draft speech_rate must be numeric")
-            DraftRequest.model_validate(self.model_dump(include=set(DraftRequest.model_fields)))
-        else:
-            values = self.model_dump(include=set(AiDirectionRequest.model_fields))
-            if self.direction_speech_rate is not None:
-                values["speech_rate"] = self.direction_speech_rate
-            AiDirectionRequest.model_validate(values)
-        return self
-
-    def draft_request(self) -> DraftRequest:
-        return DraftRequest.model_validate(self.model_dump(include=set(DraftRequest.model_fields)))
-
-    def direction_request(self) -> AiDirectionRequest:
-        values = self.model_dump(include=set(AiDirectionRequest.model_fields))
-        if self.direction_speech_rate is not None:
-            values["speech_rate"] = self.direction_speech_rate
-        return AiDirectionRequest.model_validate(values)
 
 
 class LineAssistantRequest(StrictRequestModel):
@@ -272,6 +100,8 @@ class LineAssistantRequest(StrictRequestModel):
     speech_rate: float = Field(default=1.2, ge=0.5, le=2.0)
     line_gap: float = Field(default=0.7, ge=0, le=9999)
     emoji_expressions: bool = False
+    tag_expressions: bool = False
+    expression_control: Literal["emoji", "tags"] = "emoji"
     filler_richness: bool = False
 
 
@@ -284,15 +114,7 @@ class ThemeSuggestionRequest(StrictRequestModel):
     target_minutes: float = Field(default=3, ge=1, le=60)
     character_ids: list[str] = Field(min_length=1, max_length=8)
     cast_settings: dict[str, DraftCastSettings] = Field(default_factory=dict)
-
-
-class VoiceDesignSuggestionRequest(StrictRequestModel):
-    base_url: str = Field(default="", max_length=400)
-    model: str = Field(default="", max_length=160)
-    api_key: str = Field(default="", max_length=500)
-    provider: str = Field(default="openai", pattern=LLM_PROVIDER_PATTERN)
-    keywords: str = Field(min_length=3, max_length=1000)
-    character_context: str = Field(default="", max_length=8000)
+    expression_control: Literal["emoji", "tags"] = "emoji"
 
 
 class CharacterProfileSuggestionRequest(StrictRequestModel):
@@ -323,15 +145,6 @@ class ModelListRequest(StrictRequestModel):
     base_url: str = Field(min_length=8, max_length=400)
     api_key: str = Field(default="", max_length=500)
     provider: str = Field(default="openai", pattern=LLM_PROVIDER_PATTERN)
-
-
-class ConnectionSettingsRequest(StrictRequestModel):
-    provider: str = Field(default="ollama", pattern=LLM_PROVIDER_PATTERN)
-    base_url: str = Field(default="http://127.0.0.1:11434/v1", min_length=8, max_length=400)
-    model: str = Field(default="", max_length=160)
-    api_key_enabled: bool = False
-    api_key: str | None = Field(default=None, max_length=500)
-    engine_dir: str = Field(default="", max_length=2000)
 
 
 class ProjectPatch(StrictRequestModel):
@@ -440,8 +253,6 @@ deps.register(
         "AcceptCandidateRequest",
         "AddCueMemberRequest",
         "ApplyCandidateReferenceRequest",
-        "AiJobRequest",
-        "AiDirectionRequest",
         "BulkSwitchCharactersRequest",
         "CastSwitchMapping",
         "CandidateRequest",
@@ -449,9 +260,6 @@ deps.register(
         "ChangeLineCharacterRequest",
         "CharacterOrderRequest",
         "CharacterProfileSuggestionRequest",
-        "ConnectionSettingsRequest",
-        "DraftCastSettings",
-        "DraftRequest",
         "GenerateLineRequest",
         "CancelAutoRenderRequest",
         "GlobalCastUpdatesRequest",

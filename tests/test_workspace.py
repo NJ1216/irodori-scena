@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import scena_test_isolation  # noqa: F401
+from scena_test_isolation import patched_project_roots
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -166,12 +167,13 @@ class WorkspaceTests(unittest.TestCase):
             project_container.sync_container(container, source_tree)
             data_root = root / "app-support"
             with (
-                patch.object(constants, "DATA_ROOT", data_root),
-                patch.object(constants, "APP_STATE_FILE", data_root / "app-state.json"),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", data_root),
-                patch.object(constants, "ACTIVE_PROJECT_PATH", None),
-                patch.object(constants, "PROJECT_FILE", data_root / "project.json"),
-                patch.object(constants, "MEDIA_ROOT", data_root / "media"),
+                patched_project_roots(
+                    data_root,
+                    data_root / "project.json",
+                    data_root / "media",
+                    APP_STATE_FILE=data_root / "app-state.json",
+                    ACTIVE_PROJECT_PATH=None,
+                ),
             ):
                 try:
                     workspace.activate_project_container(container)
@@ -192,11 +194,9 @@ class WorkspaceTests(unittest.TestCase):
             container = base / "saved.scena"
             project_container.sync_container(container, prepared)
             with (
-                patch.object(constants, "DATA_ROOT", data_root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", scratch),
-                patch.object(constants, "ACTIVE_PROJECT_PATH", None),
-                patch.object(constants, "PROJECT_FILE", scratch / "project.json"),
-                patch.object(constants, "MEDIA_ROOT", scratch / "media"),
+                patched_project_roots(
+                    scratch, scratch / "project.json", scratch / "media", data_root=data_root, ACTIVE_PROJECT_PATH=None
+                ),
                 patch.object(workspace, "save_active_workspace_state", side_effect=OSError("persist failed")),
             ):
                 with self.assertRaises(OSError):

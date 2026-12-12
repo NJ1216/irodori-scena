@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import uuid
 from types import SimpleNamespace
 from pathlib import Path
 from typing import Any
@@ -11,8 +10,10 @@ from server.platform_support import require_builtin_llm
 from server.registry import deps
 from server.modules import llm_registry_io as registry_io
 from server.modules.llm_card_defaults import _build_llm_card, _unknown_structured_output
+from server.modules.llm_card_settings import apply_card_update
 from server.modules.llm_registry_local import invalidate_changed_local_cards
-from server.modules.llm_local_fingerprint import _local_fingerprint, _local_root_signature
+from server.modules.llm_local_fingerprint import _local_fingerprint
+from server.modules.path_signature import path_signature
 from server.modules.llm_registry_public import public_llm_registry_impl
 from server.modules.llm_registry_deletion import delete_llm_card_impl
 from server.modules.llm_registry_resolution import (
@@ -26,13 +27,10 @@ from server.modules.llm_runtime_binding import LOCK, migrate_bindings, recommend
 REGISTRY_FILE = deps.DATA_ROOT / "llm-registry.json"
 REGISTRY_VERSION = 5
 PROVIDERS = {"ollama", "lmstudio", "openai", "scena-local"}
-MEMORY_GUARDS = {"safe", "balanced", "aggressive"}
-COMPATIBILITY_SETTINGS = {"contextLimit", "thinking", "trustRemoteCode", "memoryGuard", "mtp"}
-SAMPLING_SETTINGS = {"temperature", "topP", "topK", "minP", "repetitionPenalty"}
 
 
 def _invalidate_changed_local_cards(registry: dict[str, Any]) -> bool:
-    return invalidate_changed_local_cards(registry, _local_fingerprint, _local_root_signature)
+    return invalidate_changed_local_cards(registry, _local_fingerprint, path_signature)
 
 
 def _empty_registry() -> dict[str, Any]:
@@ -137,10 +135,6 @@ def default_llm_card_id() -> str | None:
     return str(value) if value else None
 
 
-def _new_id(prefix: str) -> str:
-    return f"{prefix}_{uuid.uuid4().hex[:16]}"
-
-
 @serialized
 def create_llm_endpoint(options: dict[str, Any]) -> dict[str, Any]:
     provider = str(options.get("provider", "")).strip()
@@ -150,7 +144,7 @@ def create_llm_endpoint(options: dict[str, Any]) -> dict[str, Any]:
     if provider != "scena-local" and not base_url.startswith(("http://", "https://")):
         raise HTTPException(status_code=422, detail="接続先にはHTTPまたはHTTPS URLを指定してください。")
     endpoint = {
-        "id": _new_id("endpoint"),
+        "id": deps.new_id("endpoint", 16),
         "provider": provider,
         "displayName": str(options.get("displayName") or provider).strip()[:120],
         "baseUrl": "http://scena.local/v1" if provider == "scena-local" else base_url,
@@ -211,7 +205,7 @@ def create_remote_llm_setting(options: dict[str, Any]) -> dict[str, Any]:
     if not model_id or len(model_id) > 240:
         raise HTTPException(status_code=422, detail="モデルを選択してください。")
     registry = read_llm_registry()
-    endpoint = {"id": _new_id("endpoint"), "provider": provider, "displayName": provider, "baseUrl": base_url}
+    endpoint = {"id": deps.new_id("endpoint", 16), "provider": provider, "displayName": provider, "baseUrl": base_url}
     card = _build_llm_card(endpoint["id"], model_id, options)
     registry["endpoints"].append(endpoint)
     if card["source"] in {"managed", "external"}:
@@ -322,7 +316,7 @@ def register_local_llm_card(
     if path_value := metadata.get("path"):
         path = Path(str(path_value))
         metadata["fingerprint"] = _local_fingerprint(path)
-        metadata["rootSignature"] = _local_root_signature(path)
+        metadata["rootSignature"] = path_signature(path)
     registry = read_llm_registry()
     endpoint = next((item for item in registry["endpoints"] if item.get("provider") == "scena-local"), None)
     if endpoint is None:
@@ -380,59 +374,7 @@ def update_llm_card(card_id: str, options: dict[str, Any]) -> dict[str, Any]:
     card = next((item for item in registry["cards"] if item.get("id") == card_id), None)
     if card is None:
         raise HTTPException(status_code=404, detail="LLMモデルが見つかりません。")
-    if "displayName" in options:
-        display_name = options["displayName"]
-        if not isinstance(display_name, str) or not display_name.strip() or len(display_name.strip()) > 160:
-            raise HTTPException(status_code=422, detail="表示名を1〜160文字で指定してください。")
-        card["displayName"] = display_name.strip()
-    settings = dict(card.get("settings") or {})
-    updates = options.get("settings")
-    if not isinstance(updates, dict):
-        raise HTTPException(status_code=422, detail="モデル設定を指定してください。")
-    allowed = COMPATIBILITY_SETTINGS | SAMPLING_SETTINGS | {"ttlSeconds"}
-    if unknown := set(updates) - allowed:
-        raise HTTPException(status_code=422, detail=f"未対応のモデル設定です: {', '.join(sorted(unknown))}")
-    context_limit = updates.get("contextLimit", settings.get("contextLimit"))
-    if context_limit is not None and (
-        isinstance(context_limit, bool)
-        or not isinstance(context_limit, int)
-        or context_limit < 256
-        or context_limit > 1_048_576
-    ):
-        raise HTTPException(status_code=422, detail="context上限は256〜1048576の整数で指定してください。")
-    ttl = updates.get("ttlSeconds", settings.get("ttlSeconds", 300))
-    if isinstance(ttl, bool) or not isinstance(ttl, int) or ttl < 0 or ttl > 86400:
-        raise HTTPException(status_code=422, detail="TTLは0〜86400秒の整数で指定してください。")
-    guard = updates.get("memoryGuard", settings.get("memoryGuard", "safe"))
-    if guard not in MEMORY_GUARDS:
-        raise HTTPException(status_code=422, detail="メモリガードはSafe、Balanced、Aggressiveから選択してください。")
-    for name in ("thinking", "trustRemoteCode", "mtp"):
-        if name in updates and not isinstance(updates[name], bool):
-            raise HTTPException(status_code=422, detail=f"{name}は真偽値で指定してください。")
-    sampling_ranges = {
-        "temperature": (0, 2),
-        "topP": (0, 1),
-        "topK": (0, 1000),
-        "minP": (0, 1),
-        "repetitionPenalty": (0, 2),
-    }
-    for name, (minimum, maximum) in sampling_ranges.items():
-        value = updates.get(name, settings.get(name))
-        if value is not None and (
-            isinstance(value, bool) or not isinstance(value, (int, float)) or value < minimum or value > maximum
-        ):
-            raise HTTPException(status_code=422, detail=f"{name}は{minimum}〜{maximum}の数値で指定してください。")
-    if updates.get("mtp"):
-        deps.resolve_mtp_draft(card.get("localMetadata"))
-    changed_compatibility = any(
-        name in updates and updates[name] != settings.get(name) for name in COMPATIBILITY_SETTINGS
-    )
-    card["settings"] = {**settings, **updates, "contextLimit": context_limit, "ttlSeconds": ttl, "memoryGuard": guard}
-    if changed_compatibility:
-        card["testStatus"] = {"state": "untested", "checkedAt": None, "errorCategory": None}
-        capabilities = dict(card.get("capabilities") or {})
-        capabilities["structuredOutput"] = _unknown_structured_output()
-        card["capabilities"] = capabilities
+    apply_card_update(card, options)
     _write_registry(registry)
     return card
 

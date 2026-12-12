@@ -10,6 +10,8 @@ from unittest.mock import MagicMock, Mock, patch
 import server.app  # noqa: F401
 from server.modules import (anthropic_messages, common, llm_catalog, llm_client, llm_official_endpoints,
                             llm_probe_response, llm_sampling, llm_transport)
+from server.modules.draft_plan_contracts import draft_plan_contract
+from server.modules.llm_contracts import contract_response_format
 
 ANTHROPIC = "https://api.anthropic.com/v1"
 OPENAI = "https://api.openai.com/v1"
@@ -115,6 +117,46 @@ class AnthropicPayloadTests(unittest.TestCase):
                   "required": ["minimum"], "additionalProperties": False}
         self.assertEqual(anthropic_messages._schema(schema)["properties"], {"minimum": {"type": "integer"}})
 
+    def test_an_enum_under_a_type_list_becomes_single_typed_branches(self) -> None:
+        # The Messages API answered HTTP 400 "Enum value 'A' does not match declared type ['string', 'null']"
+        # for every AI draft plan; the value set is kept as one branch per type.
+        self.assertEqual(anthropic_messages._schema({"type": ["string", "null"], "enum": ["A", "B", None]}),
+                         {"anyOf": [{"type": "string", "enum": ["A", "B"]}, {"type": "null"}]})
+        self.assertEqual(anthropic_messages._schema({"type": ["integer"], "enum": [1, 2], "description": "d"}),
+                         {"description": "d", "type": "integer", "enum": [1, 2]})
+        self.assertEqual(anthropic_messages._schema({"type": "string", "enum": ["x"]}), {"type": "string", "enum": ["x"]})
+
+    def test_splitting_a_typed_enum_never_accepts_a_value_the_enum_did_not_list(self) -> None:
+        # null stays out unless the enum lists it, even when the type list names it
+        self.assertEqual(anthropic_messages._schema({"type": ["string", "null"], "enum": ["a"]}),
+                         {"type": "string", "enum": ["a"]})
+        self.assertEqual(anthropic_messages._schema({"type": ["integer", "null"], "enum": [None]}), {"type": "null"})
+        # shapes without an exact single-typed equivalent are sent unchanged
+        for unusual in ({"type": ["string", "null"], "enum": []},
+                        {"type": ["string", "null"], "enum": [1]},
+                        {"type": ["string", "null"], "enum": ["a", None], "anyOf": [{"type": "string"}, {"type": "null"}]}):
+            with self.subTest(schema=unusual):
+                self.assertEqual(anthropic_messages._schema(unusual), unusual)
+
+    def test_draft_plan_schemas_reach_anthropic_without_an_enum_under_a_type_list(self) -> None:
+        def typed_enums(value: object) -> int:
+            if isinstance(value, dict):
+                own = isinstance(value.get("type"), list) and "enum" in value
+                return own + sum(typed_enums(item) for item in value.values())
+            return sum(typed_enums(item) for item in value) if isinstance(value, list) else 0
+
+        for tags in (False, True):
+            contract = draft_plan_contract({"A", "B"}, tags=tags)
+            body = anthropic_messages.messages_payload({"model": "claude-sonnet-5-5", "max_tokens": 10, "messages": [],
+                                                        "response_format": contract_response_format(contract)})
+            with self.subTest(tags=tags):
+                schema = body["output_config"]["format"]["schema"]
+                self.assertEqual(typed_enums(schema), 0)
+                cast = next(item for item in schema["properties"]["records"]["items"]["anyOf"]
+                            if item["properties"]["kind"]["enum"] == ["cast"])
+                self.assertEqual(cast["properties"]["alias"],
+                                 {"anyOf": [{"type": "string", "enum": ["A", "B"]}, {"type": "null"}]})
+
     def test_only_the_official_https_endpoint_is_translated(self) -> None:
         body = json.dumps({"model": "m", "messages": []}).encode()
         headers = {"Content-Type": "application/json", "Authorization": "Bearer key"}
@@ -158,7 +200,7 @@ class AnthropicTransportTests(unittest.TestCase):
         self.assertEqual(converted["choices"][0]["message"]["content"], "本文")
         self.assertEqual(converted["choices"][0]["finish_reason"], "length")
         self.assertEqual(llm_client.extract_usage_metrics(converted),
-                         {"promptTokens": 15, "completionTokens": 7, "cachedTokens": 5, "totalTokens": 22})
+                         {"promptTokens": 15, "completionTokens": 7, "cachedTokens": 5, "cacheWriteTokens": 0, "totalTokens": 22})
 
     def test_overloaded_529_joins_the_retryable_503_path_and_keeps_the_error_body(self) -> None:
         response = self._post(_Raw(529, b'{"type":"error"}'), {"model": "claude-opus-5-5", "messages": []})

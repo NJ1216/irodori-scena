@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from server.app_deps import Callable
 from server.registry import deps
 
@@ -11,9 +13,42 @@ def _normalize_anchor(value: str) -> str:
     return value.translate(ANCHOR_VARIANT_TRANSLATION)
 
 
+# Dingbat-block emoji (emoji presentation, or text symbols that models routinely send as emoji). Ordinary typography such as
+# ○ ★ ☆ ♪ ♥ ♠ ▶ ◀ ♨ ♀ ♂ ☎ ✔ stays text: stripping it would damage the author's own wording.
+_SYMBOL_EMOJI = (
+    (0x231A, 0x231B), (0x2328, 0x2328), (0x23CF, 0x23CF), (0x23E9, 0x23F3), (0x23F8, 0x23FA), (0x24C2, 0x24C2),
+    (0x25FD, 0x25FE), (0x2600, 0x2604), (0x2611, 0x2611), (0x2614, 0x2615), (0x2618, 0x2618), (0x261D, 0x261D),
+    (0x2620, 0x2620), (0x2622, 0x2623), (0x2626, 0x2626), (0x262A, 0x262A), (0x262E, 0x262F), (0x2638, 0x263A),
+    (0x2648, 0x2653), (0x265F, 0x265F), (0x267B, 0x267B), (0x267E, 0x267F), (0x2692, 0x2697), (0x2699, 0x2699),
+    (0x269B, 0x269C), (0x26A0, 0x26A1), (0x26A7, 0x26A7), (0x26AA, 0x26AB), (0x26B0, 0x26B1), (0x26BD, 0x26BE),
+    (0x26C4, 0x26C5), (0x26C8, 0x26C8), (0x26CE, 0x26CF), (0x26D1, 0x26D1), (0x26D3, 0x26D4), (0x26E9, 0x26EA),
+    (0x26F0, 0x26F5), (0x26F7, 0x26FA), (0x26FD, 0x26FD), (0x2702, 0x2702), (0x2705, 0x2705), (0x2708, 0x270D),
+    (0x270F, 0x270F), (0x2712, 0x2712), (0x271D, 0x271D), (0x2721, 0x2721), (0x2728, 0x2728), (0x2744, 0x2744),
+    (0x2747, 0x2747), (0x274C, 0x274C), (0x274E, 0x274E), (0x2753, 0x2755), (0x2757, 0x2757), (0x2763, 0x2764),
+    (0x2795, 0x2797), (0x27A1, 0x27A1), (0x27B0, 0x27B0), (0x27BF, 0x27BF), (0x2934, 0x2935), (0x2B05, 0x2B07),
+    (0x2B1B, 0x2B1C), (0x2B50, 0x2B50), (0x2B55, 0x2B55),
+)
+_JOINERS = {"\u200d", "\ufe0e", "\ufe0f", "\u20e3"}
+_KEYCAP = re.compile("[0-9#*]\ufe0f?\u20e3")
+
+
 def is_emoji_component(character: str) -> bool:
+    """Whether one character is part of an emoji (pictograph, emoji symbol, joiner, variation selector, keycap or tag mark)."""
     codepoint = ord(character)
-    return 126976 <= codepoint <= 129791 or 8960 <= codepoint <= 11263 or character in {"\u200d", "︎", "️"}
+    return (
+        0x1F000 <= codepoint <= 0x1FAFF
+        or 0xE0001 <= codepoint <= 0xE007F
+        or character in _JOINERS
+        or any(low <= codepoint <= high for low, high in _SYMBOL_EMOJI)
+    )
+
+
+def emoji_span(value: str, index: int) -> int:
+    """Length of the emoji-only run at index that is not a catalog emoji: a keycap sequence in full, else one component."""
+    keycap = _KEYCAP.match(value, index)
+    if keycap:
+        return keycap.end() - index
+    return 1 if is_emoji_component(value[index]) else 0
 
 
 def _allowed_emoji_at(value: str, index: int, allowed: set[str]) -> str | None:
@@ -47,8 +82,8 @@ def _normalized_proposed_emoji_sequence(value: str, allowed: set[str]) -> str | 
             if len(result) < EMOJI_MAX_PER_ANCHOR:
                 result.append(emoji)
             index += len(emoji)
-        elif is_emoji_component(value[index]):
-            index += 1
+        elif span := emoji_span(value, index):
+            index += span
         else:
             return None
     return "".join(result)
@@ -68,8 +103,8 @@ def filter_llm_proposed_emojis(value: object, *, allowed: set[str] | None = None
                 result.append(match)
             consecutive_emojis += 1
             index += len(match)
-        elif is_emoji_component(text[index]):
-            index += 1
+        elif span := emoji_span(text, index):
+            index += span
         else:
             result.append(text[index])
             consecutive_emojis = 0
@@ -189,6 +224,7 @@ deps.register(
         "apply_llm_emoji_annotations",
         "apply_llm_emoji_anchor_proposals",
         "filter_llm_proposed_emojis",
+        "emoji_span",
         "is_emoji_component",
         "strip_irodori_expression_emojis",
     ],

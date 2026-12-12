@@ -5,7 +5,8 @@ from pydantic import ConfigDict, create_model, model_validator
 from server.app_deps import BaseModel
 from server.registry import deps
 
-_TRANSPORT_FIELDS = {"base_url", "model", "api_key", "provider"}
+# Transport settings come from the default LLM card; the expression generation comes from the selected TTS model.
+_SERVER_FIELDS = {"base_url", "model", "api_key", "provider", "expression_control"}
 
 
 def _public_request(name: str, internal: type[BaseModel]) -> type[BaseModel]:
@@ -19,7 +20,7 @@ def _public_request(name: str, internal: type[BaseModel]) -> type[BaseModel]:
     fields = {
         field_name: (field.annotation, field)
         for field_name, field in internal.model_fields.items()
-        if field_name not in _TRANSPORT_FIELDS
+        if field_name not in _SERVER_FIELDS
     }
     return create_model(name, __config__=ConfigDict(extra="forbid"),
                         __validators__={"validate_internal": model_validator(mode="after")(validate_internal)}, **fields)

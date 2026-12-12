@@ -263,3 +263,15 @@ export async function downloadWav(url: string, fileName?: string) {
   anchor.click();
   anchor.remove();
 }
+
+/** Focuses a line's text editor once it is on screen: a state change that adds the line may render after the next frame, so look again for a few frames before giving up. */
+export function focusLineEditorWhenMounted(lineId: string, framesLeft = 30) {
+  const editor = document.querySelector<HTMLElement>(`article[data-line-id="${CSS.escape(lineId)}"] .line-text-editor`);
+  if (editor) editor.focus();
+  else if (framesLeft > 0) window.requestAnimationFrame(() => focusLineEditorWhenMounted(lineId, framesLeft - 1));
+}
+
+/** Resolves after the browser's next frame, so a state change has painted before slow work starts. */
+export function waitForPaint() {
+  return new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+}

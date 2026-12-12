@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { LoraMix } from "../../types/project";
 import { DialogFooter, DialogHeader, ModalBackdrop } from "../shared/overlays";
+import { clampToViewport } from "../shared/viewportPosition";
+import { usePopoverDismiss } from "../shared/usePopoverDismiss";
 import { useLoraRegisterFocus } from "./useLoraRegisterFocus";
 import { mixWeights, removeMixEntry, specifyMixWeight, parseMixWeight } from "./loraMix";
 
@@ -14,21 +16,14 @@ export function MixSegmentActions(props: Props) {
   useLayoutEffect(() => {
     if (editing) return;
     const bounds = ref.current!.getBoundingClientRect();
-    setPosition({ left: Math.max(0, Math.min(menu.x, window.innerWidth - bounds.width)), top: Math.max(0, Math.min(menu.y, window.innerHeight - bounds.height)) });
+    setPosition(clampToViewport(menu.x, menu.y, bounds, 0));
     const trigger = document.activeElement as HTMLElement;
     ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
     return () => {
       if (trigger?.isConnected) trigger.focus();
     };
   }, [menu, editing]);
-  useEffect(() => {
-    if (editing) return;
-    const close = (event: PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node)) onClose();
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [editing, onClose]);
+  usePopoverDismiss(onClose, [ref], { enabled: !editing });
   if (editing) return <MixPercentDialog {...props} />;
   return createPortal(
     <div

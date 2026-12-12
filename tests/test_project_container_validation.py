@@ -13,19 +13,7 @@ from server.app import app as _registered_app  # noqa: F401
 from server.modules import constants, project_container
 
 
-class ProjectContainerTests(unittest.TestCase):
-    def _tree(self, root: Path) -> None:
-        (root / "media/takes/line").mkdir(parents=True)
-        (root / "media/cache/waves").mkdir(parents=True)
-        (root / "empty").mkdir()
-        (root / "project.json").write_bytes(b'{"version":1,"title":"test"}')
-        (root / "media/takes/line/take.wav").write_bytes((b"RIFFaudio" * 20000))
-        (root / "media/cache/waves/cache.bin").write_bytes(b"cache" * 100)
-        (root / "image.png").write_bytes(b"\x89PNG\r\n" + bytes(range(256)))
-        (root / "unknown.bin").write_bytes(b"\x00\xffunknown")
-        (root / "media/exports/result.wav").parent.mkdir(parents=True)
-        (root / "media/exports/result.wav").write_bytes(b"excluded")
-
+class ProjectContainerValidationTests(unittest.TestCase):
     def test_failed_transaction_leaves_previous_container_readable(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             base = Path(raw)

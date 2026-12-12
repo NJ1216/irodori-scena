@@ -16,6 +16,31 @@ def _summary_context(context: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def shared_group_context(
+    cast: list[dict[str, Any]], context: dict[str, Any], simultaneous_requirement: str,
+) -> dict[str, Any]:
+    """The group context every plan and dialogue call opens with, byte-identical across those calls."""
+    return {
+        "selected_casts": cast, "simultaneous_requirement": simultaneous_requirement or "指定なし",
+        **_summary_context(context),
+        "recent_confirmed_context": context["recent"],
+        "immutable_rows_inside_selection": context["anchors"],
+        "following_three_rows": context["following"],
+    }
+
+
+def continuation_tail(rows: list[dict[str, Any]], names: dict[str, str], limit: int = 5) -> list[dict[str, str]]:
+    """The last accepted rows as speaker and text only, like every other row of the prompt (no ids, rates, gaps or cue markers)."""
+    return [{"speaker": names.get(str(row.get("characterId", "")), ""), "text": str(row.get("text", ""))} for row in rows[-limit:]]
+
+
+def compact_cast_index(cast: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {"alias": item.get("alias"), "name": item.get("name"), "role": item.get("script_context") or "指定なし"}
+        for item in cast
+    ]
+
+
 def _compact_plan_rows(rows: list[dict[str, Any]], *, directions: bool = True) -> list[dict[str, Any]]:
     return [{
         "speaker": row.get("speaker", ""), "text": row.get("text", ""),
@@ -29,13 +54,17 @@ def _fit_rewrite_plan_user(system: str, value: dict[str, Any]) -> dict[str, Any]
     minimum_output = 256
     if fits(system, value, minimum_output):
         return value
+    # Only a prompt that does not fit leaves the shared (cached) group context.
+    value["selected_casts"] = compact_cast_index(value["selected_casts"])
+    if fits(system, value, minimum_output):
+        return value
     value["recent_confirmed_context"] = []
     value.pop("distant_context", None)
     value.pop("middle_context", None)
     if fits(system, value, minimum_output):
         return value
-    value["selected_cast_index"] = [{**item, "role": str(item.get("role", ""))[:160]}
-                                     for item in value["selected_cast_index"]]
+    value["selected_casts"] = [{**item, "role": str(item.get("role", ""))[:160]}
+                                for item in value["selected_casts"]]
     if fits(system, value, minimum_output):
         return value
     for key in ("original_target_rows", "immutable_rows_inside_selection", "following_three_rows"):

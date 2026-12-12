@@ -2,6 +2,7 @@ import { api } from "../../api";
 import type { DraftJob, StudioProject } from "../../types";
 import type { ProjectEditSession, ProjectOperation } from "../studio/projectEditSession";
 import { useSequentialPolling } from "../shared/useSequentialPolling";
+import { errorMessage } from "../../api-failure";
 
 type Model = {
   running: boolean;
@@ -42,7 +43,7 @@ export function useAiDirectionProgress({ running, job, setJob, operation, projec
       }
     },
     onError: (error) => {
-      if (token && operation.current === token && projectSession.isCurrent(token)) onNotice(`AI演出の進捗を確認できません: ${(error as Error).message}`);
+      if (token && operation.current === token && projectSession.isCurrent(token)) onNotice(`AI演出の進捗を確認できません: ${errorMessage(error)}`);
     },
   });
 }

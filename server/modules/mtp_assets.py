@@ -13,7 +13,7 @@ from huggingface_hub.errors import GatedRepoError, HfHubHTTPError
 
 from server.app_deps import HTTPException
 from server.modules.constants import MTP_TARGET_REPO, MTP_TARGET_REVISION
-from server.modules.huggingface_models import _download_file, _partial_progress, _token
+from server.modules.huggingface_models import _download_file, _token, download_resume_plan
 from server.registry import deps
 
 MTP_DRAFT_REPO = "google/gemma-4-31B-it-assistant"
@@ -78,12 +78,8 @@ def _download(state: dict[str, Any], cancel: threading.Event) -> None:
             raise OSError("空き容量が不足しています。")
         token = _token()
         state.update(state="downloading", totalBytes=total)
-        state["downloadedBytes"] = sum(
-            (root / item.rfilename).stat().st_size if (root / item.rfilename).is_file()
-            else _partial_progress((root / item.rfilename).with_name(f"{Path(item.rfilename).name}.part"))
-            for item in files
-        )
-        for item in files:
+        state["downloadedBytes"], pending = download_resume_plan(root, files, MTP_DRAFT_REVISION, cancel, state)
+        for item in pending:
             if cancel.is_set():
                 raise InterruptedError
             state["currentFile"] = item.rfilename

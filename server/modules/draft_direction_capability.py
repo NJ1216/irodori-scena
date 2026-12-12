@@ -3,10 +3,11 @@ from __future__ import annotations
 import sys
 from typing import Any
 from server.registry import deps
+from server.modules.value_checks import is_int
 
 
-def build_direction_capability_profile_impl(request: Any, runtime: Any) -> dict[str, Any]:
-    """Resolve the hard AI-direction ceiling for one job."""
+def build_direction_capability_profile_impl(request: Any, runtime: Any, required: int | None = None) -> dict[str, Any]:
+    """Resolve the hard AI-direction ceiling for one job; a local runtime is grown (never shrunk) to the need."""
     logical = deps.resolve_logical_llm_request(request)
     provider = logical.provider
     memory_gib = runtime.local_memory_gib()
@@ -19,15 +20,17 @@ def build_direction_capability_profile_impl(request: Any, runtime: Any) -> dict[
         selected = deps.resolve_default_llm()
         model_limit = runtime.configured_model_limit({**selected, "settings": {}})
         card_limit = runtime.configured_model_limit({"settings": selected.get("settings"), "localMetadata": {}})
-        if sys.platform == "win32":
-            deps.load_local_llm(selected["model"], settings=selected.get("settings") or {})
+        if sys.platform != "win32":
+            memory_limit = runtime.machine_context_ceiling(selected["model"], selected.get("settings") or {}) or memory_limit
+        else:
+            deps.load_local_llm(selected["model"], settings=selected.get("settings") or {}, required_context=required)
             runtime = deps.local_llm_status()
             running_limit = runtime.get("contextSize")
             if not isinstance(running_limit, int):
                 raise RuntimeError("内蔵LLMの実割当Contextを確認できません。送信前に停止しました。")
     elif provider == "ollama":
         model_limit, running_limit, lookup_error = runtime.ollama_runtime_details(logical)
-        allocation = runtime.resolve_ollama_context(logical, model_limit, running_limit)
+        allocation = runtime.resolve_ollama_context(logical, model_limit, running_limit, required=required)
         ceiling = allocation["contextCeiling"]
         if ceiling is None:
             return {
@@ -51,12 +54,12 @@ def build_direction_capability_profile_impl(request: Any, runtime: Any) -> dict[
     elif provider == "openai":
         settings = deps.resolve_llm_settings(logical.provider, logical.base_url, logical.model)
         card_limit = settings.get("contextLimit")
-        if not isinstance(card_limit, int) or isinstance(card_limit, bool):
+        if not is_int(card_limit):
             discovered = deps.resolve_llm_capabilities(logical.provider, logical.base_url, logical.model).get(
                 "inputTokenLimit"
             )
-            card_limit = discovered if isinstance(discovered, int) and not isinstance(discovered, bool) else None
-        if not isinstance(card_limit, int) or isinstance(card_limit, bool):
+            card_limit = discovered if is_int(discovered) else None
+        if not is_int(card_limit):
             return {
                 "provider": provider,
                 "effectiveContext": None,

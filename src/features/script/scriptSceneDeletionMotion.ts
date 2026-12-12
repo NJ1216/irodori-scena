@@ -10,7 +10,7 @@ const deletionDurationMs = 1000;
 const compactionDelayMs = 700;
 // One text line with a generated take: 290 screenshot pixels at 2x display scale.
 export const oneLineCardHeightCssPx = 145;
-export const sceneParticleLimit = maximumGpuParticleLimit;
+const sceneParticleLimit = maximumGpuParticleLimit;
 let hidden = new Set<string>();
 const listeners = new Set<() => void>();
 let beforePositions: Map<string, DOMRect> | null = null;

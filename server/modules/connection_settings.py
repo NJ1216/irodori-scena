@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from server.app_deps import hashlib, json, sys, Path, Any, HTTPException, keyring
+from server.modules.atomic_files import write_json_atomic
 from server.registry import deps
 
 _CREDENTIAL_STORE = "OSの資格情報ストア" if sys.platform == "win32" else "macOS Keychain"
@@ -41,15 +42,6 @@ def read_connection_api_key(settings: dict[str, Any] | None = None) -> str:
         return keyring.get_password(deps.KEYCHAIN_SERVICE, connection_keychain_account(active)) or ""
     except Exception as error:
         raise HTTPException(status_code=500, detail=f"{_CREDENTIAL_STORE} にアクセスできませんでした: {error}") from error
-
-
-def store_connection_api_key(settings: dict[str, Any], api_key: str) -> None:
-    try:
-        keyring.set_password(deps.KEYCHAIN_SERVICE, connection_keychain_account(settings), api_key)
-    except Exception as error:
-        raise HTTPException(
-            status_code=500, detail=f"{_CREDENTIAL_STORE} にAPI Keyを保存できませんでした: {error}"
-        ) from error
 
 
 def delete_connection_api_key(settings: dict[str, Any]) -> None:
@@ -99,39 +91,10 @@ def read_connection_settings() -> dict[str, Any]:
     return settings
 
 
-def write_connection_settings(settings: deps.ConnectionSettingsRequest) -> dict[str, Any]:
-    deps.DATA_ROOT.mkdir(parents=True, exist_ok=True)
-    previous = read_connection_settings()
-    saved = {
-        "provider": settings.provider,
-        "baseUrl": settings.base_url.strip(),
-        "model": settings.model.strip(),
-        "apiKeyEnabled": settings.api_key_enabled,
-        "engineDir": settings.engine_dir.strip(),
-    }
-    if not saved["apiKeyEnabled"]:
-        delete_connection_api_key(previous)
-        delete_connection_api_key(saved)
-    elif settings.api_key is not None and settings.api_key.strip():
-        store_connection_api_key(saved, settings.api_key.strip())
-        if connection_keychain_account(previous) != connection_keychain_account(saved):
-            delete_connection_api_key(previous)
-    temporary = deps.CONNECTION_SETTINGS_FILE.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(deps.CONNECTION_SETTINGS_FILE)
-    saved["hasApiKey"] = bool(read_connection_api_key(saved)) if saved["apiKeyEnabled"] else False
-    saved["engineDirVerified"] = bool(
-        saved["engineDir"] and (Path(saved["engineDir"]).expanduser() / "infer.py").is_file()
-    )
-    return saved
-
-
 def write_engine_directory(engine_dir: str) -> dict[str, str]:
     deps.DATA_ROOT.mkdir(parents=True, exist_ok=True)
     saved = {"engineDir": engine_dir.strip()}
-    temporary = deps.CONNECTION_SETTINGS_FILE.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(deps.CONNECTION_SETTINGS_FILE)
+    write_json_atomic(deps.CONNECTION_SETTINGS_FILE, saved)
     return saved
 
 
@@ -141,10 +104,8 @@ deps.register(
         "default_connection_settings",
         "connection_keychain_account",
         "read_connection_api_key",
-        "store_connection_api_key",
         "delete_connection_api_key",
         "read_connection_settings",
-        "write_connection_settings",
         "write_engine_directory",
     ],
 )

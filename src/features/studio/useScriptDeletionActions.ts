@@ -6,6 +6,7 @@ import { clearPreparedScriptLineSnapshots, prepareScriptLineSnapshots, waitForSc
 import { beginScriptLineDeletion } from "../script/scriptLineDeletionMotion";
 import { clearPreparedScriptSceneSnapshots, waitForScriptSceneSnapshot } from "../script/scriptSceneCapture";
 import { beginScriptSceneDeletion } from "../script/scriptSceneDeletionMotion";
+import { errorMessage } from "../../api-failure";
 
 function withoutLine(project: StudioProject, sceneId: string, lineId: string): StudioProject {
   return { ...project, scenes: project.scenes.map((scene) => (scene.id === sceneId ? { ...scene, lines: scene.lines.filter((line) => line.id !== lineId) } : scene)) };
@@ -38,7 +39,7 @@ export function useScriptDeletionActions(model: CharacterActionModel) {
       } catch (error) {
         motion?.rollback();
         clearPreparedScriptLineSnapshots();
-        setNotice(`発話行を削除できませんでした: ${(error as Error).message}`);
+        setNotice(`発話行を削除できませんでした: ${errorMessage(error)}`);
       } finally {
         setBusy(null);
       }
@@ -63,7 +64,7 @@ export function useScriptDeletionActions(model: CharacterActionModel) {
     } catch (error) {
       motion?.rollback();
       clearPreparedScriptSceneSnapshots();
-      setNotice(`シーンを削除できませんでした: ${(error as Error).message}`);
+      setNotice(`シーンを削除できませんでした: ${errorMessage(error)}`);
     } finally {
       setBusy(null);
     }

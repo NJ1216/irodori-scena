@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from server.modules import omlx_environment
+from server.modules import omlx_environment, omlx_releases
 
 
 class OmlxEnvironmentTests(unittest.TestCase):
@@ -69,7 +69,7 @@ class OmlxEnvironmentTests(unittest.TestCase):
             {"tag_name": "v2rc", "draft": False, "prerelease": True},
             {"tag_name": "hidden", "draft": True, "prerelease": False},
         ]
-        with patch.object(omlx_environment, "_github", return_value=values):
+        with patch.object(omlx_releases, "_github", return_value=values):
             releases = omlx_environment.list_omlx_releases()
         self.assertEqual([item["tag"] for item in releases], ["v1", "v2rc"])
         self.assertTrue(releases[1]["prerelease"])
@@ -81,7 +81,7 @@ class OmlxEnvironmentTests(unittest.TestCase):
             {"object": {"type": "tag", "sha": "b" * 40}},
             {"object": {"type": "commit", "sha": commit}},
         ]
-        with patch.object(omlx_environment, "_github", side_effect=responses):
+        with patch.object(omlx_releases, "_github", side_effect=responses):
             _, resolved = omlx_environment._resolve_release("v1")
         self.assertEqual(resolved, commit)
 

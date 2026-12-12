@@ -20,7 +20,7 @@ export function EmojiPalette({ onInsert, heading, dragToScript = false }: { onIn
             onBlur={hideEmojiTooltip}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onInsert(emoji)}
-            {...drag.handlersFor(emoji)}
+            {...drag.handlersFor({ kind: "text", text: emoji }, emoji)}
           >
             <span className="emoji-palette-glyph" aria-hidden="true">
               {emoji}

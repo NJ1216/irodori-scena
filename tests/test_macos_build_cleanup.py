@@ -24,6 +24,7 @@ class MacBuildCleanupTests(unittest.TestCase):
         resources = self.app / "Contents/Resources"
         for relative in ("omlx-bootstrap/requirements.txt", "ja.lproj/InfoPlist.strings",
                          "scena-api-runtime/_internal/server/catalogs/rhubarb-runtime.json",
+                         "scena-api-runtime/_internal/server/catalogs/expression-tags.json",
                          "scena-api-runtime/_internal/server/mlx_irodori_worker.py"):
             path = resources / relative
             path.parent.mkdir(parents=True, exist_ok=True)

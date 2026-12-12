@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { PronunciationDictionaryChangeResult, PronunciationDictionaryEntry } from "../../types";
 import type { ChangeDictionary } from "./usePronunciationDictionary";
+import { errorMessage } from "../../api-failure";
 
 function removesLastScopeForTerm(entry: PronunciationDictionaryEntry, scope: "global" | "project", entries: PronunciationDictionaryEntry[]) {
   const term = entry.term.toLocaleLowerCase();
@@ -27,7 +28,7 @@ export function useDictionaryScopeChanges({ entries, changeDictionary, acceptCha
         setScopeConflict({ entry, scope, enabled });
         return;
       }
-      onNotice(`保存先を変更できません: ${(error as Error).message}`);
+      onNotice(`保存先を変更できません: ${errorMessage(error)}`);
     }
   };
   return { scopeConflict, setScopeConflict, scopeRemoval, setScopeRemoval, toggleScope, applyScopeChange };

@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/refs, react-refresh/only-export-components -- Imperative scroll ownership is synchronized at explicit DOM event boundaries. */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { observeResizeAfterLayout } from "./observeResizeAfterLayout";
+import { clamp } from "./number";
 
 export type ScrollbarPlacement = "inset-end" | "outside-end" | "flush-outside-end" | "viewport-end";
 export type ScrollbarBoundary = "window-chrome" | "dialog-chrome";
@@ -117,7 +118,7 @@ export function CustomScrollbar({ targetRef, label, placement, boundary }: { tar
   if (!bounds || !thumb) return null;
   const target = targetRef.current;
   const maximum = target ? Math.max(0, target.scrollHeight - target.clientHeight) : 0;
-  const moveBy = (amount: number) => target?.scrollTo({ top: Math.max(0, Math.min(maximum, target.scrollTop + amount)), behavior: "auto" });
+  const moveBy = (amount: number) => target?.scrollTo({ top: clamp(target.scrollTop + amount, 0, maximum), behavior: "auto" });
   return (
     <div className={`scena-scrollbar${visible ? " is-visible" : ""}${isDragging ? " is-dragging" : ""}`} style={{ top: bounds.top, left: bounds.left, height: bounds.height, zIndex: bounds.zIndex }} onPointerEnter={() => reveal(true)} onPointerLeave={() => !dragging.current && reveal()}>
       <div

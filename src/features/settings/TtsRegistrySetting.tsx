@@ -14,7 +14,10 @@ import { useSequentialPolling } from "../shared/useSequentialPolling";
 import { DoubleChevron } from "../shared/DoubleChevron";
 import { MEANFLOW_MODEL_REPO } from "../shared/ttsSampling";
 import { sortTtsModelCards } from "./modelCardOrder";
+import { isNewestTtsModel, orderTtsCatalogForDisplay } from "./ttsCatalogOrder";
+import { StatusBadge } from "../shared/StatusBadge";
 import { TtsModelOperationNotice } from "./TtsModelOperationNotice";
+import { errorMessage } from "../../api-failure";
 
 function LibraryScanChoices({ scan, enginePath, selected, active, onEngine, onSelect }: { scan: TtsLibraryScan; enginePath: string; selected: string; active: boolean; onEngine: (value: string) => void; onSelect: (value: string) => void }) {
   return (
@@ -113,7 +116,7 @@ function AddLibraryDialog({ onClose, onChanged }: { onClose: () => void; onChang
       setMessage("");
       if (next.state === "complete") onClose();
     },
-    onError: (error) => setMessage((error as Error).message),
+    onError: (error) => setMessage(errorMessage(error)),
   });
   const choose = async () => {
     const path = await chooseDirectory("Irodori-TTSライブラリ接続先を選択");
@@ -126,7 +129,7 @@ function AddLibraryDialog({ onClose, onChanged }: { onClose: () => void; onChang
       setJob(null);
       setMessage(result.models.length ? "利用できるモデルを選んでください。" : "利用できるモデルが見つかりませんでした。");
     } catch (error) {
-      setMessage(`フォルダを確認できませんでした: ${(error as Error).message}`);
+      setMessage(`フォルダを確認できませんでした: ${errorMessage(error)}`);
     }
   };
   const register = async () => {
@@ -140,7 +143,7 @@ function AddLibraryDialog({ onClose, onChanged }: { onClose: () => void; onChang
       setJob(await api.registerTtsLibraryModel(library.id, model.path, codec.path));
       setMessage("");
     } catch (error) {
-      setMessage(`登録できませんでした: ${(error as Error).message}`);
+      setMessage(`登録できませんでした: ${errorMessage(error)}`);
     }
   };
   const canRegister = !!selected && !!enginePath && !!scan?.codecs.length && !active;
@@ -259,7 +262,7 @@ function VariantToggle({ item, expanded, onToggle }: { item: TtsCatalogItem; exp
   );
 }
 
-function CatalogCard({ item, card, busy, onStart, onVariant, onChanged }: { item: TtsCatalogItem; card?: TtsAssetCard; busy: boolean; onStart: (item: TtsCatalogItem) => void; onVariant: (modelId: string, variant: TtsCatalogVariant) => void; onChanged: () => Promise<void> }) {
+export function CatalogCard({ item, card, busy, onStart, onVariant, onChanged }: { item: TtsCatalogItem; card?: TtsAssetCard; busy: boolean; onStart: (item: TtsCatalogItem) => void; onVariant: (modelId: string, variant: TtsCatalogVariant) => void; onChanged: () => Promise<void> }) {
   const [expanded, setExpanded] = useState(false);
   const variants = orderTtsVariantsForDisplay((item.variants ?? []).filter((variant) => variant.visible !== false && !variant.derivedLocal));
   const recommended = [...variants].filter((variant) => variant.available).sort((a, b) => a.recommendedOrder - b.recommendedOrder)[0];
@@ -270,6 +273,7 @@ function CatalogCard({ item, card, busy, onStart, onVariant, onChanged }: { item
       <span>
         <span className="tts-model-title">
           <strong>{item.displayName}</strong>
+          {isNewestTtsModel(item) && <StatusBadge tone="new">NEW</StatusBadge>}
         </span>
         <small>
           {item.generation} · revision {item.revision?.slice(0, 12)}
@@ -293,17 +297,16 @@ function CatalogCard({ item, card, busy, onStart, onVariant, onChanged }: { item
 
 function AddModelDialog({ catalog, registry, onClose, onInstalled, onChanged }: { catalog: TtsCatalog; registry: TtsRegistry | null; onClose: () => void; onInstalled: () => Promise<void>; onChanged: () => Promise<void> }) {
   const { job, error, active: busy, start, startVariant, cancel } = useTtsInstallJob(onInstalled);
-  const sort = (items: TtsCatalogItem[]) => items.sort((a, b) => (a.recommendedOrder ?? 99) - (b.recommendedOrder ?? 99));
   const isOtherModel = (item: TtsCatalogItem) => item.legacy || item.repo === MEANFLOW_MODEL_REPO;
   const progress = job?.totalBytes ? Math.min(100, (job.downloadedBytes / job.totalBytes) * 100) : 0;
   return (
     <ModalBackdrop onClose={onClose}>
       <section className="modal tts-add-dialog" role="dialog" aria-modal="true">
         <DialogHeader title="音声モデルを追加" description="下記から使用する音声モデルを1つ選んでダウンロードしてください。" />
-        <CatalogCards items={sort(catalog.models.filter((item) => !isOtherModel(item)))} registry={registry} busy={busy} onStart={(item) => void start(item)} onVariant={(modelId, variant) => void startVariant(modelId, variant.id)} onChanged={onChanged} />
+        <CatalogCards items={orderTtsCatalogForDisplay(catalog.models.filter((item) => !isOtherModel(item)))} registry={registry} busy={busy} onStart={(item) => void start(item)} onVariant={(modelId, variant) => void startVariant(modelId, variant.id)} onChanged={onChanged} />
         <details className="tts-legacy-models">
           <summary>その他のモデル</summary>
-          <CatalogCards items={sort(catalog.models.filter(isOtherModel))} registry={registry} busy={busy} onStart={(item) => void start(item)} onVariant={(modelId, variant) => void startVariant(modelId, variant.id)} onChanged={onChanged} />
+          <CatalogCards items={orderTtsCatalogForDisplay(catalog.models.filter(isOtherModel))} registry={registry} busy={busy} onStart={(item) => void start(item)} onVariant={(modelId, variant) => void startVariant(modelId, variant.id)} onChanged={onChanged} />
         </details>
         {error && <p className="warning-text">{error}</p>}
         <DialogFooter className={job ? "download-dialog-footer" : ""}>
@@ -449,7 +452,7 @@ export function TtsRegistrySetting({ isScratch, onLegacyEngine: _onLegacyEngine,
     try {
       await loadRegistry();
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
     }
   }, [loadRegistry]);
   useEffect(() => {

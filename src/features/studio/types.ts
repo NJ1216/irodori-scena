@@ -4,6 +4,9 @@ export type Tab = "script" | "characters" | "pronunciation" | "draft" | "setting
 export type LlmProvider = "ollama" | "lmstudio" | "openai" | "scena-local";
 export type DraftCastSettings = {
   emojiExpressions: boolean;
+  tagExpressions: boolean;
+  soundTags: boolean;
+  scopeTags: boolean;
   fillerRichness: boolean;
   appearancePriority: "main" | "supporting" | "standard";
 };

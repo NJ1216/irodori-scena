@@ -2,8 +2,10 @@ import type { DialogueLine, StudioProject } from "../../types";
 
 export type SaveIntent = { kind: "metadata"; changes: { title: string } } | { kind: "settings"; changes: Partial<StudioProject["settings"]> } | { kind: "line"; lineId: string; changes: Partial<DialogueLine> } | { kind: "full" };
 
-const lineFields = new Set(["text", "stageDirection", "characterId", "speechRate", "gapSeconds", "enabled", "pronunciations", "selectedTakeId"]);
-const settingsFields = new Set(["speechRate", "steps", "textCfg", "voiceCfg", "captionCfg", "seed", "quality", "lineGap", "llmBaseUrl", "llmModel", "emojiExpressions", "fillerRichness"]);
+export const lineFields = new Set(["text", "stageDirection", "characterId", "speechRate", "styleCfg", "tagCfg", "gapSeconds", "enabled", "pronunciations", "selectedTakeId", "baseDelivery"]);
+/** The line fields the server treats as render inputs: patching one of them clears the selected take. */
+export const renderInputFields = ["text", "stageDirection", "characterId", "speechRate", "baseDelivery"] as const;
+export const settingsFields = new Set(["speechRate", "steps", "textCfg", "voiceCfg", "captionCfg", "seed", "quality", "lineGap", "llmBaseUrl", "llmModel", "emojiExpressions", "fillerRichness", "styleCfg", "tagCfg", "tagExpressions"]);
 const equal = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
 const without = <T extends object>(value: T, keys: string[]) => Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key)));
 const removesField = (before: object, next: object) => Object.entries(before).some(([key, value]) => value !== undefined && (next as Record<string, unknown>)[key] === undefined);

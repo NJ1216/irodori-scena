@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { api } from "../../api";
 import { BuiltInLlmDialog } from "./BuiltInLlmDialog";
 import { MODEL_SIZE_LIMITS, withinModelSize } from "./huggingFaceModelUi";
 
 vi.mock("../shared/platform", () => ({ isWindows: () => true }));
+beforeEach(() => {
+  vi.spyOn(api, "recommendedLlmModel").mockResolvedValue({ tier: null, model: null });
+});
 afterEach(() => vi.restoreAllMocks());
 
 it.each(MODEL_SIZE_LIMITS)("includes exactly %s GB and rejects oversized or unknown models", (limit) => {

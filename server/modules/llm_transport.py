@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import email.utils
 import json
+import logging
 import random
+import re
 import math
 import time
 from dataclasses import dataclass
@@ -16,6 +18,13 @@ from server.modules.llm_official_endpoints import adapt_rejected_parameter, prep
 from server.modules.llm_retry_budget import before_attempt, http_failure, reserve_retry
 
 RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
+LOGGER = logging.getLogger(__name__)
+_REASON_LIMIT = 300
+_SECRET_PATTERN = re.compile(r"(?i)\b(?:sk|key|token|bearer)[-_ ][A-Za-z0-9_\-.]{8,}")
+# key=VALUE, "api_key": "VALUE" and similar assignments of a credential-named field
+_SECRET_FIELD = re.compile(
+    r"""(?i)(["']?\b(?:api[_-]?key|x-api-key|key|token|access[_-]?token|secret|password|authorization)["']?\s*[:=]\s*["']?)"""
+    r"""[^\s"',;}&]+""")
 
 
 @dataclass
@@ -43,6 +52,53 @@ class TransportFailure(RuntimeError):
         return labels.get(self.category, "LLM呼び出しに失敗しました。")
 
 
+def failure_reason(detail: str) -> str:
+    """A short, secret-free reason from an error body for the server log (never shown in the UI)."""
+    try:
+        parsed = json.loads(detail)
+    except ValueError:
+        parsed = None
+    error = parsed.get("error") if isinstance(parsed, dict) else None
+    message = error.get("message") if isinstance(error, dict) else error if isinstance(error, str) else None
+    if not isinstance(message, str) and isinstance(parsed, dict):
+        message = parsed.get("message") if isinstance(parsed.get("message"), str) else None
+    text = " ".join((message if isinstance(message, str) else detail).split())
+    return _SECRET_PATTERN.sub("[redacted]", _SECRET_FIELD.sub(r"\1[redacted]", text))[:_REASON_LIMIT]
+
+
+_JAPANESE = re.compile("[\u3040-\u30ff\u3400-\u9fff]")
+
+
+def user_facing_message(error: BaseException) -> str:
+    """The text of an LLM failure the UI may show.
+
+    A TransportFailure and a message written in Japanese for the owner pass through; any other text
+    (an English provider or library message, which may carry a response body) is only logged, and the
+    generic Japanese failure message is shown instead."""
+    if isinstance(error, TransportFailure):
+        return str(error)
+    text = str(error)
+    if _JAPANESE.search(text):
+        return text
+    LOGGER.warning("LLM failure hidden from the UI (%s): %s", type(error).__name__, failure_reason(text))
+    return str(TransportFailure("other", "response"))
+
+
+def log_failure_detail(what: str, detail: str) -> None:
+    """Keep a provider detail for diagnosis in the server log only, redacted and shortened."""
+    LOGGER.warning("%s: %s", what, failure_reason(detail))
+
+
+def connection_failure(error: BaseException, stage: str = "connect") -> TransportFailure:
+    """A connection failure for the UI (Japanese category message); the raw cause goes to the log only."""
+    LOGGER.warning("LLM connection failure at %s (%s): %s", stage, type(error).__name__, failure_reason(str(error)))
+    return TransportFailure("connection", stage)
+
+
+# Anthropic structured outputs: a schema over an explicit limit (union types, optional parameters) or too large to compile.
+_SCHEMA_LIMIT_PHRASES = ("too complex", "union types", "optional parameters", "compilation")
+
+
 def classify_http_failure(status: int, detail: str, *, stage: str = "response") -> TransportFailure:
     folded = detail.casefold()
     if status == 401:
@@ -53,12 +109,17 @@ def classify_http_failure(status: int, detail: str, *, stage: str = "response") 
         category = "rate_limit"
     elif status == 503:
         category = "overloaded"
-    elif status in {400, 422} and any(value in folded for value in ("context", "token limit", "too many tokens")):
+    elif status in {400, 422} and any(
+            value in folded for value in ("context", "token limit", "too many tokens", "prompt is too long")):
         category = "context_limit"
     elif status in {400, 422} and any(value in folded for value in ("unsupported", "unknown parameter")):
         category = "unsupported_parameter"
+    elif status == 400 and any(value in folded for value in _SCHEMA_LIMIT_PHRASES):
+        category = "unsupported_parameter"  # a schema over the provider's complexity limit: send without the schema
     else:
         category = "invalid_response"
+        # The UI keeps its generic wording; the log keeps why, so a rejected request stays diagnosable.
+        LOGGER.warning("LLM HTTP %s classified as invalid_response: %s", status, failure_reason(detail))
     return TransportFailure(category, stage, status=status)
 
 
@@ -197,5 +258,6 @@ def openai_probe_payload(request, endpoint: str, payload: dict, *, timeout: int 
 deps.register(__name__, [
     "TransportFailure", "cancellable_wait", "classify_http_failure", "is_retryable", "openai_nonstream_payload",
     "openai_probe_payload", "probe_post", "retry_after_seconds",
-    "publish_transport_retry", "retry_delay", "retry_or_raise",
+    "publish_transport_retry", "retry_delay", "retry_or_raise", "user_facing_message",
+    "connection_failure", "log_failure_detail",
 ])

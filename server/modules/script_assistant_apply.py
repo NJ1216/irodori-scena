@@ -31,6 +31,8 @@ def _proposal_line(row: dict[str, Any], cue_ids: dict[str, str], *, line_id: str
     for key in ("speechRate", "gapSeconds"):
         if row.get(key) is not None:
             line[key] = row[key]
+    if isinstance(row.get("baseDelivery"), list) and row["baseDelivery"]:
+        line["baseDelivery"] = list(row["baseDelivery"])
     proposal_cue = str(row.get("proposalCueId", ""))
     if proposal_cue:
         line["cueId"] = cue_ids.setdefault(proposal_cue, deps.new_id("cue"))

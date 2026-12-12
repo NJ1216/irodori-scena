@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import { FormError } from "../shared/InlineValidation";
 import { createPortal } from "react-dom";
 import type { CharactersViewModel } from "./useCharactersViewModel";
@@ -6,6 +6,7 @@ import { ACCESSORY_GROUPS, prioritizedAppearanceOptions } from "./imagePromptApp
 import { PROMPT_COLORS } from "./imagePromptColors";
 import { DialogFooter, DialogHeader } from "../shared/overlays";
 import { DropdownIndicator } from "../shared/DropdownIndicator";
+import { usePopoverDismiss } from "../shared/usePopoverDismiss";
 import { EXPRESSION_GROUPS } from "./imagePromptExpressions";
 import { OCCUPATION_GROUPS } from "./imagePromptOccupations";
 import * as options from "./imagePromptOptionCatalog";
@@ -21,13 +22,7 @@ function PromptMenuPortal({ anchor, grouped = false, onClose, children }: { anch
   const menuHeight = 300;
   const above = window.innerHeight - bounds.bottom < 180 && bounds.top > window.innerHeight - bounds.bottom;
   const top = above ? Math.max(12, bounds.top - menuHeight - 4) : Math.max(12, Math.min(bounds.bottom + 4, window.innerHeight - menuHeight - 12));
-  useEffect(() => {
-    const outside = (event: PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node) && !anchor.contains(event.target as Node)) onClose();
-    };
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
-  }, [anchor, onClose]);
+  usePopoverDismiss(onClose, [ref, anchor]);
   return createPortal(
     <div ref={ref} className={`image-prompt-portal-menu${flipped ? " is-flipped" : ""}`} style={{ left: flipped ? bounds.right - mainWidth : bounds.left, top, width: mainWidth }}>
       {children}

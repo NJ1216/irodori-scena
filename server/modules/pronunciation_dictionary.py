@@ -102,10 +102,6 @@ def public_pronunciation_entry(entry: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def list_pronunciation_dictionary(suggest_readings: bool = True) -> list[dict[str, Any]]:
-    return [public_pronunciation_entry(entry) for entry in read_pronunciation_dictionary()]
-
-
 def scoped_pronunciation_rows(project: dict[str, Any]) -> list[dict[str, Any]]:
     """Return UI rows, merging equal global/project records but retaining conflicts."""
     grouped: dict[tuple[Any, ...], dict[str, Any]] = {}
@@ -472,7 +468,6 @@ deps.register(
         "apply_pronunciation_dictionary",
         "delete_manual_cast_pronunciation_entry",
         "delete_manual_pronunciation_entry",
-        "list_pronunciation_dictionary",
         "read_pronunciation_dictionary",
         "reconcile_cast_pronunciations",
         "remove_character_pronunciations",

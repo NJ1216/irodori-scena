@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import platform
@@ -17,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from server.app_deps import HTTPException
+from server.modules.file_hash import file_sha256
 from server.registry import deps
 from server.modules.japanese_lipsync_install import installed_addon_status, verify_packaged_addon
 from server.modules.rhubarb_inventory import installed_releases, package_matches, remove_obsolete, replace_runtime
@@ -56,14 +56,6 @@ def _runtime_dir(catalog: dict[str, Any], key: str) -> Path:
     return deps.RHUBARB_RUNTIMES_ROOT / str(catalog["releaseId"]) / key
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _installed_runtime(catalog, key, entry):
     target = _runtime_dir(catalog, key)
     candidates = [target, *(release / key for release in installed_releases(deps.RHUBARB_RUNTIMES_ROOT, key))]
@@ -86,7 +78,7 @@ def _installed_runtime(catalog, key, entry):
             if relative.is_absolute() or '..' in relative.parts:
                 continue
             executable = root / relative
-            if (executable.is_file() and _sha256(executable) == installed_entry['executableSha256']
+            if (executable.is_file() and file_sha256(executable) == installed_entry['executableSha256']
                     and package_matches(root, installed_entry)):
                 return executable, root
         except (OSError, ValueError, KeyError, TypeError):
@@ -214,14 +206,14 @@ def _install_worker() -> None:
                 raise RuntimeError("Rhubarbの追加をキャンセルしました。")
             INSTALL_JOB.update(state="verifying", message="Rhubarbを検証しています…",
                                downloadedBytes=partial.stat().st_size)
-        if _sha256(partial) != entry["archiveSha256"]:
+        if file_sha256(partial) != entry["archiveSha256"]:
             raise RuntimeError("RhubarbアーカイブのSHA-256が一致しません。")
         target = _runtime_dir(catalog, key)
         staging = target.parent / f".{target.name}-{uuid.uuid4().hex}.staging"
         staging.mkdir(parents=True)
         _safe_extract(partial, staging, list(entry["files"]))
         executable = staging / entry["executable"]
-        if _sha256(executable) != entry["executableSha256"]:
+        if file_sha256(executable) != entry["executableSha256"]:
             raise RuntimeError("Rhubarb実行ファイルのSHA-256が一致しません。")
         executable.chmod(executable.stat().st_mode | 0o100)
         with INSTALL_LOCK:

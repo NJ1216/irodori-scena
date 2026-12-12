@@ -1,23 +1,18 @@
 """Immutable, copied adapter assets with complete byte identities."""
 from __future__ import annotations
-import hashlib
 import shutil
 import uuid
 from pathlib import Path
 from fastapi import HTTPException
+from server.modules.file_hash import file_sha256, files_sha256
 from server.modules.lora_runtime import MODEL_REPO, MODEL_REVISION, base_checkpoint, BASE_SHA256
-from server.modules.lora_storage import digest, lora_root, owned_path, read_record, write_json
+from server.modules.lora_storage import lora_root, owned_path, read_record, write_json
 from server.modules.lora_validation import validate_adapter
 from server.registry import deps
 
 
 def adapter_hash(directory: Path) -> str:
-    value = hashlib.sha256()
-    for name in ("adapter_config.json", "adapter_model.safetensors"):
-        with (directory / name).open("rb") as stream:
-            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                value.update(chunk)
-    return value.hexdigest()
+    return files_sha256(directory / name for name in ("adapter_config.json", "adapter_model.safetensors"))
 
 
 def import_adapter(path: str, name: str, memo: str = "", *, base_model_repo=MODEL_REPO, base_model_revision=MODEL_REVISION) -> dict:
@@ -39,12 +34,12 @@ def import_adapter(path: str, name: str, memo: str = "", *, base_model_repo=MODE
                 raise ValueError("Adapter file exceeds supported size")
             shutil.copyfile(candidate, target / filename)
         checkpoint = base_checkpoint()
-        if digest(checkpoint) != BASE_SHA256:
+        if file_sha256(checkpoint) != BASE_SHA256:
             raise ValueError("Base checkpoint identity mismatch")
         validation = validate_adapter(target, checkpoint)
         record = {"id": identifier, "assetId": identifier, "name": name, "memo": memo,
-                  "adapterHash": adapter_hash(target), "configHash": digest(target / "adapter_config.json"),
-                  "weightsHash": digest(target / "adapter_model.safetensors"), "baseModelRepo": MODEL_REPO,
+                  "adapterHash": adapter_hash(target), "configHash": file_sha256(target / "adapter_config.json"),
+                  "weightsHash": file_sha256(target / "adapter_model.safetensors"), "baseModelRepo": MODEL_REPO,
                   "baseModelRevision": MODEL_REVISION, "baseModelHash": BASE_SHA256, "validation": validation}
         write_json(target / "record.json", record)
         return record

@@ -5,6 +5,8 @@ import server.app  # noqa: F401  (registers the backend dependencies these modul
 import unittest
 from uuid import uuid4
 
+from server.registry import deps
+
 from server.modules.llm_session_usage import (
     begin_llm_operation,
     finish_llm_operation,
@@ -31,6 +33,18 @@ class LlmSessionUsageTests(unittest.TestCase):
         self.assertEqual(operation["callCount"], 2)
         self.assertEqual(operation["classification"], "partial")
         self.assertEqual(operation["status"], "completed")
+
+    def test_a_script_assistant_call_is_added_to_its_operation_and_the_session_total(self) -> None:
+        job_id = f"script_assistant_job_{uuid4().hex}"
+        before = session_usage()["total"]["totalTokens"]
+        begin_llm_operation(job_id, "AI台本編集", "openai", "model-a")
+        deps.record_draft_llm_usage(job_id, {"promptTokens": 30, "completionTokens": 5, "totalTokens": 35},
+                                    input_estimate=40, output_text="R1|A|x", provider="openai", model="model-a")
+        finish_llm_operation(job_id, "completed")
+        operation = next(item for item in session_usage()["history"] if item["id"] == job_id)
+        self.assertEqual((operation["name"], operation["callCount"]), ("AI台本編集", 1))
+        self.assertEqual(operation["usage"]["totalTokens"], 35)
+        self.assertEqual(session_usage()["total"]["totalTokens"] - before, 35)
 
     def test_missing_usage_keeps_estimated_input_and_partial_output(self) -> None:
         operation_id = f"test_{uuid4()}"

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DialogueLine, StudioProject } from "../../types";
+import type { DialogueLine, StudioProject, TtsRegistry } from "../../types";
+import { modelRegistryCache } from "../shared/modelRegistryCache";
 import { createRenderJob, dequeueRenderJob, enqueueRenderJobs, isCurrentRenderJob, requeueInterruptedJob } from "./renderJobQueue";
 
 function fixture() {
@@ -27,6 +28,33 @@ describe("render job queue", () => {
     expect(queue.map((job) => job.jobId)).toEqual([manualOne.jobId, manualTwo.jobId, editedNew.jobId]);
   });
 
+  it("includes styleCfg and tagCfg in the render signature only for a tag model", () => {
+    const { project, line } = fixture();
+    const v5 = { ...project, ttsSelection: { model: { repo: "Aratako/Irodori-TTS-v5-Small", revision: "r" } } } as StudioProject;
+    const signature = (target: StudioProject, item: DialogueLine) => createRenderJob(target, item, 1, { mode: "append", cause: "line-edited" }).renderSignature;
+    const v41Before = signature(project, line);
+    const v5Before = signature(v5, line);
+    line.styleCfg = 7;
+    line.tagCfg = 2;
+    expect(signature(project, line)).toBe(v41Before);
+    expect(signature(v5, line)).not.toBe(v5Before);
+    const styleOnly = signature(v5, { ...line, tagCfg: undefined });
+    expect(styleOnly).not.toBe(signature(v5, line));
+    expect(signature({ ...v5, settings: { ...v5.settings, tagCfg: 9 } }, { ...line, tagCfg: undefined })).not.toBe(styleOnly);
+  });
+
+  it("follows the active model from the registry cache once a v5 model is switched in", () => {
+    const { project, line } = fixture();
+    const signature = () => createRenderJob(project, line, 1, { mode: "append", cause: "line-edited" }).renderSignature;
+    const before = signature();
+    modelRegistryCache.setTts({ version: 1, projectSelection: null, selectedModelCapabilities: { expressionControl: "tags", captionKind: "voice+style", cfgScales: [] } } as unknown as TtsRegistry);
+    const v5Before = signature();
+    line.styleCfg = 7;
+    expect(signature()).not.toBe(v5Before);
+    modelRegistryCache.reset();
+    expect(signature()).toBe(before);
+  });
+
   it("keeps one latest edited job per line without changing manual priority", () => {
     const { project, line } = fixture();
     const manual = createRenderJob(project, line, 1, { mode: "append", cause: "manual-new-take" });
@@ -48,7 +76,9 @@ describe("render job queue", () => {
     expect(queue).toHaveLength(200);
     expect(queue.map((job) => job.jobId)).toEqual(latest.map((job) => job.jobId));
   });
+});
 
+describe("render job validity", () => {
   it("rejects stale replacement targets and changed render inputs", () => {
     const { project, line } = fixture();
     line.takes = [{ id: "take-1", audioUrl: "/one.wav", seed: 1, quality: "fast", stageDirection: "", createdAt: 1 }];
@@ -91,7 +121,9 @@ describe("render job queue", () => {
     const latest = createRenderJob(project, line, 2, { mode: "append", cause: "line-edited" });
     expect(requeueInterruptedJob([latest], old)).toEqual([latest]);
   });
+});
 
+describe("render job dequeue order", () => {
   it("runs manual, then committed edits, then playback lookahead, then the youngest current script line", () => {
     const { project, line } = fixture();
     const younger = { ...structuredClone(line), id: "younger" };

@@ -1,6 +1,8 @@
 import type { StudioProject } from "../../types";
+import type { CfgKey } from "./cfgScaleLabels";
+import { clamp } from "../shared/number";
 
-export type BatchLineNumericField = "speechRate" | "textCfg" | "voiceCfg" | "captionCfg";
+export type BatchLineNumericField = "speechRate" | CfgKey;
 
 type FieldRule = {
   minimum: number;
@@ -15,6 +17,8 @@ const fieldRules: Record<BatchLineNumericField, FieldRule> = {
   textCfg: { minimum: 0, maximum: 10, step: 0.1, precision: 1, fallback: 3 },
   voiceCfg: { minimum: 0, maximum: 10, step: 0.1, precision: 1, fallback: 5 },
   captionCfg: { minimum: 0, maximum: 10, step: 0.1, precision: 1, fallback: 3 },
+  styleCfg: { minimum: 0, maximum: 10, step: 0.1, precision: 1, fallback: 5 },
+  tagCfg: { minimum: 0, maximum: 10, step: 0.1, precision: 1, fallback: 5 },
 };
 
 function inheritedValue(project: StudioProject, field: BatchLineNumericField) {
@@ -25,7 +29,7 @@ export function adjustedLineNumericValue(field: BatchLineNumericField, value: nu
   const rule = fieldRules[field];
   const factor = 10 ** rule.precision;
   const stepped = (value ?? inherited) + direction * rule.step;
-  return Math.round(Math.max(rule.minimum, Math.min(rule.maximum, stepped)) * factor) / factor;
+  return Math.round(clamp(stepped, rule.minimum, rule.maximum) * factor) / factor;
 }
 
 export function adjustSelectedLineNumericField(project: StudioProject, selectedLineIds: string[], field: BatchLineNumericField, directions: readonly (-1 | 1)[]): StudioProject {

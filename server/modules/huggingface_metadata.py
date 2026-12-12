@@ -11,6 +11,7 @@ from typing import Any, Callable
 from huggingface_hub import HfApi
 from huggingface_hub.errors import GatedRepoError, HfHubHTTPError, RepositoryNotFoundError
 
+from server.modules.atomic_files import write_json_atomic
 from server.registry import deps
 from server.modules.huggingface_model_size import model_download_size, size_format
 from server.modules.huggingface_gguf_catalog import catalog_from_info
@@ -173,11 +174,7 @@ def _load_cache() -> dict[str, dict[str, Any]]:
 def _write_cache(entries: dict[str, dict[str, Any]]) -> None:
     cutoff = time.time() - METADATA_CACHE_MAX_AGE_SECONDS
     kept = {key: value for key, value in entries.items() if float(value.get("lastAccessedAt", 0)) >= cutoff}
-    path = _cache_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps({"version": 1, "repositories": kept}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    write_json_atomic(_cache_path(), {"version": 1, "repositories": kept})
 
 
 def cached_size(repo_id: str, revision: str) -> int | None:

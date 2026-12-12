@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-from server.app_deps import Any, parse_context_selection, parse_plan_protocol
+from server.app_deps import Any, parse_plan_protocol
 from server.registry import deps
 from server.modules.partial_json import extract_partial_records, scan_json_object
 from copy import deepcopy
+from server.modules.llm_contracts import relaxed_transport_options, strict_object
+from server.modules.draft_scene_weight import WEIGHT_VALUES, scene_weight
+from server.plan_protocol_variants import PLAN_LINE_TEMPLATE, PLAN_LINE_TEMPLATE_WEIGHTED
 
 
 def _fallback_partial_plan_records(content):
@@ -16,6 +19,10 @@ def _fallback_partial_plan_records(content):
         rows.append({"kind": "title", "text": title.value})
     if story and story.closed and isinstance(story.value, str):
         rows.append({"kind": "story", "text": story.value})
+    ending = fields.get("ending")
+    for item in ending.items if ending and ending.kind == "array" else []:
+        if item.closed and isinstance(item.value, str):
+            rows.append({"kind": "ending", "text": item.value})
     chapters = fields.get("chapters")
     if chapters and chapters.kind == "array":
         aliases = {
@@ -64,8 +71,20 @@ def _fallback_partial_plan_records(content):
             )
             if isinstance(row.get("index"), int) and has_content:
                 rows.append(row)
+    rows.extend(_ordered_cast_rows(fields))
     partial = not root.closed or not chapters or not chapters.closed
     return rows, partial
+
+
+def _ordered_cast_rows(fields):
+    """The cast introductions of the ordered plan object (after the chapters): each closed alias and text on its own."""
+    cast = fields.get("cast") or fields.get("casts")
+    rows = []
+    for item in cast.items if cast and cast.kind == "array" else []:
+        row = item.materialize() if item.kind == "object" else {}
+        if isinstance(row.get("alias"), str) and isinstance(row.get("text"), str):
+            rows.append({"kind": "cast", "alias": row["alias"], "role": row.get("role"), "text": row["text"]})
+    return rows
 
 
 def _partial_plan_records(content):
@@ -75,7 +94,7 @@ def _partial_plan_records(content):
     for row in rows:
         scenes = row.get("scenes")
         if isinstance(scenes, list):
-            row["scenes"] = [{key: deps.strip_draft_emojis(value) for key, value in scene.items() if key in {"purpose", "start", "end"} and isinstance(value, str)} for scene in scenes if isinstance(scene, dict) and isinstance(scene.get("purpose"), str)]
+            row["scenes"] = [{key: deps.strip_draft_emojis(value) for key, value in scene.items() if key in {"purpose", "start", "end", "weight"} and isinstance(value, str)} for scene in scenes if isinstance(scene, dict) and isinstance(scene.get("purpose"), str)]
             row["scenes"] = [scene for scene in row["scenes"] if scene.get("purpose", "").strip()]
         for key in ("beats", "continuity"):
             if isinstance(row.get(key), list):
@@ -83,15 +102,20 @@ def _partial_plan_records(content):
     return rows, partial
 
 
-def _legacy_plan_records(content: str) -> list[dict[str, Any]]:
+def _legacy_plan_records(content: str, cast_names: dict[str, str] | None = None) -> list[dict[str, Any]]:
     plan = parse_plan_protocol(content)
     records: list[dict[str, Any]] = []
     if plan.get("title"):
         records.append({"kind": "title", "text": plan["title"]})
     if plan.get("story_bible"):
         records.append({"kind": "story", "text": plan["story_bible"]})
+    records.extend({"kind": "ending", "text": quote} for quote in plan.get("ending_quotes", []))
     for alias, value in plan.get("cast_contexts", {}).items():
-        records.append({"kind": "cast", "alias": alias, "role": value.get("role"), "text": value.get("description")})
+        role = value.get("role")
+        # "A: ことは：紹介" names the cast where the template has the role; a name is not a role.
+        if role and role == (cast_names or {}).get(alias):
+            role = ""
+        records.append({"kind": "cast", "alias": alias, "role": role, "text": value.get("description")})
     for index, chapter in enumerate(plan.get("chapters", []), 1):
         records.append(
             {
@@ -104,26 +128,55 @@ def _legacy_plan_records(content: str) -> list[dict[str, Any]]:
                 "opening": chapter.get("opening_state"),
                 "closing": chapter.get("closing_state"),
                 "novelty": chapter.get("novelty_requirement"),
-                "scenes": None,
+                "scenes": [{key: deps.strip_draft_emojis(text) for key, text in scene.items()}
+                           for scene in chapter.get("scenes", [])] or None,
             }
         )
     return records
 
 
-def draft_plan_contract(cast_aliases: set[str]):
+def ordered_plan_schema(cast_aliases: set[str], scene: dict[str, Any], *, strict: bool = False) -> dict[str, Any]:
+    """Ollama's (and the built-in runtime's) plan format: one object whose keys a decoder must write in this order.
+
+    A record array accepts its records in any order and may close after any of them; gemma4 12b ended the array after
+    the cast introductions (or the title) in 6 of 10 recorded plans, leaving no chapter. Here the short title, story
+    and ending quotes come first, then every chapter with its scenes, and the long cast introductions last, so a cut
+    or early end loses the introductions (which have a profile-based fallback) instead of the structure. A chapter
+    needs its objective and scenes before the optional states; optional fields stay optional because a constrained
+    model pads with whitespace when it has nothing to write.
+
+    `strict` is the built-in runtime's variant (an OpenAI-compatible strict schema): every key required, and no
+    `minItems`, which the record array it replaces never sent (whether its decoders accept it is unverified).
+    """
+    text = {"type": "string"}
+    alias = {"type": "string", "enum": sorted(cast_aliases)} if cast_aliases else text
+    at_least_one = {} if strict else {"minItems": 1}
+    chapter = strict_object({
+        "index": {"type": "integer"}, "title": text, "objective": text,
+        "scenes": {"type": "array", "items": scene, **at_least_one},
+        "opening": text, "closing": text, "novelty": text,
+    }, None if strict else ["index", "title", "objective", "scenes"])
+    return strict_object({
+        "title": text, "story": text, "ending": {"type": "array", "items": text},
+        "chapters": {"type": "array", "items": chapter, **at_least_one},
+        "cast": {"type": "array", "items": strict_object({"alias": alias, "role": text, "text": text})},
+    })
+
+
+def draft_plan_contract(cast_aliases: set[str], *, tags: bool = False, cast_names: dict[str, str] | None = None,
+                        ordered_strict: bool = False):
+    """ordered_strict: a tags job on the built-in runtime gets the ordered plan object in its strict form instead of
+    the record array (its records ended after the title and casts in 3 of 4 recorded plans, ai_job_2aca2b8c9db1)."""
     def nullable(kind: str) -> dict[str, list[str]]:
         return {"type": [kind, "null"]}
 
-    scene = {
-        "type": "object",
-        "additionalProperties": False,
-        "properties": {
-            "purpose": {"type": "string"},
-            "start": {"type": "string"},
-            "end": {"type": "string"},
-        },
-        "required": ["purpose", "start", "end"],
-    }
+    scene = strict_object({
+        "purpose": {"type": "string"},
+        "start": {"type": "string"},
+        "end": {"type": "string"},
+        # Tags jobs only: the last key, so a cut loses just the weight (docs/notes/ai-draft-pipeline.md).
+        **({"weight": {"type": "string", "enum": list(WEIGHT_VALUES)}} if tags else {}),
+    })
     properties = {
         "kind": {"type": "string", "enum": ["title", "story", "cast", "chapter", "ending"]},
         "index": nullable("integer"),
@@ -139,7 +192,7 @@ def draft_plan_contract(cast_aliases: set[str]):
         "novelty": nullable("string"),
         "scenes": {"type": ["array", "null"], "items": scene},
     }
-    schema = {"type": "object", "additionalProperties": False, "properties": properties, "required": list(properties)}
+    schema = strict_object(properties)
     variants = []
     for kind, fields in {
         "title": ["text"],
@@ -149,13 +202,19 @@ def draft_plan_contract(cast_aliases: set[str]):
         "chapter": ["index", "title", "objective", "scenes", "opening", "closing", "novelty"],
     }.items():
         selected = {"kind": {"type": "string", "enum": [kind]}, **{key: deepcopy(properties[key]) for key in fields}}
-        variants.append({"type": "object", "additionalProperties": False, "properties": selected, "required": list(selected)})
-    response_schema = {
-        "type": "object",
-        "additionalProperties": False,
-        "properties": {"records": {"type": "array", "items": {"anyOf": variants}}},
-        "required": ["records"],
-    }
+        variants.append(strict_object(selected))
+
+    def wrapped(items: list[dict[str, Any]]) -> dict[str, Any]:
+        return strict_object({"records": {"type": "array", "items": {"anyOf": items}}})
+
+    response_schema = wrapped(variants)
+    tags_only: dict[str, Any] = {}
+    if tags:  # tags jobs only (v4.1 payloads stay byte-identical)
+        # Strict structured outputs keep the record array with every key required; Ollama's native format gets the
+        # ordered plan object (docs/notes/ai-draft-pipeline.md).
+        tags_only = relaxed_transport_options(
+            ordered_plan_schema(cast_aliases, scene, strict=True) if ordered_strict else response_schema)
+        response_schema = ordered_plan_schema(cast_aliases, scene)
     # Receive old nullable records and individually usable partial scenes too.
     schema["properties"]["scenes"]["items"] = {**scene, "required": ["purpose"]}
     return deps.LlmRecordContract(
@@ -164,11 +223,15 @@ def draft_plan_contract(cast_aliases: set[str]):
         schema,
         "kind",
         frozenset({"title", "story", "cast", "chapter", "ending"}),
-        legacy_suffix="TITLE/STORY/CAST_CONTEXT/CHAPTER各行の既定形式だけを返す。",
-        legacy_parser=_legacy_plan_records,
+        legacy_suffix=PLAN_LINE_TEMPLATE_WEIGHTED if tags else PLAN_LINE_TEMPLATE,
+        legacy_parser=lambda content: _legacy_plan_records(content, cast_names),
         merge_by_owner=False,
         response_schema_override=response_schema,
         record_extractor=_partial_plan_records,
+        # Read by no later call of the job (the dialogue calls send another schema), so no Anthropic cache write
+        # (decisions/Provider prompt caching for official LLM endpoints.md).
+        prompt_cache=False,
+        **tags_only,
     )
 
 
@@ -208,78 +271,49 @@ def plan_from_records(records: tuple[dict[str, Any], ...]) -> dict[str, Any]:
             )
         )
         if isinstance(record.get("index"), int) and (kind == "chapter" or has_chapter_content):
-            scenes = record.get("scenes") if isinstance(record.get("scenes"), list) else []
-            semantic_beats = [f"開始状態: {scene.get('start', '')} / 目的: {scene.get('purpose', '')} / 終了状態: {scene.get('end', '')}" for scene in scenes if isinstance(scene, dict) and str(scene.get("purpose", "")).strip()]
-            indexed.append(
-                (
-                    record["index"],
-                    {
-                        "title": record.get("title") or "",
-                        "objective": record.get("objective") or "",
-                        "beats": semantic_beats or record.get("beats") or [],
-                        "semantic_scenes": scenes,
-                        "continuity_requirements": record.get("continuity") or [],
-                        "opening_state": record.get("opening") or "",
-                        "closing_state": record.get("closing") or "",
-                        "novelty_requirement": record.get("novelty") or "",
-                    },
-                )
-            )
+            chapter = _plan_chapter(record)
+            previous = next((item for index, item in reversed(indexed) if index == record["index"]), None)
+            if previous is not None and _continues_chapter(previous, record):
+                for key, value in chapter.items():
+                    previous[key] = previous[key] or value
+            else:
+                indexed.append((record["index"], chapter))
     plan["chapters"] = [chapter for _, chapter in sorted(indexed, key=lambda item: item[0])]
     return plan
 
 
-def chapter_detail_contract():
-    schema = {
-        "type": "object",
-        "additionalProperties": False,
-        "properties": {
-            "kind": {"type": "string", "enum": ["development"]},
-            "text": {"type": "string"},
-        },
-        "required": ["kind", "text"],
+def _plan_chapter(record: dict[str, Any]) -> dict[str, Any]:
+    scenes, seen = [], []
+    for scene in record.get("scenes") if isinstance(record.get("scenes"), list) else []:
+        identity = [str(scene.get(key, "")).strip() for key in ("purpose", "start", "end")] if isinstance(
+            scene, dict) else [""]
+        # A scene written again (a sampling loop), or cut while repeating one, adds nothing: it counts once.
+        repeated = any(all(not part or part == other for part, other in zip(identity, earlier)) for earlier in seen)
+        if identity[0] and not repeated:
+            seen.append(identity)
+            scenes.append(scene)
+    semantic_beats = [f"開始状態: {scene.get('start', '')} / 目的: {scene.get('purpose', '')} / 終了状態: {scene.get('end', '')}"
+                      for scene in scenes]
+    # A scene without a readable weight is normal; the beats taken from `beats` have none.
+    weights = [scene_weight(scene.get("weight")) for scene in scenes] if semantic_beats else []
+    return {
+        "title": record.get("title") or "",
+        "objective": record.get("objective") or "",
+        "beats": semantic_beats or record.get("beats") or [],
+        "semantic_scenes": scenes,
+        "beat_weights": weights,
+        "continuity_requirements": record.get("continuity") or [],
+        "opening_state": record.get("opening") or "",
+        "closing_state": record.get("closing") or "",
+        "novelty_requirement": record.get("novelty") or "",
     }
 
-    def legacy(content: str):
-        return [{"kind": "development", "text": raw.strip().split("|", 1)[1]} for raw in content.replace("\r\n", "\n").split("\n") if raw.strip().startswith("DEVELOPMENT|")]
 
-    return deps.LlmRecordContract(
-        "draft-chapter-detail",
-        1,
-        schema,
-        "kind",
-        frozenset({"development"}),
-        legacy_suffix="一行一件のDEVELOPMENT|具体的展開だけを返す。",
-        legacy_parser=legacy,
-        merge_by_owner=False,
-    )
+def _continues_chapter(previous: dict[str, Any], record: dict[str, Any]) -> bool:
+    """A record with the same chapter index that only adds the scenes the first one left out, and no objective of its
+    own, is the rest of that chapter (gemma4 12b writes a chapter's fields, then its scenes, as two records); any
+    other repeated index stays a separate chapter as before."""
+    return not previous["beats"] and not record.get("objective") and bool(record.get("scenes") or record.get("beats"))
 
 
-def context_selection_contract(cast_aliases: set[str], fields: set[str]):
-    schema = {
-        "type": "object",
-        "additionalProperties": False,
-        "properties": {
-            "cast": {"type": "string", "enum": sorted(cast_aliases)},
-            "field": {"type": "string", "enum": sorted(fields)},
-        },
-        "required": ["cast", "field"],
-    }
-
-    def legacy(content: str):
-        selected = parse_context_selection(content, allowed_cast_ids=cast_aliases, allowed_fields=fields)
-        return [{"cast": alias, "field": field} for alias, values in selected.items() for field in sorted(values)]
-
-    return deps.LlmRecordContract(
-        "draft-context-selection",
-        1,
-        schema,
-        "cast",
-        frozenset(cast_aliases),
-        legacy_suffix="必要な項目だけをA|field形式で返し、不要ならNONEとする。",
-        legacy_parser=legacy,
-        merge_by_owner=False,
-    )
-
-
-deps.register(__name__, ["chapter_detail_contract", "context_selection_contract", "draft_plan_contract", "plan_from_records"])
+deps.register(__name__, ["draft_plan_contract", "plan_from_records"])

@@ -1,31 +1,39 @@
 from __future__ import annotations
 
-from server.app_deps import json, math, os, Path, Any, Callable
+from server.app_deps import os, Path, Any, Callable
 from server.registry import deps
+from server.modules.dialogue_text_hygiene import cast_speaker_names, join_text_breaks
 from server.modules.draft_scoped_protocol import parse_scoped_dialogue
+from server.modules.draft_single_stage import (
+    SINGLE_STAGE_MAXIMUM_RATIO, single_stage_header, single_stage_header_tokens, single_stage_line_characters,
+    single_stage_schema, without_header_lines,
+)
 from server.modules.draft_call_fit import fit_dialogue_request
-from server.modules.draft_text_rules import _strict_float
-def _recent_dialogue_context(lines: list[dict[str, Any]], cast_alias_by_id: dict[str, str]) -> dict[str, Any]:
-    """Keep accepted facts visible; fitting reduces new work before dropping history."""
-    recent = lines
-    return {
-        "accepted_spoken_characters": deps.spoken_dialogue_count({"lines": lines}),
-        "recent_complete_lines": deps.draft_dialogue_prompt_records(recent, cast_alias_by_id),
-        "resent_recent_line_count": len(recent),
-    }
+from server.modules.draft_history_fit import compact_ledger, fit_history
+from server.modules.draft_dialogue_prompt import (
+    KEPT_LINE_FIELDS, DialogueExpression, dialogue_expression, dialogue_system_prompt, dialogue_user_message,
+)
+from server.modules.draft_stream_recovery import stopped_stream_records, without_object_break
+from server.modules.draft_tag_lines import finish_tag_lines
+from server.modules.direction_fields import DIRECTION_KEYS, V41_DIRECTION_KEYS
+from server.modules.llm_contracts import relaxed_transport_options, without_property
+from server.modules.llm_degeneration import collapse_repeated_runs
+from server.modules.llm_token_ratio import runs_locally
+from server.modules.llm_tag_policy import strip_tag_markup
+from server.modules.partial_json import extract_source_lines
 
-def _schema_dialogue(records: tuple[dict[str, Any], ...]) -> dict[str, Any]:
+def _schema_dialogue(records: tuple[dict[str, Any], ...], *, tags: bool = False) -> dict[str, Any]:
     """Convert independently validated schema records without losing ownership."""
     lines = []
-    for record in records:
-        speaker = str(record.get("speaker", "")).strip()
-        text = str(record.get("text", "")).strip()
+    for record in map(without_object_break, records):
+        speaker = str(record.get("speaker") or "").strip()  # None: a rejected owner (a conflicting name column)
+        text = collapse_repeated_runs(str(record.get("text", ""))).strip()
         source = str(record.get("source") or "").strip()
         if not speaker or not text:
             continue
-        values = {key: record.get(key) for key in ("emoji", "rate", "gap", "direction", "cue")
+        values = {key: record.get(key) for key in (DIRECTION_KEYS if tags else V41_DIRECTION_KEYS)
                   if record.get(key) is not None}
-        text, values = deps.recover_leaked_json_direction(text, values)
+        text, values = deps.recover_leaked_json_direction(text, values, tags=tags)
         if not text:
             continue
         line = {"character_id": speaker, "text": text, "development_id": source,
@@ -51,24 +59,165 @@ def _schema_stream_enabled(request: deps.DraftRequest) -> bool:
     streaming = structured.get("streaming") if isinstance(structured, dict) else None
     return isinstance(streaming, dict) and streaming.get("state") in {"constrained", "schema_validated"}
 
-def _emoji_schema_example(enabled_by_alias: dict[str, bool], allowed: set[str]) -> dict[str, Any]:
-    lines = []
-    enabled = next((alias for alias, value in enabled_by_alias.items() if value), None)
-    disabled = next((alias for alias, value in enabled_by_alias.items() if not value), None)
-    if enabled and allowed:
-        lines.append({"speaker": enabled, "text": "今日は楽しみだね。",
-                      "emoji": f"{next(iter(sorted(allowed)))}@楽しみ", "rate": "1.00", "gap": "0.70",
-                      "direction": "明るく", "cue": "NORMAL"})
-    if disabled:
-        lines.append({"speaker": disabled, "text": "うん、行こう。", "emoji": None,
-                      "rate": "1.00", "gap": "0.70", "direction": "穏やかに", "cue": "NORMAL"})
-    if not lines:
-        lines.append({"speaker": next(iter(enabled_by_alias), "A"), "text": "うん、行こう。", "emoji": None,
-                      "rate": "1.00", "gap": "0.70", "direction": "穏やかに", "cue": "NORMAL"})
-    return {"D1.1": {"lines": lines}}
-
 def _as_packet_chapters(chapter: dict[str, Any] | list[dict[str, Any]]) -> list[dict[str, Any]]:
     return chapter if isinstance(chapter, list) else [chapter]
+
+
+def _tags_contract_options(
+    tags_job: bool, cues: bool, line_schema: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Tags jobs only (v4.1 payloads stay byte-identical): the strict schema for strict transports, the relaxed line schema
+    (only speaker and text required) for Ollama's native format, and the degeneration stop. The line schema carries `cue`
+    only when the job uses simultaneous cues; a model that is offered it writes its tags there."""
+    if not tags_job:
+        return {}, line_schema
+    if not cues:
+        line_schema = without_property(line_schema, "cue")
+    # No base key is offered (owner decision 2026-12-11): the line-start delivery tag becomes the base. A base a model
+    # still writes is accepted, since the validation schema keeps the key.
+    line_schema = without_property(line_schema, "base")
+    options = relaxed_transport_options(deps.dialogue_developments_schema(line_schema))
+    # Anthropic accepts optional properties: a line leaves out its empty base, gap and cue instead of writing each one
+    # as null, while the usually filled fields stay required (KEPT_LINE_FIELDS). A missing field is read like null.
+    kept = ("speaker", "text", *KEPT_LINE_FIELDS)
+    optional_line = {**line_schema, "required": [key for key in line_schema["properties"] if key in kept],
+                     "properties": {key: (value if key in kept else {"type": "string"})
+                                    for key, value in line_schema["properties"].items()}}
+    options["optional_response_schema_override"] = deps.dialogue_developments_schema(optional_line)
+    return options, {**line_schema, "required": ["speaker", "text"]}
+
+
+def _line_fields(expression: DialogueExpression) -> list[str]:
+    """The optional per-line fields a model proposes; only a tags job proposes a base delivery."""
+    return [expression.field, "base"] if expression.tags_job else [expression.field]
+
+
+def _speaker_maps(
+    cast_alias_by_id: dict[str, str], cast_context: list[dict[str, Any]],
+) -> tuple[set[str], dict[str, str]]:
+    """Speakers a model may name and their cast aliases; a cast name (display name, or a profile name such as the given
+    name) that belongs to one cast member only resolves too."""
+    allowed_speakers = set(cast_alias_by_id.values()) | set(cast_alias_by_id)
+    speaker_aliases = {alias: alias for alias in cast_alias_by_id.values()}
+    speaker_aliases.update(cast_alias_by_id)
+    names = cast_speaker_names(cast_context, "cast")
+    owners: dict[str, set[str]] = {}
+    for alias, values in names.items():
+        for name in values:
+            owners.setdefault(name, set()).add(alias)
+    for name, aliases in owners.items():
+        if len(aliases) == 1 and name not in speaker_aliases:
+            allowed_speakers.add(name)
+            speaker_aliases[name] = next(iter(aliases))
+    return allowed_speakers, speaker_aliases
+
+
+def _dialogue_contract(
+    request: deps.DraftRequest,
+    expression: DialogueExpression,
+    *,
+    cast_alias_by_id: dict[str, str],
+    cast_context: list[dict[str, Any]],
+    development_ids: list[str],
+    single_stage: bool = False,
+) -> deps.LlmRecordContract:
+    tags_job, field, fields = expression.tags_job, expression.field, _line_fields(expression)
+    allowed_speakers, speaker_aliases = _speaker_maps(cast_alias_by_id, cast_context)
+    speaker_names = cast_speaker_names(cast_context, "cast")
+
+    def legacy_dialogue(content):
+        parsed = parse_scoped_dialogue(
+            without_header_lines(content) if single_stage else content, allowed_speakers=allowed_speakers, speaker_aliases=speaker_aliases,
+            expression_control=request.expression_control, speaker_names=speaker_names,
+            # one owned development (the text path's usual case): the app assigns it and any end marker completes it
+            owned_source=development_ids[0] if len(development_ids) == 1 else None)
+        records = []
+        for line in parsed.get("lines", []):
+            values = line.get("integrated_direction") or {}
+            # A name column naming another speaker than the row's: ownership is ambiguous, so the record is rejected
+            # (the manifest records the rejected speaker) and its siblings stay.
+            speaker = None if line.get("speaker_label_conflict") else line["character_id"]
+            records.append({"speaker": speaker, "text": line["text"],
+                            field: values.get(field), **({"base": values.get("base")} if tags_job else {}),
+                            "rate": values.get("rate"),
+                            "gap": values.get("gap"), "direction": values.get("direction"),
+                            "cue": values.get("cue"), "source": line.get("development_id") or next(iter(development_ids), ""),
+                            "source_complete": line.get("source_complete", False)})
+        return records
+
+    nullable = {"type": ["string", "null"]}
+    line_schema = deps.strict_object({
+        "speaker": {"type": "string", "enum": sorted(set(cast_alias_by_id.values()))},
+        "text": {"type": "string"}, **{key: nullable for key in fields}, "rate": nullable, "gap": nullable,
+        "direction": nullable, "cue": nullable,
+    })
+    # The sent schema is the same for every packet of the job (job-wide speakers, no development IDs) so a provider's
+    # prompt cache survives; this packet's IDs are enforced per record by the extractor and the owner aliases.
+    tags_only, sent_schema = _tags_contract_options(tags_job, request.simultaneous_cues, line_schema)
+    response_schema = deps.dialogue_developments_schema(sent_schema)
+    if single_stage:  # the title, cast introductions and outline come first; the extractor reads the developments
+        aliases = sorted(set(cast_alias_by_id.values()))
+        response_schema = single_stage_schema(response_schema, aliases)
+        tags_only = {**tags_only, **{key: single_stage_schema(tags_only[key], aliases) for key in (
+            "strict_response_schema_override", "optional_response_schema_override") if key in tags_only}}
+    validation_schema = {**sent_schema, "properties": {
+        **line_schema["properties"], "source": {"type": "string", "enum": development_ids},
+        "source_complete": {"type": "boolean"},
+    }}
+    contract = deps.LlmRecordContract("draft-dialogue", 2, validation_schema,
+        "source", frozenset(development_ids), legacy_suffix="既定の一発話一行形式で返す。",
+        legacy_parser=legacy_dialogue, merge_by_owner=False,
+        loop_source=lambda content: _loop_text(content, development_ids),
+        response_schema_override=response_schema, prompt_cache=not single_stage,
+        record_extractor=lambda content: deps.extract_required_sources(content, development_ids), **tags_only)
+
+    return contract
+
+
+def _loop_text(content: str, development_ids: list[str]) -> str:
+    """Every streamed line as `speaker|text`, repetitions included, so a loop of two casts trading the same lines is
+    visible to the loop detector."""
+    rows, _ = extract_source_lines(content, development_ids)
+    return "\n".join(f"{row['speaker']}|{row['text']}" for row in rows if row.get("speaker") and row.get("text"))
+
+
+def _progress_text(rows: list[dict[str, Any]], fields: list[str]) -> str:
+    """The streamed records as the one-line-per-utterance text shown while a job runs."""
+    return "\n".join(
+        f"{row.get('cue') or 'NORMAL'}|{row['speaker']}|{row['text']}||" + "|".join(
+            f"{key}={row[key]}" for key in (*fields, "rate", "gap", "direction") if row.get(key) is not None
+        ) for row in rows if row.get("speaker") and row.get("text")
+    )
+
+
+def _record_integration_mode(
+    request: deps.DraftRequest, job_id: str | None, parsed: dict[str, Any], cast_alias_by_id: dict[str, str],
+) -> None:
+    """The first response decides whether a job keeps integrated direction or falls back to the legacy pass."""
+    cast_id_by_alias = {alias: cast_id for cast_id, alias in cast_alias_by_id.items()}
+    valid_fields = sum(
+        deps.usable_integrated_field_count(
+            request,
+            {**line, "character_id": cast_id_by_alias.get(str(line.get("character_id", "")), "")},
+        )
+        for line in parsed.get("lines", [])
+    )
+    if job_id:
+        with deps.DRAFT_JOBS_LOCK:
+            job = deps.DRAFT_JOBS.get(job_id)
+            if isinstance(job, dict) and "integratedDirectionMode" not in job:
+                job["integratedDirectionMode"] = "integrated" if valid_fields else "legacy"
+                job["integratedDirectionFallbackReason"] = (
+                    "" if valid_fields else "first response contained no direction fields"
+                )
+
+
+def dialogue_finish_reason(transport: Any) -> str | None:
+    """How the call ended. A stream the app stopped on purpose (a whitespace run or a repeated phrase) never sees the
+    provider's final event, so its transport reports missing_terminal_event; it is a degeneration stop, not an
+    interrupted connection, and must not be reported as stream_interrupted."""
+    return "degeneration_stop" if "degeneration_stop" in transport.warnings else transport.finish_reason
+
 
 def generate_draft_dialogue(
     request: deps.DraftRequest,
@@ -90,153 +239,42 @@ def generate_draft_dialogue(
     job_id: str | None = None,
     benchmark_seed: int | None = None,
     source_targets: dict[str, int] | None = None,
+    single_stage: bool = False,
+    copy_notice: bool = False,
 ) -> tuple[dict[str, Any], str | None]:
-    _, filler_guidance = deps.draft_expression_guidance(request)
-    existing_lines = accepted_dialogue.get("lines", [])
-    average_line_length = (
-        sum(len(str(line.get("text", ""))) for line in existing_lines) / len(existing_lines)
-        if existing_lines else 45
-    )
-    recommended_line_count = max(1, math.ceil(requested_characters / max(1, average_line_length)))
-    has_accepted = bool(accepted_dialogue.get("lines"))
+    expression = dialogue_expression(request, cast_alias_by_id)
+    tags_job, fields = expression.tags_job, _line_fields(expression)
     packet_chapters = _as_packet_chapters(chapter)
-    development_ids = [str(item).split("|", 1)[0].strip()
-                       for packet_chapter in packet_chapters for item in packet_chapter.get("beats", [])]
-    development_ids = [item for item in development_ids if item]
-    simultaneous_writing_rule = """
-同時発話へ移る合図と、実際に複数人が同時に言う本文を一つの発話行へ混在させない。各行の先頭種別を本文を書く前に決める。合図・カウント・前置きは必ずNORMALの独立行にし、SIM行には最初の一文字から最後の一文字まで全員と同時に発話する本文だけを書く。たとえば一人が「せーの！やっほ〜！」と呼びかけ、もう一人が同時に別の「こんにちは！」を言う場面は、`NORMAL|A|せーの！`、`SIM:S1|A|やっほ〜！`、`SIM:S1|B|こんにちは！` の連続行へ分ける。同時発話メンバーの本文は互いに同じ文章である必要はない。途中の語句だけを同時発話にする制御記号は使わない。
-""" if request.simultaneous_cues else ""
-    emoji_enabled_by_alias = {
-        alias: deps.emoji_enabled_for_cast(request, cast_id)
-        for cast_id, alias in cast_alias_by_id.items()
-    }
-    cue_contract = (
-        "明確な同時発話候補の連続2〜8行だけ、行頭種別へ完全に同じ `SIM:S1` 形式の値を書く。"
-        "SAME_1、S1、H-SAME_1など別形式は禁止。通常行はNORMAL。章のbeatsやテーマが一斉反応、唱和、"
-        "複数人が同時に話す実演を明示する場合は、少なくとも一組を実際の連続SIM行として作る。"
-        if request.simultaneous_cues else "行頭種別は常にNORMAL。"
-    )
-    overlap_contract = (
-        "割り込み、遮り、畳み掛け、前の発話が終わる前の被せが自然な箇所では、先行行のgapへ許容範囲内の負値を使う。"
-        "たとえばBがAへ割り込む二行は、Aの行を`gap=-0.40`、Bの行を通常のgapにする。"
-        "割り込むB自身へ負値を書くと、さらに次のCがBへ被さる逆の意味になるため禁止する。"
-        "テーマやbeatsが被せ発話を明示する場合は、少なくとも一箇所で負のgapを使う。"
-        if request.overlapping_speech else "gapへ負値を書かない。"
-    )
-    policy = deps.performance_direction_policy(request)
-    allowed_ai_emojis = deps.ai_allowed_emojis(request, request.allowed_emojis)
-    performance_rules = deps.performance_direction_prompt_rules(policy)
-    cast_emoji_rules = (
-        "各発話ではrequest_settings.emoji_enabled_by_castをspeakerごとに必ず適用する。"
-        "trueのspeakerでは演技上適切な箇所へemojiを積極的に提案できるが、全行への付与はしない。"
-        "falseのspeakerはemojiを必ずnullまたはNONEにする。"
-    )
-    output_record = (
-        "`NORMAL|A|台詞本文||emoji=NONE|rate=1.00|gap=0.70|direction=穏やかに` または "
-        "`SIM:S1|A|台詞本文||emoji=NONE|rate=1.00|gap=0.70|direction=明るく`"
-        if request.simultaneous_cues else
-        "`NORMAL|A|台詞本文||emoji=NONE|rate=1.00|gap=0.70|direction=穏やかに`"
-    )
-    record_prefix = "NORMALまたはSIM:S1形式" if request.simultaneous_cues else "NORMAL"
-    common_system = """あなたは日本語の音声ドラマ脚本家・演出家です。全体台本の連続した章・展開について新しい台詞だけを書く。これは scena-integrated-draft-forward-v3 プロトコルである。
-global_chapter_outlineとcurrent_packetを守り、未完了のbeatsを会話として前へ進める。会話の往復、具体例、相手の反応、迷い、判断、次の話題への変化を掘り下げ、同じフィラー・語句・句読点の反復で長さを作らない。一発話は約45文字を目安に、自然な一行として書く。
-source_target_charactersとsource_recommended_line_countは展開IDごとの配分であり、総量を一場面で使わない。各場面の配分内で開始状態から終了状態までの具体的な内容を語り、その場面のlinesを閉じてから次のIDへ移る。target_new_spoken_charactersは全場面の合計目安で、最大量を超えて尺を延ばさない。予定行数の前半に具体的な出来事と異なる反応、中盤に疑問・試行・判断、最後にその場面の解決を配置し、解決後に行数を埋める反復を追加しない。
-今回指定されていない後続場面の話題を先取りして詳しく語らない。特に導入では挨拶と見通しまでに留める。既に紹介した話題へ戻る場合も導入をやり直さず、未提示の具体的な出来事や判断へ進む。「これから詳しく話す」「準備はいい？」といった予告だけを重ねず、その場面で実際に内容を語る。
-accepted_dialogue_so_far は既に確定している。内容を変更、要約、復唱、言い換えせず、最後の発話から自然に続く新規部分だけを返す。確定済み台詞を出力へ含めない。
-final_conclusionがfalseの場面では物語や配信全体を終了しない。trueの最終場面だけで結末・配信の締めを成立させ、その後に新しい話題や展開を追加しない。
-completion_ledger に載る完了済み展開は、既に物語上で成立し終えた事実である。再演、再導入、初発見としての扱い、別表現での繰り返しをせず、確定済みの最新状態の後から開始する。
-「…」「!?」「ーっ」などはIrodori-TTSが発話する有効な本文なので、演技上必要ならそのまま使う。台詞本文にはUnicode絵文字を一切出力しない。許可された表情EMOJIだけをemojiフィールドへアンカー形式で提案する。
-theme_or_situation と current_packet の舞台・出来事を最優先し、キャストの職業・背景から作者未指定の事件や世界観を追加しない。
-participating_casts の profile、一人称・二人称・呼び方・relationsを守る。preferences.priority が main の各キャストは supporting より、supporting は standard より、章全体の発話量が多くなるよう配分する。キャスト名は name と完全一致させ、簡体字中国語を混ぜず自然な日本語で書く。
-二人称代名詞と敬称は機械的に連結しない。relations.address があればその呼び方を最優先し、基本の敬称は人名または明示された呼称へだけ付ける。「あなたさん」「君さん」のような不自然な合成呼称は禁止する。
-選別済みの任意設定も使用必須ではなく、自然な場合だけ短く言及できる参考情報である。テーマと現在の会話目的を最優先し、キャスト設定を順番に紹介したり台詞で自己申告させたりしない。無関係な趣味・好物・苦手・職業・過去を新しい話題や事件のきっかけにしない。設定を使わなくても人物像と矛盾しなければ正常であり、作者がテーマ文で明示した設定は題材として優先する。
-""" + simultaneous_writing_rule + performance_rules + cast_emoji_rules
-    schema_example = _emoji_schema_example(emoji_enabled_by_alias, allowed_ai_emojis)
-    schema_system = common_system + """
-出力はcurrent_packetに示された展開IDをキーとするJSON objectだけとする。全展開IDを計画順に一度ずつ必ず返し、各値はlines配列とcompleteを持つobjectとする。場面の終了状態が本文で実際に成立した場合だけcompleteをtrueにする。今回の出力量では途中までの場合はfalseにし、次の場面を始めない。各発話はspeaker、text、emoji、rate、gap、direction、cueを持つ。speakerは短いcast記号とする。展開を完了してから次の展開へ進む。textには発話本文だけを書き、`台詞本文」「emoji":"…」「rate":"…`のように兄弟プロパティを複写しない。
-例: """ + json.dumps(schema_example, ensure_ascii=False, separators=(",", ":"))
-    legacy_system = common_system + """
-各展開を ::SOURCE|展開ID の行で開始し、書き終えたら ::SOURCE_END|同じ展開ID の行で閉じる。
-指定された全展開を順番に書き、source_target_charactersの配分とtarget_new_spoken_charactersの総量を守る。
-出力は一発話一行の """ + output_record + """ とする。行頭種別は本文を書く前に必ず""" + record_prefix + """で決定する。展開IDはSOURCEマーカーだけで示す。章番号は台詞へ書かない。本文に絵文字や@アンカーを書かず、emojiフィールドだけへ書く。gapは""" + overlap_contract + """行頭種別は""" + cue_contract + """SOURCEマーカー以外のJSON、Markdown、見出し、説明は禁止。
-例: NORMAL|A|今日はどうしたの？||emoji=NONE|rate=1.00|gap=0.70|direction=気遣うように"""
-    system = schema_system if _schema_stream_enabled(request) else legacy_system
-    user = {"sections": [
-        {"theme_or_situation": request.theme},
-        {"request_settings": {
-            "protocol_version": "scena-integrated-draft-forward-v3",
-            "performance_ranges": {
-                "speech_rate": [request.performance_speech_rate_min, request.performance_speech_rate_max],
-                "gap_seconds": [request.performance_gap_min, request.performance_gap_max],
-                "negative_gap_allowed": request.overlapping_speech,
-            },
-            # The system prompt already lists the allowed emojis; only their absence is stated here.
-            **({} if deps.emoji_enabled_for_request(request) else {"allowed_emojis": []}),
-            "emoji_enabled_by_cast": emoji_enabled_by_alias,
-            "simultaneous_cues_enabled": request.simultaneous_cues,
-            "filler_guidance": filler_guidance,
-        }},
-        {"participating_casts": cast_context},
-        {"story_bible_and_global_outline": deps.draft_story_outline_context(plan, request.theme)},
-        {"current_packet": packet_chapters},
-        {"previous_chapter_state": continuity_state or "（最初の章。前章はない）"},
-        {"completion_ledger": completion_ledger or {
-            "completed_sources": [], "completed_chapters": [], "confirmed_closing_states": [],
-        }},
-        {"accepted_dialogue_and_current_request": {
-            "minimum_new_spoken_characters": min(remaining_characters, requested_characters),
-            "target_new_spoken_characters": requested_characters,
-            "source_target_characters": source_targets or {},
-            "recommended_new_line_count": recommended_line_count,
-            "accepted_dialogue_so_far": _recent_dialogue_context(
-                accepted_dialogue.get("lines", []), cast_alias_by_id
-            ) if has_accepted else "（まだない）",
-        }},
-    ]}
+    system = dialogue_system_prompt(request, expression, schema=_schema_stream_enabled(request), single_stage=single_stage)
+    if deps.uses_shared_job_block(request):
+        system = deps.draft_shared_job_block(request, cast_context) + system
+    header_tokens = single_stage_header_tokens(len(cast_alias_by_id)) if single_stage else 0
+
+    def build_user(history_start: int, compacted: int) -> dict[str, Any]:
+        return dialogue_user_message(
+            request, expression, cast_context=cast_context, plan=plan, packet_chapters=packet_chapters,
+            requested_characters=requested_characters, remaining_characters=remaining_characters,
+            accepted_dialogue=accepted_dialogue, continuity_state=continuity_state,
+            completion_ledger=compact_ledger(completion_ledger, compacted),
+            cast_alias_by_id=cast_alias_by_id, source_targets=source_targets, history_start=history_start,
+            copy_notice=copy_notice,
+            **({"assumed_line_characters": single_stage_line_characters(request.target_minutes)} if single_stage else {}))
+
+    # A local model reads a bounded history window, whatever its context (draft_history_fit.window_start); a cloud
+    # model keeps the whole history, which its prompt cache reuses.
+    user, _ = fit_history(system, build_user, accepted_dialogue.get("lines", []), list(source_targets or {}),
+                          requested_characters, header_tokens,
+                          len((completion_ledger or {}).get("completed_sources", [])),
+                          window=runs_locally(request.provider, request.model))
     development_ids, requested_characters, output_tokens = fit_dialogue_request(
-        request, system, user, requested_characters, token_budget)
+        request, system, user, requested_characters, token_budget,
+        extra_output_tokens=header_tokens,
+        maximum_ratio=SINGLE_STAGE_MAXIMUM_RATIO if single_stage else None)
+    contract = _dialogue_contract(
+        request, expression, cast_alias_by_id=cast_alias_by_id, cast_context=cast_context,
+        development_ids=development_ids, single_stage=single_stage)
     loop_reason: str | None = None
-    streamed_prefix = ""
-    allowed_speakers = set(cast_alias_by_id.values()) | set(cast_alias_by_id)
-    speaker_aliases = {alias: alias for alias in cast_alias_by_id.values()}
-    speaker_aliases.update(cast_alias_by_id)
-    cast_names = [str(item.get("name", "")).strip() for item in cast_context]
-    for cast in cast_context:
-        name, alias = str(cast.get("name", "")).strip(), str(cast.get("cast", "")).strip()
-        if name and alias and cast_names.count(name) == 1:
-            allowed_speakers.add(name)
-            speaker_aliases[name] = alias
-
-    def legacy_dialogue(content):
-        parsed = parse_scoped_dialogue(content, allowed_speakers=allowed_speakers, speaker_aliases=speaker_aliases)
-        records = []
-        for line in parsed.get("lines", []):
-            values = line.get("integrated_direction") or {}
-            records.append({"speaker": line["character_id"], "text": line["text"],
-                            "emoji": values.get("emoji"), "rate": values.get("rate"),
-                            "gap": values.get("gap"), "direction": values.get("direction"),
-                            "cue": values.get("cue"), "source": line.get("development_id") or next(iter(development_ids), ""),
-                            "source_complete": line.get("source_complete", False)})
-        return records
-
-    nullable = {"type": ["string", "null"]}
-    line_schema = {
-        "type": "object", "additionalProperties": False, "properties": {
-            "speaker": {"type": "string", "enum": sorted(set(cast_alias_by_id.values()))},
-            "text": {"type": "string"}, "emoji": nullable, "rate": nullable, "gap": nullable,
-            "direction": nullable, "cue": nullable,
-        }, "required": ["speaker", "text", "emoji", "rate", "gap", "direction", "cue"],
-    }
-    validation_schema = {**line_schema, "properties": {
-        **line_schema["properties"], "source": {"type": "string", "enum": development_ids},
-        "source_complete": {"type": "boolean"},
-    }}
-    contract = deps.LlmRecordContract("draft-dialogue", 2, validation_schema,
-        "source", frozenset(development_ids), legacy_suffix="既定の一発話一行形式で返す。",
-        legacy_parser=legacy_dialogue, merge_by_owner=False,
-        loop_projection=lambda records: "\n".join(f"{row['speaker']}|{row['text']}" for row in records if row.get('speaker') and row.get('text')),
-        response_schema_override=deps.required_source_schema(development_ids, line_schema),
-        record_extractor=lambda content: deps.extract_required_sources(content, development_ids))
+    streamed_prefix = received = ""
 
     def retain_progress(content: str) -> None:
         nonlocal streamed_prefix
@@ -244,15 +282,19 @@ participating_casts の profile、一人称・二人称・呼び方・relations�
         if on_progress:
             on_progress(content)
 
+    def receive(content: str) -> None:
+        nonlocal received
+        received = content  # the raw text so far; a stop reads its records again from it
+        retain_progress(content)
+
     streamed_records = []
+
     def retain_records(records):
         streamed_records.extend(records)
-        retain_progress("\n".join(
-            f"{row.get('cue') or 'NORMAL'}|{row['speaker']}|{row['text']}||" + "|".join(
-                f"{key}={row[key]}" for key in ("emoji", "rate", "gap", "direction") if row.get(key) is not None
-            ) for row in streamed_records if row.get("speaker") and row.get("text")
-        ))
+        retain_progress(_progress_text(streamed_records, fields))
 
+    parsed: dict[str, Any] | None = None
+    looped = False
     try:
         response = deps.complete_records(
             request,
@@ -264,57 +306,47 @@ participating_casts の profile、一人称・二人称・呼び方・relations�
             temperature=0.8,
             debug_response_path=debug_response_path,
             on_records=retain_records,
-            on_progress=retain_progress,
+            on_progress=receive,
             should_cancel=should_cancel,
             job_id=job_id,
             benchmark_seed=benchmark_seed,
             loop_detector=deps.draft_dialogue_loop_reason,
         )
-        content = "\n".join(
-            f"{row.get('cue') or 'NORMAL'}|{row['speaker']}|{row['text']}||" + "|".join(
-                f"{key}={row[key]}" for key in ("emoji", "rate", "gap", "direction") if row.get(key) is not None
-            ) for row in response.records if row.get("speaker") and row.get("text")
-        )
-        parsed = _schema_dialogue(response.records)
+        content = _progress_text(response.records, fields)
+        raw_text = response.raw_response
+        parsed = _schema_dialogue(response.records, tags=tags_job)
         parsed["_contract_mode"] = response.mode
         parsed["_partial"] = bool(response.transport.partial)
         parsed["_manifest"] = list(response.manifest)
-        parsed["_finish_reason"] = response.transport.finish_reason
+        parsed["_finish_reason"] = dialogue_finish_reason(response.transport)
         parsed["_provider_output_tokens"] = response.transport.usage.get("completionTokens")
     except deps.DraftStreamLoopError as error:
-        content = error.content
+        content, raw_text = error.content, received or error.content
         loop_reason = str(error)
+        looped = True
     except deps.GenerationCancelled:
         raise
     except Exception as error:
         if not streamed_prefix:
             raise
-        content = streamed_prefix
+        content, raw_text = streamed_prefix, received or streamed_prefix
         loop_reason = f"stream interrupted: {type(error).__name__}"
-    if "parsed" not in locals():
-        parsed = _schema_dialogue(tuple(streamed_records or legacy_dialogue(content)))
+    if parsed is None:
+        records = stopped_stream_records(
+            contract, received=received, published=streamed_records, content=content, looped=looped)
+        parsed = _schema_dialogue(tuple(records), tags=tags_job)
         parsed["_contract_mode"] = "schema" if streamed_records else "legacy"
         parsed["_partial"] = bool(loop_reason)
         parsed["_manifest"] = []
+    finish_tag_lines(parsed, raw_text, request.expression_control)
+    if single_stage:
+        parsed["_single_stage_header"] = single_stage_header(raw_text, set(cast_alias_by_id.values()))
     parsed["_requested_sources"] = development_ids
     parsed["_requested_characters"] = requested_characters
-    cast_id_by_alias = {alias: cast_id for cast_id, alias in cast_alias_by_id.items()}
-    valid_fields = sum(
-        deps.usable_integrated_field_count(
-            request,
-            {**line, "character_id": cast_id_by_alias.get(str(line.get("character_id", "")), "")},
-        )
-        for line in parsed.get("lines", [])
-    )
-    if job_id:
-        with deps.DRAFT_JOBS_LOCK:
-            job = deps.DRAFT_JOBS.get(job_id)
-            if isinstance(job, dict) and "integratedDirectionMode" not in job:
-                job["integratedDirectionMode"] = "integrated" if valid_fields else "legacy"
-                job["integratedDirectionFallbackReason"] = (
-                    "" if valid_fields else "first response contained no direction fields"
-                )
+    parsed["_context_capped"] = bool((deps.active_draft_capability_profile() or {}).get("contextCapped"))
+    _record_integration_mode(request, job_id, parsed, cast_alias_by_id)
     return parsed, loop_reason
+
 
 def normalize_draft_dialogue(
     raw: dict[str, Any],
@@ -331,7 +363,8 @@ def normalize_draft_dialogue(
             continue
         character_id = str(raw_line.get("character_id", "")).strip()
         character_id = character_name_to_id.get(character_id, character_id)
-        text = deps.strip_draft_emojis(str(raw_line.get("text", ""))).strip()
+        # A line break inside the spoken text (often the two characters "\n") is joined (LLM output acceptance).
+        text = join_text_breaks(strip_tag_markup(deps.strip_draft_emojis(str(raw_line.get("text", ""))))).strip()
         if character_id not in permitted or not text:
             continue
         normalized = {
@@ -346,9 +379,12 @@ def normalize_draft_dialogue(
         values = raw_line.get("integrated_direction")
         if isinstance(values, dict) and values:
             normalized["integrated_direction"] = dict(values)
-            normalized["integrated_direction_source_text"] = str(
+            # Anchors are matched against the cleaned body, so the reference text loses the same v5 markup.
+            normalized["integrated_direction_source_text"] = join_text_breaks(strip_tag_markup(str(
                 raw_line.get("integrated_direction_source_text", text)
-            )
+            ))).strip()
+        if raw_line.get("integrated_tags_cut") is True:
+            normalized["integrated_tags_cut"] = True
         if raw_line.get("integrated_direction_attempted") is True:
             normalized["integrated_direction_attempted"] = True
             normalized["integrated_direction_origin"] = str(raw_line.get("integrated_direction_origin", ""))
@@ -356,78 +392,10 @@ def normalize_draft_dialogue(
         lines.append(normalized)
     return {"title": str(raw.get("title", "Scene")).strip() or "Scene", "lines": lines}
 
-def assemble_draft_performance(
-    dialogue: dict[str, Any], parsed: dict[str, Any], *, lookahead_lines: list[dict[str, Any]],
-    speech_rate_min: float = deps.LINE_SPEECH_RATE_MIN,
-    speech_rate_max: float = deps.LINE_SPEECH_RATE_MAX,
-    gap_min: float = 0,
-    gap_max: float = 9999,
-    allowed_emojis: set[str] | None = None,
-) -> tuple[list[dict[str, Any]], list[str], list[str], int]:
-    """Accept explicit LLM acting decisions and deterministically apply draft constraints."""
-    performances = parsed.get("performances", {})
-    transitions = parsed.get("transitions", {})
-    constrained = allowed_emojis is not None
-    lines = dialogue.get("lines", [])
-    accepted: list[dict[str, Any]] = []
-    invalid_lines: list[str] = []
-    invalid_transitions: list[str] = []
-    text_corrections = 0
-    for index, line in enumerate(lines):
-        line_id = str(line.get("line_id", ""))
-        performance = performances.get(line_id, {}) if isinstance(performances, dict) else {}
-        performed_text = str(performance.get("performed_text", "")).strip()
-        source_text = str(line.get("text", ""))
-        emoji_free_performed_text = deps.strip_draft_emojis(performed_text)
-        text_matches = emoji_free_performed_text == source_text
-        text_fallback = bool(performed_text) and not text_matches
-        direction = deps.strip_draft_emojis(str(performance.get("stage_direction", ""))).strip()
-        speech_rate = _strict_float(performance.get("speech_rate"))
-        performance_valid = not (
-            not performed_text
-            or not direction
-            or speech_rate is None
-            or (not constrained and not deps.LINE_SPEECH_RATE_MIN <= speech_rate <= deps.LINE_SPEECH_RATE_MAX)
-        )
-        if not performance_valid:
-            invalid_lines.append(line_id)
-        if index + 1 < len(lines):
-            next_id = str(lines[index + 1].get("line_id", ""))
-        elif lookahead_lines:
-            next_id = str(lookahead_lines[0].get("line_id", ""))
-        else:
-            next_id = "END"
-        edge = f"{line_id}->{next_id}"
-        transition = transitions.get(edge, {}) if isinstance(transitions, dict) else {}
-        gap = _strict_float(transition.get("gap_seconds"))
-        transition_valid = gap is not None and (constrained or 0 <= gap <= 9999)
-        if not transition_valid:
-            invalid_transitions.append(edge)
-        if not performance_valid or not transition_valid:
-            continue
-        assert speech_rate is not None and gap is not None
-        final_text = source_text if text_fallback else deps.retain_supported_draft_emojis(
-            performed_text, allowed=allowed_emojis
-        )
-        final_text = deps.enforce_tutting_intent(final_text, direction)
-        accepted.append(
-            {
-                "id": deps.new_id("line"),
-                "characterId": str(line.get("character_id", "")),
-                "text": final_text,
-                "stageDirection": direction,
-                "speechRate": round(max(speech_rate_min, min(speech_rate_max, speech_rate)), 2),
-                "gapSeconds": round(max(gap_min, min(gap_max, gap)), 2),
-                "takes": [],
-                "selectedTakeId": None,
-            }
-        )
-    return (accepted, invalid_lines, invalid_transitions, text_corrections)
 
 deps.register(
     __name__,
     [
-        "assemble_draft_performance",
         "generate_draft_dialogue",
         "normalize_draft_dialogue",
     ],

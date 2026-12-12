@@ -1,4 +1,5 @@
 import type { LoraMix, LoraMixEntry, LoraReference } from "../../types/project";
+import { clamp } from "../shared/number";
 export function effectiveMix(item: { loraMix?: LoraMix | null; lora?: LoraReference | null }): LoraMix {
   if (item.loraMix) return item.loraMix;
   if (!item.lora) return { version: 1, baseWeight: 10000, entries: [] };
@@ -6,7 +7,7 @@ export function effectiveMix(item: { loraMix?: LoraMix | null; lora?: LoraRefere
   return { version: 1, baseWeight: enabled ? 0 : 10000, entries: [{ ...identity, weight: enabled ? 10000 : 0 }] };
 }
 export const mixWeights = (mix: LoraMix) => [mix.baseWeight, ...mix.entries.map((entry) => entry.weight)];
-export function withWeights(mix: LoraMix, weights: number[]): LoraMix {
+function withWeights(mix: LoraMix, weights: number[]): LoraMix {
   return { ...mix, baseWeight: weights[0], entries: mix.entries.map((entry, index) => ({ ...entry, weight: weights[index + 1] })) };
 }
 /** Largest remainders, stable display-order ties; integer arithmetic throughout. */
@@ -47,7 +48,7 @@ export function moveMixBoundary(mix: LoraMix, index: number, left: number): Lora
   const draft = editableMix(mix);
   const weights = mixWeights(draft);
   const total = weights[index] + weights[index + 1];
-  weights[index] = Math.max(MIN_MIX_WEIGHT, Math.min(total - MIN_MIX_WEIGHT, Math.round(left)));
+  weights[index] = clamp(Math.round(left), MIN_MIX_WEIGHT, total - MIN_MIX_WEIGHT);
   weights[index + 1] = total - weights[index];
   return withWeights(draft, weights);
 }

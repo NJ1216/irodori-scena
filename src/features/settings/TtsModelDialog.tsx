@@ -4,6 +4,7 @@ import type { TtsAssetCard, TtsCatalogItem, TtsInstalledVariant, TtsProjectSelec
 import { formatGb } from "../shared/formatBytes";
 import { DialogFooter, DialogHeader, ModalBackdrop } from "../shared/overlays";
 import { TtsModelOperationNotice } from "./TtsModelOperationNotice";
+import { errorMessage } from "../../api-failure";
 
 // eslint-disable-next-line react-refresh/only-export-components -- shared text formatter for the paired registry view.
 export const formatSize = (bytes?: number | null) => (bytes == null ? "容量未取得" : formatGb(bytes));
@@ -46,7 +47,7 @@ export async function switchTtsModel(card: TtsAssetCard, registry: TtsRegistry, 
   try {
     preparationError = await waitForModelPreparation(card.id);
   } catch (error) {
-    preparationError = `準備状況を確認できませんでした: ${(error as Error).message}`;
+    preparationError = `準備状況を確認できませんでした: ${errorMessage(error)}`;
   }
   return { registry: nextRegistry, selection: undefined, preparationError };
 }
@@ -230,7 +231,7 @@ export function TtsModelDialog({
       onChanged(await api.deleteTtsAsset("model", card.id));
       onClose();
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
       setConfirming(false);
     } finally {
       setRemoving(false);
@@ -245,7 +246,7 @@ export function TtsModelDialog({
       if (result.selection) onSelectionChanged(result.selection);
       setMessage(result.preparationError ? `モデルは切り替わりましたが、${result.preparationError}` : "");
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
     } finally {
       setSelecting(false);
     }
@@ -260,7 +261,7 @@ export function TtsModelDialog({
       setMessage("");
     } catch (error) {
       setVariantId(previousVariantId);
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
     } finally {
       setVariantBusy(false);
     }
@@ -276,7 +277,7 @@ export function TtsModelDialog({
       setVariantId(nextCard.activeVariantId ?? nextCard.installedVariants?.[0]?.id ?? "");
       setMessage("");
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
     } finally {
       setVariantBusy(false);
     }

@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 import urllib.error
 import urllib.request
-import uuid
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -13,7 +11,10 @@ from typing import Any
 from server.app_deps import HTTPException
 from server.registry import deps
 from server.modules.llm_runtime_binding import serialized
+from server.modules.llm_call_setup import generic_no_thinking_options
+from server.modules.llm_official_endpoints import chat_completions_endpoint
 from server.modules.llm_probe_response import ProbeResponseError, probe_completion_text, probe_options
+from server.modules.value_checks import is_int
 
 MODEL_TESTS: dict[str, dict[str, Any]] = {}
 MODEL_TEST_CANCEL: dict[str, threading.Event] = {}
@@ -70,10 +71,10 @@ def _local_model_capabilities(selected: dict[str, Any]) -> dict[str, Any]:
     metadata = selected.get("localMetadata") or {}
     if metadata.get("format") == "GGUF":
         context = metadata.get("modelContextLimit")
-        if isinstance(context, int) and not isinstance(context, bool) and context > 0:
+        if is_int(context, 1):
             return {"inputTokenLimit": context, "outputTokenLimit": context,
                     "modelContextLimit": context, "generationMethods": ["chat-completions"],
-                    "source": "model-config", "checkedAt": int(time.time() * 1000)}
+                    "source": "model-config", "checkedAt": deps.now_ms()}
         return {}
     path = Path(str(metadata.get("path", "")))
     try:
@@ -82,11 +83,11 @@ def _local_model_capabilities(selected: dict[str, Any]) -> dict[str, Any]:
         return {}
     text_config = config.get("text_config") if isinstance(config.get("text_config"), dict) else {}
     context = text_config.get("max_position_embeddings") or config.get("max_position_embeddings")
-    if isinstance(context, bool) or not isinstance(context, int) or context <= 0:
+    if not is_int(context, 1):
         return {}
     return {"inputTokenLimit": context, "outputTokenLimit": context,
             "generationMethods": ["chat-completions"], "source": "model-config",
-            "checkedAt": int(time.time() * 1000)}
+            "checkedAt": deps.now_ms()}
 
 
 def _completion(selected: dict[str, Any], cancel: threading.Event) -> str:
@@ -100,8 +101,9 @@ def _completion(selected: dict[str, Any], cancel: threading.Event) -> str:
                "messages": [{"role": "user", "content": "短く『接続確認済み』と答えてください。"}]}
     if not (selected.get("settings") or {}).get("thinking", False) and "reasoning_effort" not in payload:
         payload["reasoning_effort"] = "none"
-    endpoint = request.base_url.rstrip("/")
-    endpoint = endpoint if endpoint.endswith("/chat/completions") else f"{endpoint}/chat/completions"
+    for name, value in generic_no_thinking_options(request, bool((selected.get("settings") or {}).get("thinking"))).items():
+        payload.setdefault(name, value)
+    endpoint = chat_completions_endpoint(request.base_url)
     payload = deps.openai_probe_payload(request, endpoint, payload)
     return probe_completion_text(payload)
 
@@ -122,16 +124,16 @@ def _schema_probe(selected: dict[str, Any], cancel: threading.Event, *, stream: 
     else:
         if not thinking and "reasoning_effort" not in payload:
             payload["reasoning_effort"] = "none"
-        payload["response_format"] = {"type": "json_schema", "json_schema": {
-            "name": "scena_capability_probe", "strict": True, "schema": schema,
-        }}
+        probe_request = SimpleNamespace(provider=selected["provider"], base_url=selected["baseUrl"], model=selected["model"])
+        for name, value in generic_no_thinking_options(probe_request, thinking).items():
+            payload.setdefault(name, value)
+        payload["response_format"] = deps.json_schema_response_format("scena_capability_probe", schema)
     if selected["provider"] == "lmstudio":
         payload["store"] = False
-    endpoint = selected["baseUrl"].rstrip("/")
     if selected["provider"] == "ollama":
-        endpoint = f"{endpoint[:-3] if endpoint.endswith('/v1') else endpoint}/api/chat"
+        endpoint = f"{deps.ollama_api_root(selected['baseUrl'])}/api/chat"
     else:
-        endpoint = endpoint if endpoint.endswith("/chat/completions") else f"{endpoint}/chat/completions"
+        endpoint = chat_completions_endpoint(selected["baseUrl"])
     request = SimpleNamespace(provider=selected["provider"], base_url=selected["baseUrl"],
                               model=selected["model"], api_key=selected["apiKey"])
     try:
@@ -212,7 +214,7 @@ def _run_test(job: dict[str, Any], cancel: threading.Event) -> None:
         nonstream = _schema_probe(selected, cancel, stream=False)
         job["stage"] = "schema_stream"
         streaming = _schema_probe(selected, cancel, stream=True)
-        checked_at = int(time.time() * 1000)
+        checked_at = deps.now_ms()
         if selected["provider"] == "scena-local":
             runtime = deps.local_llm_status()
             if runtime.get("contextSize"):
@@ -230,7 +232,7 @@ def _run_test(job: dict[str, Any], cancel: threading.Event) -> None:
                 raise RuntimeError("VLM MTP engine fallback detected")
         if cancel.is_set():
             raise InterruptedError
-        job.update(state="passed", stage="complete", checkedAt=int(time.time() * 1000),
+        job.update(state="passed", stage="complete", checkedAt=deps.now_ms(),
                    structuredOutput=capabilities["structuredOutput"])
         deps.set_llm_test_status(card_id, {"state": "passed", "checkedAt": job["checkedAt"], "errorCategory": None})
         deps.set_llm_probe(card_id, {
@@ -244,7 +246,7 @@ def _run_test(job: dict[str, Any], cancel: threading.Event) -> None:
     except Exception as error:
         category = "invalid_response" if isinstance(error, (LookupError, json.JSONDecodeError)) else _failure_category(error)
         job.update(state="failed", stage="complete", errorCategory=category, error=" ".join(str(error).split())[:500],
-                   checkedAt=int(time.time() * 1000))
+                   checkedAt=deps.now_ms())
         deps.set_llm_test_status(card_id, {"state": "failed", "checkedAt": job["checkedAt"], "errorCategory": category})
         deps.set_llm_probe(card_id, {"state": "failed", "checkedAt": job["checkedAt"], "errorCategory": category})
     finally:
@@ -266,7 +268,7 @@ def start_llm_model_test(card_id: str) -> dict[str, Any]:
     with MODEL_TEST_LOCK:
         if any(item["state"] not in TERMINAL_STATES for item in MODEL_TESTS.values()):
             raise HTTPException(status_code=409, detail="別のモデルを動作確認中です。")
-        job_id = f"llm_test_{uuid.uuid4().hex[:16]}"
+        job_id = deps.new_id("llm_test", 16)
         job = {"id": job_id, "cardId": card_id, "state": "queued", "stage": "queued",
                "errorCategory": None, "error": None, "checkedAt": None,
                "localBusy": selected["provider"] == "scena-local"}

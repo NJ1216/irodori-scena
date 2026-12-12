@@ -66,6 +66,12 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(self.project, self.before)
         self.assertEqual(self.calls, [])
 
+    def test_preview_sends_the_sample_text_without_v5_tags(self):
+        self.character["sampleText"] = "[calm]やあ"
+        preview.start_preview(self.request())
+        preview._run(*self.queue[0])
+        self.assertEqual(self.calls[0]["text"], "やあ")
+
     def test_completed_preview_uses_fixed_seed_empty_caption_and_custom_text(self):
         started = preview.start_preview(self.request())
         preview._run(*self.queue[0])

@@ -52,3 +52,14 @@ describe("setSelectedLineNumericField", () => {
     expect(updated.scenes[0].lines.map((item) => item.speechRate)).toEqual([undefined, undefined, 1.8]);
   });
 });
+
+describe("v5 CFG keys in batch adjustment", () => {
+  it("steps styleCfg and tagCfg from the project value or the scale fallback", () => {
+    const base = { ...project([line("one"), line("two", { tagCfg: 2 })]), settings: { speechRate: 1, styleCfg: 6 } } as StudioProject;
+    const styled = adjustSelectedLineNumericField(base, ["one"], "styleCfg", [1]);
+    expect(styled.scenes[0].lines[0].styleCfg).toBe(6.1);
+    const tagged = adjustSelectedLineNumericField(base, ["one", "two"], "tagCfg", [-1]);
+    expect(tagged.scenes[0].lines.map((item) => item.tagCfg)).toEqual([4.9, 1.9]);
+    expect(setSelectedLineNumericField(base, ["one"], "tagCfg", 3).scenes[0].lines[0].tagCfg).toBe(3);
+  });
+});

@@ -18,7 +18,7 @@ from server.app import (
     DraftRequest,
     GenerationCancelled,
     active_draft_job,
-    cancel_draft_job,
+    cancel_ai_job,
     openai_json_completion,
     require_tts_available,
     run_draft_job,
@@ -27,6 +27,13 @@ from server.modules import export_service
 
 
 class DraftCancellationTests(unittest.TestCase):
+    def setUp(self):
+        # These cases exercise the hierarchical pipeline (planning, then dialogue packets) with short targets, which
+        # would otherwise take the one-call short-draft path (tests/test_draft_single_stage.py covers that path).
+        hierarchical = patch("server.modules.draft_forward_job.single_stage_eligible", return_value=False)
+        hierarchical.start()
+        self.addCleanup(hierarchical.stop)
+
     def test_tts_allows_the_ai_direction_job_that_owns_the_render(self) -> None:
         job_id = "ai_direction_render_owner_test"
         other_job_id = "draft_job_other_render_test"
@@ -128,7 +135,6 @@ class DraftCancellationTests(unittest.TestCase):
         with (
             patch("server.modules.workspace.draft_debug_directory", return_value=Path("/tmp")),
             patch("server.modules.draft_algorithms.safe_draft_chapter_characters", return_value=100),
-            patch("server.modules.draft_planning.select_draft_optional_context", return_value={"cast-a": set()}),
             patch("server.modules.draft_planning.create_draft_plan", autospec=True, return_value=plan),
             patch("server.modules.draft_dialogue.generate_draft_dialogue", side_effect=fake_dialogue),
             patch("server.modules.draft_algorithms.has_excessive_draft_repetition", return_value=False),
@@ -154,7 +160,7 @@ class DraftCancellationTests(unittest.TestCase):
                 DRAFT_JOBS.pop(job_id, None)
 
     def test_cancellation_closes_the_active_llm_response(self) -> None:
-        job_id = "draft_job_close_response_test"
+        job_id = "ai_job_close_response_test"
 
         class FakeResponse:
             closed = False
@@ -166,15 +172,25 @@ class DraftCancellationTests(unittest.TestCase):
         with DRAFT_JOBS_LOCK:
             DRAFT_JOBS[job_id] = {
                 "id": job_id,
+                "mode": "draft",
                 "status": "generating",
                 "cancelRequested": False,
+                "appendedSceneIds": ["draft-scene"],
+                "chunks": [{"id": "chunk"}],
+                "completedChunks": 1,
             }
         with DRAFT_LLM_RESPONSES_LOCK:
             DRAFT_LLM_RESPONSES[job_id] = response
         try:
-            result = cancel_draft_job(job_id)
+            with patch(
+                "server.modules.project_repository.read_project", return_value={"title": "", "scenes": [{"id": "user-scene"}, {"id": "draft-scene"}]}
+            ), patch("server.modules.project_repository.write_project") as write_project:
+                result = cancel_ai_job(job_id)
             self.assertTrue(result["cancelRequested"])
             self.assertTrue(response.closed)
+            self.assertEqual(result["status"], "cancelled")
+            self.assertEqual(result["completedChunks"], 0)
+            self.assertEqual([scene["id"] for scene in write_project.call_args.args[0]["scenes"]], ["user-scene"])
         finally:
             with DRAFT_JOBS_LOCK:
                 DRAFT_JOBS.pop(job_id, None)
@@ -182,7 +198,7 @@ class DraftCancellationTests(unittest.TestCase):
                 DRAFT_LLM_RESPONSES.pop(job_id, None)
 
     def test_cancellation_closes_connection_while_waiting_for_headers(self) -> None:
-        job_id = "draft_job_header_wait_cancel_test"
+        job_id = "ai_job_header_wait_cancel_test"
         request = DraftRequest(
             base_url="http://127.0.0.1:9999/v1",
             model="test-model",
@@ -215,6 +231,7 @@ class DraftCancellationTests(unittest.TestCase):
         with DRAFT_JOBS_LOCK:
             DRAFT_JOBS[job_id] = {
                 "id": job_id,
+                "mode": "draft",
                 "status": "generating",
                 "cancelRequested": False,
                 "appendedSceneIds": [],
@@ -241,8 +258,9 @@ class DraftCancellationTests(unittest.TestCase):
                 worker = threading.Thread(target=request_headers)
                 worker.start()
                 self.assertTrue(started.wait(1))
-                cancelled = cancel_draft_job(job_id)
+                cancelled = cancel_ai_job(job_id)
                 self.assertEqual(cancelled["status"], "cancelled")
+                self.assertEqual(cancelled["completedChunks"], 0)
                 self.assertTrue(connection.closed)
                 worker.join(1)
             self.assertFalse(worker.is_alive())

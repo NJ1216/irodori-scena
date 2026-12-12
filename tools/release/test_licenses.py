@@ -24,6 +24,27 @@ class LicenseTest(unittest.TestCase):
         self.assertEqual(inventory[mf_id]["license"], "mit")
         self.assertEqual(inventory[anime_id]["license"], "mit")
         self.assertEqual(inventory[anime_id]["status"], "collected")
+        v5_ids = ("download:Aratako/Irodori-TTS-v5-Small@c3d7e80b0a139367c55c366b1b66106fed10ba06",
+                  "download:Aratako/Irodori-TTS-v5-Small-Quantized@7d55569c9b1c54fc2713a4cf93e8d7d21187b3f1")
+        for identity in v5_ids:
+            self.assertIn(identity, entries)
+            self.assertEqual((inventory[identity]["license"], inventory[identity]["status"]), ("mit", "collected"))
+        quantized_ids = ("download:Aratako/Irodori-TTS-v4-Small-Quantized@4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab",
+                         "download:Aratako/Irodori-TTS-v4.1-Small-Quantized@ef04e6c3ba56138ae23e86a2eabc004f76990e37")
+        for identity in quantized_ids:
+            self.assertIn(identity, entries)
+            self.assertEqual((inventory[identity]["license"], inventory[identity]["status"]), ("mit", "collected"))
+        mlx = [identity for identity in entries if identity.startswith("download:mlx-community/") or identity.startswith("download:mlx-audio@") or identity == "download:pypi:mlx-audio@0.5.0"]
+        for identity in ("download:Aratako/Irodori-TTS@89f9d8fbd4d51ea019867ee1197725ede1df13c5", "download:Aratako/Irodori-TTS@2cb61fbec0594815809cb59ed01487b1c7157060",
+                         "download:google/gemma-4-31B-it-assistant@627c5ec1458b9086b841a91e0512fd31fd2fbbf1", "download:ggml-org/llama.cpp@b10647", "download:cudart-llama-bin-win-cuda-12.4-x64@b10647", "download:llvm-openmp-bundled-in-llama-cpp-windows@b10647",
+                         "download:DanielSWolf/rhubarb-lip-sync@9b9573cd21b253c9ba58739bbd1aa0b50b991bff"):
+            self.assertEqual(inventory[identity]["status"], "collected")
+        self.assertEqual(len(mlx), 15)
+        self.assertEqual(inventory["download:sony/silentcipher@a1c4d021905e0dc5b24be5f68db5fc4dba410ee1"]["status"], "collected")
+        for identity in mlx:
+            self.assertEqual(inventory[identity]["status"], "collected")
+            self.assertNotEqual(inventory[identity]["license"], "UNKNOWN")
+        self.assertEqual(inventory["download:mlx-community/gemma-4-31b-it-nvfp4@a0a935b105621b98907915fa12f05348bb9c3c24"]["license"], "gemma")
         self.assertFalse(any("Irodori-TTS-500M-v2" in identity for identity in entries))
         self.assertFalse(any("Irodori-TTS-500M-v2" in identity for identity in inventory))
 

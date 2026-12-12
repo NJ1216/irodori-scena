@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import server.app  # noqa: F401
-from server.modules import draft_packet_budget, draft_schedule, llm_transport, llm_retry_budget, runtime_state
+from server.modules import draft_schedule, llm_transport, llm_retry_budget, runtime_state
 from server.modules.draft_dialogue_job import DraftDialogueRun
 from server.modules.draft_scoped_protocol import parse_scoped_dialogue
 from server.modules.llm_session_usage import begin_llm_operation, record_llm_call, session_usage
@@ -69,9 +69,12 @@ class DraftGenerationBudgetTests(unittest.TestCase):
         run.developments = [[f"{source}|展開" for source in run.planned_targets]]
         run.drafted = []
         run.calls, run.call_limit = 5, 9
+        _, sources, _, _ = run.select()
+        self.assertEqual(sources, ["D1"])  # an unfinished scene continues before the next one starts
+        run.accepted = 5616 - 480  # at the target without the ending: no continuation, the next scene starts
         selected, sources, _, _ = run.select()
-        self.assertEqual(sources, ["D2"])
-        self.assertEqual(selected, ["D2|展開"])
+        self.assertEqual((sources, selected, run.recovery_queue), (["D2"], ["D2|展開"], []))
+        run.accepted = 2821
         run.coverage_queue.clear()
         run.recovery_queue.clear()
         _, sources, _, _ = run.select()
@@ -94,27 +97,6 @@ class DraftGenerationBudgetTests(unittest.TestCase):
         run.stop_reason = "draft_no_usable_output"
         self.assertEqual(run.completion_reasons(), "")
         self.assertEqual(run.stop_reason, "")
-
-    def test_call_prediction_adapts_to_semantic_plan_and_capacity(self):
-        targets = {"D1": 500, "D2": 500, "D3": 500, "D4": 500}
-        self.assertEqual(draft_packet_budget.predicted_packet_calls(targets, 2_000, 4), 1)
-        self.assertEqual(draft_packet_budget.predicted_packet_calls(targets, 900, 4), 4)
-        self.assertEqual(draft_packet_budget.predicted_packet_calls(targets, 2_000, 2), 2)
-
-    def test_three_minutes_uses_two_packets_including_every_source_and_ending(self):
-        request = SimpleNamespace(target_minutes=3, speech_rate=1.2, line_gap=0.7)
-        target = draft_packet_budget.duration_character_target(request)
-        self.assertLess(target, 1296)
-        limit = draft_packet_budget.packet_call_limit(target, 1426)
-        self.assertEqual(limit, 2)
-        pending = [["D1|挨拶", "D2|自己紹介"], ["D3|応答", "AUTHOR_ENDING|結び"]]
-        first = draft_packet_budget.next_packet(pending=pending, calls=0, accepted=0,
-            generation_target=target, max_block=1426, max_calls=limit, planned_targets={})
-        second = draft_packet_budget.next_packet(pending=[[], pending[1]], calls=1, accepted=first[1],
-            generation_target=target, max_block=1426, max_calls=limit, planned_targets={})
-        self.assertEqual(first[0] + second[0], pending[0] + pending[1])
-        self.assertTrue(second[-1])
-        self.assertLessEqual(first[1] + second[1], target + 1)
 
     def test_plain_protocol_retains_sources_and_only_closed_sources_are_complete(self):
         response = ("::SOURCE|D1\nNORMAL|A|こんにちは。||rate=bad|direction=明るく\n"

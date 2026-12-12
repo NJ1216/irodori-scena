@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from server.app import (
     AiDirectionRequest, DraftRequest, build_direction_capability_profile,
-    build_draft_capability_profile, dialogue_output_token_budget, reduce_ollama_context,
+    build_draft_capability_profile, reduce_ollama_context,
     prepare_draft_llm_call, select_direction_context,
 )
 
@@ -26,10 +26,10 @@ class LlmCapabilityProfileTests(unittest.TestCase):
     def setUp(self) -> None:
         settings = patch("server.modules.llm_registry.resolve_llm_settings", return_value={})
         load = patch("server.modules.ollama_context.load_ollama_allocation", return_value=32768)
-        settings.start()
-        load.start()
-        self.addCleanup(settings.stop)
-        self.addCleanup(load.stop)
+        cap = patch("server.modules.ollama_memory.ollama_context_cap", return_value=None)  # no HTTP to a real Ollama
+        for item in (settings, load, cap):
+            item.start()
+            self.addCleanup(item.stop)
     def tearDown(self) -> None:
         from server.registry import deps
         deps.DRAFT_LLM_THREAD_CONTEXT.capability_profile = None
@@ -173,7 +173,8 @@ class LlmCapabilityProfileTests(unittest.TestCase):
         self.assertGreater(profile["predictedCalls"], 1)
 
     def test_adaptive_long_jobs_expand_output_with_context_and_minimize_calls(self) -> None:
-        expected = {5: (32768, 30720, 1), 30: (32768, 30720, 2), 60: (32768, 30720, 3)}
+        # Targets follow duration_character_target (5/30/60 min: 1,520/9,120/18,240 characters, plus 10% headroom).
+        expected = {5: (32768, 30720, 1), 30: (32768, 30720, 1), 60: (32768, 30720, 2)}
         for minutes, values in expected.items():
             request = ollama_request().model_copy(update={"target_minutes": minutes})
             with self.subTest(minutes=minutes), \
@@ -195,11 +196,6 @@ class LlmCapabilityProfileTests(unittest.TestCase):
         self.assertEqual(profile["effectiveContext"], 32768)
         self.assertIn("取得失敗", profile["fallbackReason"])
 
-    def test_dialogue_budget_matches_character_conversion_and_profile_cap(self) -> None:
-        self.assertEqual(dialogue_output_token_budget(5000, 30000), 6144)
-        self.assertEqual(dialogue_output_token_budget(5000, 4096), 4096)
-        self.assertGreater(dialogue_output_token_budget(10000, 30000, dynamic_output=True), 6144)
-
     def test_non_ollama_keeps_compatible_limits(self) -> None:
         request = ollama_request().model_copy(update={"provider": "openai"})
         profile = build_draft_capability_profile(request)
@@ -211,7 +207,7 @@ class LlmCapabilityProfileTests(unittest.TestCase):
             profile = build_draft_capability_profile(request)
         self.assertEqual(profile["contextCeiling"], 16384)
         self.assertFalse(profile["contextApplied"])
-        self.assertEqual(profile["maxChunkCharacters"], 2160)
+        self.assertEqual(profile["maxChunkCharacters"], 640)  # one call covers the 2-minute target (608 characters)
         self.assertLessEqual(profile["outputTokenLimit"], 6144)
 
     def test_huge_openai_context_never_raises_product_quality_limits(self) -> None:
@@ -221,7 +217,7 @@ class LlmCapabilityProfileTests(unittest.TestCase):
                 "server.modules.llm_registry.resolve_llm_settings", return_value={"contextLimit": context_limit}
             ):
                 profile = build_draft_capability_profile(request)
-            self.assertEqual(profile["maxChunkCharacters"], 2160)
+            self.assertEqual(profile["maxChunkCharacters"], 640)
             self.assertLessEqual(profile["outputTokenLimit"], 6144)
 
     def test_adaptive_external_uses_discovered_output_limit(self) -> None:

@@ -8,9 +8,11 @@ import os
 import anyio
 from uuid import UUID
 
-from server.app_deps import hashlib, json, shutil, threading, time, uuid4, Path, Any, HTTPException
+from server.app_deps import json, shutil, threading, time, uuid4, Path, Any, HTTPException
+from server.modules.file_hash import file_sha256
 from server.modules.history_coalescing import coalesce_auto_render, coalesce_generation_group, prune_unreferenced_blobs
 from server.modules.history_pending import PendingCaptures
+from server.modules.history_scope import _mutates_media, _project_part, _scope_for
 from server.modules.pronunciation_dictionary import DICTIONARY_LOCK
 from server.modules.history_targets import batch_delete_media_targets as _batch_delete_media_targets
 from server.modules.history_targets import line_delete_media_targets as _line_delete_media_targets
@@ -30,41 +32,6 @@ _HISTORY: dict[str, list[dict[str, Any]]] = {"script": [], "characters": [], "pr
 _CURSOR = {scope: 0 for scope in _HISTORY}
 _RESTORING = False
 _PENDING = PendingCaptures()
-
-
-def _scope_for(path: str, method: str) -> str | None:
-    if method not in {"POST", "PUT", "PATCH", "DELETE"}:
-        return None
-    if path.endswith("/overlap-mix") or path.endswith("/cue-mix"):
-        # These endpoints only populate disposable derived-audio caches.
-        return None
-    if path.startswith("/api/pronunciation-dictionary"):
-        return "pronunciation"
-    if path.startswith("/api/characters") or path == "/api/project/apply-global-cast-updates":
-        # Candidate preview/cleanup is deliberately temporary UI state.
-        return None if "/candidates" in path else "characters"
-    if (
-        path == "/api/project"
-        or path in {"/api/project/metadata", "/api/project/settings"}
-        or path.startswith("/api/scenes/")
-        or path.startswith("/api/lines/")
-        or path == "/api/project/switch-characters"
-    ):
-        return "script"
-    if path in {"/api/project/clear-takes", "/api/project/import-script", "/api/lines/cleanup-takes"}:
-        return "script"
-    return None
-
-
-def _mutates_media(path: str, method: str) -> bool:
-    return (
-        any(
-            fragment in path
-            for fragment in ("/generate", "/regenerate", "/takes/", "/cue-mix", "/overlap-mix", "/clear-takes", "/cleanup-takes")
-        )
-        or path == "/api/lines/batch-delete"
-        or (method == "DELETE" and path.startswith("/api/scenes/"))
-    )
 
 
 def _session_root() -> Path:
@@ -127,11 +94,7 @@ def end_history_session() -> None:
 
 
 def _copy_blob(source: Path) -> str:
-    hasher = hashlib.sha256()
-    with source.open("rb") as stream:
-        while chunk := stream.read(1024 * 1024):
-            hasher.update(chunk)
-    digest = hasher.hexdigest()
+    digest = file_sha256(source)
     target = _session_root() / "blobs" / digest
     if not target.exists():
         temporary = target.with_suffix(".tmp")
@@ -201,14 +164,6 @@ def _same(first: dict[str, Any], second: dict[str, Any]) -> bool:
     ) == _project_part(_project_from_snapshot(second), second["scope"])
 
 
-def _project_part(value: dict[str, Any], scope: str) -> Any:
-    if scope == "characters":
-        return value.get("characters")
-    if scope == "pronunciation":
-        return value.get("pronunciationDictionary")
-    return {key: item for key, item in value.items() if key not in {"revision", "characters"}}
-
-
 def _project_from_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
     digest = snapshot["files"].get("project.json")
     if digest is None:
@@ -255,7 +210,6 @@ def _live_metadata_matches(snapshot: dict[str, Any]) -> bool:
         if actual_files != expected_files:
             return False
     return True
-
 
 
 def capture_history_before(scope: str | None, include_media: bool = False, media_targets: list[str] | None = None) -> dict[str, Any] | None:

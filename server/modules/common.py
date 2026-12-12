@@ -1,13 +1,26 @@
 from __future__ import annotations
 
+import _socket
+import os
 import socket
 
-from server.app_deps import hashlib, http, time, Path, Any, Callable, urlsplit, uuid4
+from server.app_deps import http, time, Path, Any, Callable, urlsplit, uuid4
 from server.registry import deps
+from server.modules.file_hash import file_sha256
 from server.modules.anthropic_messages import MessagesResponse, outgoing_request
 
 # Bound a silent connection, not the total duration of a long script.
 LLM_SOCKET_TIMEOUT_SECONDS = 600
+# Winsock's shutdown() does not wake a thread already blocked in select()/recv()
+# on that socket; only closesocket() cancels it. POSIX wakes the reader on
+# shutdown, and closing a descriptor another thread still polls risks it being
+# reused, so the handle is released early only on Windows. Windows has a tiny
+# form of that risk too: a reader that has read the handle value but not yet
+# entered select() could meet a new socket given the same value. It is accepted
+# because the window is a few instructions long, the reader sees the closed
+# value on every later call (the close marks the socket closed first), and the
+# alternative is a reader that stays blocked until the server lets go.
+RELEASE_SOCKET_HANDLE_ON_CANCEL = os.name == "nt"
 
 
 class GenerationCancelled(RuntimeError):
@@ -44,12 +57,29 @@ def close_draft_llm_response(job_id: str) -> None:
             stream_socket.shutdown(socket.SHUT_RDWR)
         except OSError:
             pass
+        if RELEASE_SOCKET_HANDLE_ON_CANCEL:
+            _release_socket_handle(stream_socket)
     close = getattr(response, "close", None)
     if callable(close):
         try:
             close()
         except OSError:
             pass
+
+
+def _release_socket_handle(stream_socket: Any) -> None:
+    """Close the OS handle now, even while the response's file object still references it.
+
+    socket.close() defers the real close until every makefile() reader is closed,
+    so the base class close is called directly; it also marks the socket closed,
+    which keeps the reader's later close from touching a reused handle.
+    """
+    if not isinstance(stream_socket, socket.socket):
+        return
+    try:
+        _socket.socket.close(stream_socket)
+    except OSError:
+        pass
 
 
 def _raise_if_draft_cancelled(should_cancel: Callable[[], bool] | None) -> None:
@@ -66,7 +96,9 @@ def openai_http_post(
     also interrupts DNS/TCP/TLS setup and the wait for response headers.
     """
     _raise_if_draft_cancelled(should_cancel)
-    endpoint, body, headers, anthropic_stream = outgoing_request(endpoint, body, headers)
+    # prepare_call sets this for the call; a request that never went through it keeps the cache markers.
+    endpoint, body, headers, anthropic_stream = outgoing_request(
+        endpoint, body, headers, cache=getattr(deps.DRAFT_LLM_THREAD_CONTEXT, "prompt_cache", True))
     parsed = urlsplit(endpoint)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         raise RuntimeError("LLM endpoint must be an HTTP or HTTPS URL.")
@@ -107,17 +139,13 @@ def now_ms() -> int:
     return int(time.time() * 1000)
 
 
-def new_id(prefix: str) -> str:
-    return f"{prefix}_{uuid4().hex[:12]}"
+def new_id(prefix: str, length: int = 12) -> str:
+    return f"{prefix}_{uuid4().hex[:length]}"
 
 
 def audio_digest(path: Path) -> str:
     """Return a stable SHA-256 identity for a local reference WAV."""
-    digest = hashlib.sha256()
-    with path.open("rb") as audio:
-        for chunk in iter(lambda: audio.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return file_sha256(path)
 
 
 deps.register(

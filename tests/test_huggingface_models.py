@@ -15,7 +15,7 @@ from unittest.mock import Mock, patch
 import server.app  # noqa: F401
 from fastapi import HTTPException
 
-from server.modules import huggingface_metadata, huggingface_models, huggingface_preparation
+from server.modules import huggingface_metadata, huggingface_models, huggingface_partials, huggingface_preparation
 
 
 class HuggingFaceModelsTests(unittest.TestCase):
@@ -303,6 +303,114 @@ class HuggingFaceModelsTests(unittest.TestCase):
             self.assertEqual(state["downloadedBytes"], len(payload))
             self.assertGreater(len(ranges), 2)
             self.assertFalse((target / "weights.part.json").exists())
+
+    def _download_with_existing_files(self, root: Path, payload: bytes, revision: str = "revision") -> tuple[dict, list[int]]:
+        """Run a whole repository download against byte-range responses; return the state and progress seen per request."""
+        digest = __import__("hashlib").sha256(payload).hexdigest()
+        info = SimpleNamespace(sha=revision, tags=["mlx"], library_name="mlx", id="org/model", siblings=[
+            SimpleNamespace(rfilename="weights.gguf", size=len(payload), lfs=SimpleNamespace(sha256=digest))])
+        state = {"state": "queued", "downloadedBytes": 0, "totalBytes": 0}
+        seen: list[int] = []
+
+        class Response(io.BytesIO):
+            status = 206
+            def __enter__(self): return self
+            def __exit__(self, *_args: object) -> None: self.close()
+
+        def respond(request: object, **_options: object) -> Response:
+            seen.append(state["downloadedBytes"])
+            start, end = (int(value) for value in request.get_header("Range").removeprefix("bytes=").split("-"))
+            return Response(payload[start:end + 1])
+
+        with (
+            patch("server.modules.constants.LOCAL_LLM_ROOT", root),
+            patch.object(huggingface_models, "HfApi") as api,
+            patch.object(huggingface_models, "MIN_PARALLEL_FILE_BYTES", 4),
+            patch.object(huggingface_models, "DOWNLOAD_PARALLELISM", 4),
+            patch.object(huggingface_models.urllib.request, "urlopen", side_effect=respond),
+            patch("server.modules.local_llm_storage.rebuild_local_llm_discovery"),
+            patch("server.modules.llm_registry.register_local_llm_card", return_value={"id": "card"}),
+            patch.object(huggingface_models, "_token", return_value=None),
+        ):
+            api.return_value.model_info.return_value = info
+            huggingface_models._download_repo("org/model", state, threading.Event())
+        return state, seen
+
+    def test_verified_existing_file_is_kept_instead_of_counted_and_downloaded_again(self) -> None:
+        # STUDIO-PC 2026-12-11: the finished GGUF was already in the managed folder. Progress started at
+        # 14.6 GB / 14.6 GB (100%) and rose to 16.0 GB / 14.6 GB while every byte was fetched again.
+        payload = b"abcdefghijklmnopqrstuvwxyz"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "local-llm"
+            folder = root / "models" / "org--model"
+            folder.mkdir(parents=True)
+            (folder / "weights.gguf").write_bytes(payload)
+            state, seen = self._download_with_existing_files(root, payload)
+            self.assertEqual(state["state"], "complete")
+            self.assertEqual(seen, [])
+            self.assertEqual((state["downloadedBytes"], state["totalBytes"]), (len(payload), len(payload)))
+
+    def test_existing_file_that_fails_verification_is_fetched_again_from_zero(self) -> None:
+        payload = b"abcdefghijklmnopqrstuvwxyz"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "local-llm"
+            folder = root / "models" / "org--model"
+            folder.mkdir(parents=True)
+            (folder / "weights.gguf").write_bytes(b"x" * len(payload))
+            state, seen = self._download_with_existing_files(root, payload)
+            self.assertEqual(state["state"], "complete")
+            self.assertEqual(seen[0], 0)
+            self.assertLessEqual(max(seen), len(payload))
+            self.assertEqual(state["downloadedBytes"], len(payload))
+            self.assertEqual((folder / "weights.gguf").read_bytes(), payload)
+
+    def test_partial_of_another_revision_counts_nothing_the_downloader_discards(self) -> None:
+        payload = b"abcdefghijklmnopqrstuvwxyz"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "local-llm"
+            folder = root / "models" / "org--model"
+            folder.mkdir(parents=True)
+            # A preallocated full-size partial whose manifest names an older revision.
+            (folder / "weights.gguf.part").write_bytes(b"\0" * len(payload))
+            (folder / "weights.gguf.part.json").write_text(json.dumps(
+                {"size": len(payload), "revision": "older", "completed": [7, 7, 7, 5]}))
+            state, seen = self._download_with_existing_files(root, payload)
+            self.assertEqual(seen[0], 0)
+            self.assertEqual(state["downloadedBytes"], len(payload))
+
+    def test_verification_names_the_file_and_advances_progress_then_resets_on_mismatch(self) -> None:
+        good, bad = b"a" * 10, b"b" * 6
+        files = [SimpleNamespace(rfilename="kept.gguf", size=10, lfs={"sha256": __import__("hashlib").sha256(good).hexdigest()}),
+                 SimpleNamespace(rfilename="stale.gguf", size=6, lfs={"sha256": "0" * 64})]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "kept.gguf").write_bytes(good)
+            (root / "stale.gguf").write_bytes(bad)
+            state: dict = {"downloadedBytes": 0, "currentFile": None}
+            seen: list[tuple] = []
+            original = huggingface_partials.hashlib.sha256
+
+            def recording():
+                digest = original()
+                class Recorder:
+                    def update(self, chunk: bytes) -> None:
+                        digest.update(chunk)
+                        seen.append((state["currentFile"], state["downloadedBytes"]))
+                    def hexdigest(self) -> str:
+                        return digest.hexdigest()
+                return Recorder()
+
+            with patch.object(huggingface_partials, "HASH_CHUNK_BYTES", 4), \
+                    patch.object(huggingface_partials.hashlib, "sha256", side_effect=recording):
+                kept, pending = huggingface_models.download_resume_plan(root, files, "rev", threading.Event(), state)
+        self.assertEqual([item.rfilename for item in pending], ["stale.gguf"])
+        self.assertEqual(kept, 10)
+        self.assertEqual(state["downloadedBytes"], 10)
+        self.assertEqual({name for name, _ in seen}, {"kept.gguf", "stale.gguf"})
+        self.assertTrue(all(value <= 16 for _, value in seen))
+        progress = [value for name, value in seen if name == "kept.gguf"]
+        self.assertEqual(progress, sorted(progress))
+        self.assertGreater(len(set(progress)), 1)
 
     def test_startup_cleanup_only_removes_expired_partial_cache(self) -> None:
         with tempfile.TemporaryDirectory() as directory, patch("server.modules.constants.LOCAL_LLM_ROOT", Path(directory)):

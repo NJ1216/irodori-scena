@@ -5,7 +5,7 @@ import type { LoraMix } from "../../types/project";
 import { DecodedAudioPlayer, type DecodedAudioPlaybackControl } from "../shared/decodedAudioPlayer";
 
 type Job = { id: string; status: "generating" | "completed" | "cancelled" | "failed"; audioUrl?: string | null; error?: string | null };
-export function auditionPayload(character: Character, mix: LoraMix, project: StudioProject) {
+function auditionPayload(character: Character, mix: LoraMix, project: StudioProject) {
   const { quality, steps, textCfg, voiceCfg, captionCfg } = project.settings;
   return { characterId: character.id, referenceVersion: character.referenceVersion ?? 0, loraMix: mix, settings: { quality, steps, speechRate: 1, textCfg, voiceCfg, captionCfg: captionCfg ?? 3 } };
 }

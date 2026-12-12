@@ -2,7 +2,7 @@ import type { LlmConnection, StudioProject } from "../../types";
 import { DialogFooter, DialogHeader, ModalBackdrop } from "../shared/overlays";
 import type { ProjectEditSession, ProjectOperation } from "../studio/projectEditSession";
 import { AiDirectionProgressDialog } from "./AiDirectionProgressDialog";
-import { EmojiSection, ModeSection, NumberRangesSection, RangeSection, TakeSection } from "./AiDirectionSections";
+import { DirectionCastTagSettings, EmojiSection, ModeSection, NumberRangesSection, RangeSection, TakeSection } from "./AiDirectionSections";
 import { useAiDirectionForm } from "./useAiDirectionForm";
 
 type Props = {
@@ -44,9 +44,10 @@ export function AiDirectionDialog({ project, projectSession, connection, onClose
           <div className="ai-direction-form">
             <RangeSection lines={lines} start={form.start} end={form.end} overwriteExisting={form.overwriteExisting} onStart={form.setStart} onEnd={form.setEnd} onToggleOverwrite={() => form.setOverwriteExisting((value) => !value)} />
             <ModeSection selected={selected} removed={form.removed} onToggle={form.toggleDirectionMode} />
-            {selected.emoji && <EmojiSection allowed={form.allowed} setAllowed={form.setAllowed} targetCasts={form.targetCasts} castEmoji={form.castEmoji} setCastEmoji={form.setCastEmoji} />}
-            {(selected.rate || selected.gap) && <NumberRangesSection step={3 + Number(selected.emoji)} selected={selected} ranges={form.ranges} error={form.rangeError} errorField={form.rangeErrorField} onChange={form.setRange} />}
-            <TakeSection step={3 + Number(selected.emoji) + Number(selected.rate || selected.gap)} takeMode={form.takeMode} onChange={form.setTakeMode} />
+            {form.castStep && form.tags && <DirectionCastTagSettings step={3} characters={form.targetCasts} enabled={form.castTag} onChange={form.setCastTag} />}
+            {form.castStep && !form.tags && <EmojiSection allowed={form.allowed} setAllowed={form.setAllowed} targetCasts={form.targetCasts} castEmoji={form.castEmoji} setCastEmoji={form.setCastEmoji} />}
+            {(selected.rate || selected.gap) && <NumberRangesSection step={3 + Number(form.castStep)} selected={selected} ranges={form.ranges} error={form.rangeError} errorField={form.rangeErrorField} onChange={form.setRange} />}
+            <TakeSection step={3 + Number(form.castStep) + Number(selected.rate || selected.gap)} takeMode={form.takeMode} onChange={form.setTakeMode} />
           </div>
           <DialogFooter className="ai-direction-actions">
             <button type="button" className="button-secondary" onClick={onClose}>

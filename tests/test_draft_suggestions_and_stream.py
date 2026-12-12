@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from server.app import (
     DRAFT_JOBS, DRAFT_JOBS_LOCK, DraftRequest, LineAssistantRequest, ThemeSuggestionRequest, GenerationCancelled,
-    draft_cast_alias, draft_cast_context, cancel_draft_job, ensure_draft_not_cancelled, openai_text_completion,
+    draft_cast_alias, draft_cast_context, cancel_ai_job, ensure_draft_not_cancelled, openai_text_completion,
     openai_stream_text_completion, parse_generated_lines, suggest_theme_completion,
 )
 from server.modules.assistant_routes import line_assistant_completion
@@ -468,22 +468,30 @@ class DraftSuggestionsAndStreamTests(unittest.TestCase):
                 )
 
     def test_only_running_draft_job_accepts_cancellation(self) -> None:
-        job_id = "draft_job_cancel_test"
+        job_id = "ai_job_cancel_test"
         with DRAFT_JOBS_LOCK:
             DRAFT_JOBS[job_id] = {
                 "id": job_id,
+                "mode": "draft",
                 "status": "generating",
                 "cancelRequested": False,
+                "appendedSceneIds": ["draft-scene"],
+                "completedChunks": 1,
             }
         try:
-            result = cancel_draft_job(job_id)
+            with patch(
+                "server.modules.project_repository.read_project", return_value={"title": "", "scenes": [{"id": "user-scene"}, {"id": "draft-scene"}]}
+            ), patch("server.modules.project_repository.write_project") as write_project:
+                result = cancel_ai_job(job_id)
             self.assertTrue(result["cancelRequested"])
+            self.assertEqual(result["completedChunks"], 0)
+            self.assertEqual([scene["id"] for scene in write_project.call_args.args[0]["scenes"]], ["user-scene"])
             with self.assertRaises(GenerationCancelled):
                 ensure_draft_not_cancelled(job_id)
             with DRAFT_JOBS_LOCK:
                 DRAFT_JOBS[job_id]["status"] = "completed"
             with self.assertRaises(HTTPException) as error:
-                cancel_draft_job(job_id)
+                cancel_ai_job(job_id)
             self.assertEqual(error.exception.status_code, 409)
         finally:
             with DRAFT_JOBS_LOCK:

@@ -17,6 +17,7 @@ from server.modules import local_llm_runtime, local_llm_storage, omlx_environmen
 from server.modules.local_llm_runtime import local_llm_capabilities, resolve_local_llm_request
 from server.modules.models import ModelListRequest, ThemeSuggestionRequest
 from server.modules.local_llm_storage import _scan_library
+from server.modules.omlx_hot_cache_sizing import HotCacheDecision
 
 
 class LocalLlmCapabilityTests(unittest.TestCase):
@@ -31,11 +32,60 @@ class LocalLlmCapabilityTests(unittest.TestCase):
             command = local_llm_runtime._runtime_command()
         self.assertEqual(command, [str(runtime_python), "/app/omlx-sidecar.py"])
 
-    def test_hot_cache_budget_tracks_the_memory_guard_without_ssd_cache(self) -> None:
-        self.assertEqual(local_llm_runtime._hot_cache_size("safe"), "2GB")
-        self.assertEqual(local_llm_runtime._hot_cache_size("balanced"), "4GB")
-        self.assertEqual(local_llm_runtime._hot_cache_size("aggressive"), "8GB")
-        self.assertEqual(local_llm_runtime._hot_cache_size("off"), "2GB")
+    def test_running_runtime_restarts_only_when_the_hot_cache_size_changes(self) -> None:
+        for changed in (False, True):
+            with (
+                self.subTest(changed=changed),
+                patch.dict(os.environ, {"SCENA_LOCAL_LLM_ENDPOINT": ""}),
+                patch.object(local_llm_runtime, "require_builtin_llm"),
+                patch.object(local_llm_runtime, "RUNTIME_PROCESS", SimpleNamespace(poll=lambda: None)),
+                patch.object(local_llm_runtime, "RUNTIME_MEMORY_GUARD", "safe"),
+                patch.object(local_llm_runtime, "RUNTIME_ID", "rt"),
+                patch.object(local_llm_runtime, "RUNTIME_SIZED_MODEL", "gemma"),
+                patch.object(local_llm_runtime, "hot_cache_needs_restart", return_value=changed) as needs,
+                patch.object(local_llm_runtime, "local_llm_status", return_value={"state": "ready"}),
+                patch.object(local_llm_runtime, "stop_local_llm") as stop,
+                patch.object(local_llm_runtime.platform, "system", return_value="Linux"),
+            ):
+                try:
+                    local_llm_runtime.start_local_llm("safe", runtime_id="rt", model_id="gemma", settings={"contextLimit": 4096})
+                except Exception:
+                    pass  # the restart path stops at the platform check
+                needs.assert_called_once_with("gemma", {"contextLimit": 4096}, "safe")
+                self.assertEqual(stop.called, changed)
+
+    def test_launch_passes_the_sized_ram_only_hot_cache_and_logs_it(self) -> None:
+        launched = []
+
+        def popen(args, **kwargs):
+            launched.append((args, kwargs["env"]))
+            return SimpleNamespace(poll=lambda: 1)
+
+        decision = HotCacheDecision(123456789, "holds a 8192-token job prompt")
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.dict(os.environ, {"SCENA_LOCAL_LLM_ENDPOINT": ""}),
+            patch.object(local_llm_runtime, "require_builtin_llm"),
+            patch.object(local_llm_runtime.platform, "system", return_value="Darwin"),
+            patch.object(local_llm_runtime.platform, "machine", return_value="arm64"),
+            patch.object(local_llm_runtime, "_runtime_command", return_value=["omlx"]),
+            patch.object(local_llm_runtime, "_select_runtime_port", return_value=43125),
+            patch("server.modules.constants.LOCAL_LLM_ROOT", Path(directory)),
+            patch("server.modules.local_llm_storage.rebuild_local_llm_discovery", return_value=Path(directory)),
+            patch.object(local_llm_runtime, "decide_hot_cache", return_value=(decision, "SCENA hot cache: note")) as decide,
+            patch.object(local_llm_runtime, "stop_local_llm"),
+            patch.object(local_llm_runtime, "RUNTIME_PROCESS", None),
+            patch.object(local_llm_runtime, "RUNTIME_SIZED_MODEL", None),
+            patch.object(local_llm_runtime.subprocess, "Popen", side_effect=popen),
+        ):
+            with self.assertRaises(Exception):
+                local_llm_runtime.start_local_llm("balanced", model_id="gemma", settings={"contextLimit": 4096})
+            log_text = (Path(directory) / "logs" / "omlx.log").read_text(encoding="utf-8")
+        decide.assert_called_once_with("gemma", {"contextLimit": 4096}, "balanced")
+        args, env = launched[0]
+        self.assertEqual(args[args.index("--hot-cache-max-size") + 1], "123456789")
+        self.assertEqual(env["OMLX_HOT_CACHE_ONLY"], "1")
+        self.assertIn("SCENA hot cache: note", log_text)
 
     def test_mac_memory_profiles(self) -> None:
         for memory in (16, 24, 32, 64):

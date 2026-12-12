@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-from server.app_deps import Header, HTTPException, StreamingResponse, threading
+from server.app_deps import Header, HTTPException, threading
+from server.modules.llm_expression_mode import with_expression_control
+from server.modules.progress_events import sse_response
 from server.registry import deps
 
 
 @deps.app.post("/api/lines/assistant/suggest-v2")
 def suggest_script_assistant_instruction(request: deps.ScriptAssistantApiRequest) -> dict[str, str]:
-    internal = deps.ScriptAssistantRequest.model_validate(request.model_dump())
+    internal = with_expression_control(deps.ScriptAssistantRequest.model_validate(request.model_dump()))
     random_idea = not internal.instruction.strip()
     project = deps.read_project()
     groups = deps.prepare_script_assistant_groups(project, internal)
@@ -32,7 +34,7 @@ def suggest_script_assistant_instruction(request: deps.ScriptAssistantApiRequest
             }, max_tokens=900, temperature=0.35,
         ))
     except RuntimeError as error:
-        raise HTTPException(status_code=502, detail=str(error)) from error
+        raise HTTPException(status_code=502, detail=deps.user_facing_message(error)) from error
     instruction = next((row.get("value") for row in result.records if row.get("value")), None)
     if not instruction:
         raise HTTPException(status_code=502, detail="LLMから利用できる要望文を取得できませんでした。")
@@ -43,16 +45,20 @@ def suggest_script_assistant_instruction(request: deps.ScriptAssistantApiRequest
 def start_script_assistant_job(request: deps.ScriptAssistantApiRequest) -> dict:
     deps.evict_terminal_jobs(deps.SCRIPT_ASSISTANT_JOBS, deps.SCRIPT_ASSISTANT_JOBS_LOCK)
     deps.evict_script_assistant_proposals()
-    internal = deps.ScriptAssistantRequest.model_validate(request.model_dump())
+    internal = with_expression_control(deps.ScriptAssistantRequest.model_validate(request.model_dump()))
     if deps.active_draft_job() or deps.active_export_job() or deps.active_script_assistant_job():
         raise HTTPException(status_code=409, detail="別のAI処理またはエクスポートが進行中です。")
     project = deps.read_project()
     deps.prepare_script_assistant_groups(project, internal)
     job_id = deps.new_id("script_assistant_job")
+    # Admission like AI draft / AI direction: a busy runtime (LoRA training, model test) answers their 409 here.
+    logical = deps.resolve_logical_llm_request(internal)
+    deps.begin_llm_operation(job_id, "AI台本編集", logical.provider, logical.model)
     job = {
         "id": job_id, "status": "planning", "phase": "starting", "message": "AI台本編集を開始しています…",
         "overallProgress": 0.0, "cancelRequested": False, "startedAt": deps.now_ms(),
         "operation": internal.operation, "request": internal.model_dump(), "sourceProject": project,
+        "expressionControl": internal.expression_control,
     }
     with deps.SCRIPT_ASSISTANT_JOBS_LOCK:
         deps.SCRIPT_ASSISTANT_JOBS[job_id] = job
@@ -74,12 +80,7 @@ def get_script_assistant_job(job_id: str) -> dict:
 
 @deps.app.get("/api/lines/assistant/jobs/{job_id}/events")
 def stream_script_assistant_job(job_id: str, last_event_id: str | None = Header(default=None, alias="Last-Event-ID")):
-    get_script_assistant_job(job_id)
-    sequence = int(last_event_id) if last_event_id and last_event_id.isdigit() else 0
-    return StreamingResponse(
-        deps.stream_progress(get_script_assistant_job, job_id, sequence), media_type="text/event-stream",
-        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
-    )
+    return sse_response(get_script_assistant_job, job_id, last_event_id)
 
 
 @deps.app.post("/api/lines/assistant/jobs/{job_id}/cancel")

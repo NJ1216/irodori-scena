@@ -1,0 +1,38 @@
+---
+library_name: mlx-audio
+base_model:
+- Aratako/Irodori-TTS-v4.1-Small-MF
+tags:
+- mlx
+- japanese
+pipeline_tag: text-to-speech
+---
+
+# mlx-community/Irodori-TTS-v4.1-Small-MF-fp16
+
+This model was converted to MLX format from [Aratako/Irodori-TTS-v4.1-Small-MF](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-MF) using [mlx-audio version **0.5.4**](https://github.com/Blaizzy/mlx-audio).
+
+## Use with mlx-audio
+
+```bash
+pip install -U mlx-audio
+```
+
+### Command line
+
+```bash
+python -m mlx_audio.tts.generate --model mlx-community/Irodori-TTS-v4.1-Small-MF-fp16 --text "こんにちは、Irodori TTSのMLX版です。" --ref_audio reference.wav
+```
+
+### Python
+
+```python
+from mlx_audio.tts.generate import generate_audio
+
+generate_audio(
+    text="こんにちは、Irodori TTSのMLX版です。",
+    model="mlx-community/Irodori-TTS-v4.1-Small-MF-fp16",
+    ref_audio="reference.wav",
+    file_prefix="output",
+)
+```

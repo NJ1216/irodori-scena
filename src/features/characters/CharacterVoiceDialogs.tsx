@@ -1,14 +1,13 @@
-import { revealVoiceSampleEmojis } from "./voiceSampleEmojiVisibility";
 import { useRef, useState } from "react";
 import type { VoiceDesignEmotion } from "../../types";
 import type { CharactersViewModel } from "./useCharactersViewModel";
 import { AudioPlaybackBar, type DecodedAudioPlaybackControl } from "./AudioPlaybackBar";
-import { EmojiPalette } from "../script/EmojiPalette";
+import { VoiceSampleInserter } from "./VoiceSampleInserter";
 import { DialogFooter, DialogHeader } from "../shared/overlays";
 import { VoiceCandidateActionGroup } from "./VoiceCandidateActionGroup";
 import { CharacterMemoField } from "./CharacterMemoField";
 import { VoiceDesignForm, VoiceDesignTip } from "./VoiceDesignForm";
-import { VoiceDesignGenerationControls } from "./VoiceDesignGenerationControls";
+import { VoiceDesignEmotionControls, VoiceDesignGenerationControls } from "./VoiceDesignGenerationControls";
 import { ReferenceLengthNotice } from "./ReferenceLengthNotice";
 import { VoiceSuggestionDialog, WavImportDialog } from "./CharacterVoiceSubDialogs";
 import { FieldError, FormError } from "../shared/InlineValidation";
@@ -104,28 +103,8 @@ function EmotionCandidateActions({ model, emotion, label, hasCandidates, onGener
 }
 
 function EmotionStep({ model }: { model: CharactersViewModel }) {
-  const {
-    project,
-    baselineCandidateId,
-    emotionTexts,
-    setEmotionTexts,
-    suggestedEmotionTexts,
-    setSuggestedEmotionTexts,
-    emotionCandidateIds,
-    setEmotionCandidateIds,
-    generateEmotion,
-    keywords,
-    voiceDesignValue,
-    count,
-    baselineSpeechRate,
-    voiceDesignTextCfg,
-    voiceDesignVoiceCfg,
-    voiceDesignCaptionCfg,
-    supportsRuntimeCfg,
-    beginCandidatePlayback,
-    endCandidatePlayback,
-    voiceDesignValidation,
-  } = model;
+  const { project, baselineCandidateId, emotionTexts, setEmotionTexts, suggestedEmotionTexts, setSuggestedEmotionTexts, emotionCandidateIds, setEmotionCandidateIds, generateEmotion, keywords, voiceDesignValue, count, emotionGenerationSettings, beginCandidatePlayback, endCandidatePlayback, voiceDesignValidation } =
+    model;
   if (!baselineCandidateId) return null;
   return (
     <section className="voice-design-emotions voice-design-step">
@@ -134,6 +113,7 @@ function EmotionStep({ model }: { model: CharactersViewModel }) {
           <span>3</span>感情を追加
         </h3>
       </div>
+      <VoiceDesignEmotionControls model={model} />
       {emotions.map(([emotion, label]) => {
         const clips = project.candidates.filter((candidate) => candidate.kind === "emotion" && candidate.emotion === emotion && candidate.referenceCandidateId === baselineCandidateId);
         const textareaId = `voice-design-${emotion}-text`;
@@ -141,18 +121,7 @@ function EmotionStep({ model }: { model: CharactersViewModel }) {
           <div className="voice-emotion" key={emotion}>
             <span className="voice-emotion-label">
               <label htmlFor={textareaId}>{label}の台詞</label>
-              <EmotionCandidateActions
-                model={model}
-                emotion={emotion}
-                label={label}
-                hasCandidates={clips.length > 0}
-                onGenerate={() =>
-                  void generateEmotion(emotion, keywords, voiceDesignValue, count, {
-                    speechRate: baselineSpeechRate,
-                    ...(supportsRuntimeCfg ? { textCfg: voiceDesignTextCfg, voiceCfg: voiceDesignVoiceCfg, captionCfg: voiceDesignCaptionCfg } : {}),
-                  })
-                }
-              />
+              <EmotionCandidateActions model={model} emotion={emotion} label={label} hasCandidates={clips.length > 0} onGenerate={() => void generateEmotion(emotion, keywords, voiceDesignValue, count, emotionGenerationSettings)} />
             </span>
             <textarea
               className={suggestedEmotionTexts.has(emotion) ? "is-ai-suggested" : ""}
@@ -257,7 +226,7 @@ function SaveVoiceDesignAction({ model, onSaved }: { model: CharactersViewModel;
 }
 
 function BaselineSetupStep({ model, collapsed, hasGenerated, onToggle }: { model: CharactersViewModel; collapsed: boolean; hasGenerated: boolean; onToggle: () => void }) {
-  const { busy, suggestingVoice, setVoiceSuggestionOpen, voiceDesignValue, setVoiceDesignValue, voiceDesignSuggestedFields, sampleText, setSampleText, sampleTextSuggested, setSampleTextSuggested, sampleTextInput, insertSampleTextEmoji, voiceDesignValidation } = model;
+  const { busy, suggestingVoice, setVoiceSuggestionOpen, voiceDesignValue, setVoiceDesignValue, voiceDesignSuggestedFields, sampleText, setSampleText, sampleTextSuggested, setSampleTextSuggested, sampleTextInput, insertSampleText, voiceDesignValidation } = model;
   return (
     <section className={`voice-design-step voice-design-setup-step${collapsed ? " is-collapsed" : ""}`}>
       <div className="voice-design-step-heading">
@@ -278,7 +247,7 @@ function BaselineSetupStep({ model, collapsed, hasGenerated, onToggle }: { model
       </div>
       <div className="voice-design-setup-content" aria-hidden={collapsed} inert={collapsed}>
         <div className="voice-design-setup-content-body">
-          <VoiceDesignForm value={voiceDesignValue} suggested={voiceDesignSuggestedFields} notesError={voiceDesignValidation.fieldError("notes")} onChange={setVoiceDesignValue} />
+          <VoiceDesignForm value={voiceDesignValue} suggested={voiceDesignSuggestedFields} notesError={voiceDesignValidation.fieldError("notes")} styleNotesError={voiceDesignValidation.fieldError("styleNotes")} expressionControl={model.expressionControl} onChange={setVoiceDesignValue} />
           <div className={`voice-design-field${sampleTextSuggested ? " is-ai-suggested" : ""}`}>
             <span className="voice-design-field-label">
               <label htmlFor="voice-design-audition-text">基準用の試聴台詞</label>
@@ -298,10 +267,7 @@ function BaselineSetupStep({ model, collapsed, hasGenerated, onToggle }: { model
             />
             <FieldError message={voiceDesignValidation.fieldError("sampleText")} />
           </div>
-          <details className="voice-sample-emoji-inserter" onToggle={(event) => revealVoiceSampleEmojis(event.currentTarget)}>
-            <summary>表情EMOJIを挿入</summary>
-            <EmojiPalette onInsert={insertSampleTextEmoji} />
-          </details>
+          <VoiceSampleInserter input={sampleTextInput} onText={insertSampleText} />
         </div>
       </div>
     </section>

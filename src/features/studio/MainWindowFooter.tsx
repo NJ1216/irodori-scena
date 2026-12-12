@@ -12,14 +12,15 @@ import { discardGpuSamples, emptyGpuUtilizationState, updateGpuUtilization } fro
 import { TokenUsageMenu } from "./TokenUsageMenu";
 import { initialMemorySnapshot } from "../../acceleratorTopology";
 import { MasterAudioControls } from "../shared/MasterAudioControls";
-import { ExpressionPaletteMenu } from "./ExpressionPaletteMenu";
+import { ExpressionPaletteMenu, type ExpressionInsertResult } from "./ExpressionPaletteMenu";
+import type { ExpressionEntry } from "../expression/expressionCatalog";
 
 const INITIAL_REFRESH_INTERVAL_MS = 250;
 const INITIAL_REFRESH_WINDOW_MS = 2_000;
 const RESOURCE_REFRESH_INTERVAL_MS = 1_000;
 const USAGE_REFRESH_INTERVAL_MS = 5_000;
 
-export function MainWindowFooter({ onInsertEmoji }: { onInsertEmoji: (emoji: string) => void }) {
+export function MainWindowFooter({ onInsertEmoji, onInsertExpression }: { onInsertEmoji: (emoji: string) => void; onInsertExpression: (entry: ExpressionEntry) => ExpressionInsertResult }) {
   const [memory, setMemory] = useState<MemorySnapshot>(initialMemorySnapshot);
   const [gpu, setGpu] = useState(() => updateGpuUtilization(emptyGpuUtilizationState, memory.gpuUtilizationPercent, memory.sampledAt));
   const [usage, setUsage] = useState<LlmSessionUsage | null>(null);
@@ -110,7 +111,7 @@ export function MainWindowFooter({ onInsertEmoji }: { onInsertEmoji: (emoji: str
       </div>
       <nav className="main-window-footer-menu" aria-label="アプリケーションメニュー">
         <TokenUsageMenu usage={usage} onReset={resetUsage} />
-        <ExpressionPaletteMenu onInsertEmoji={onInsertEmoji} />
+        <ExpressionPaletteMenu onInsertEmoji={onInsertEmoji} onInsertExpression={onInsertExpression} />
 
         <div className="main-window-footer-item main-window-shortcut-menu">
           <button type="button" aria-label="ショートカット">

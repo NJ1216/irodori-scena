@@ -3,13 +3,14 @@ import { api, HISTORY_APPLIED_EVENT } from "../../api";
 import type { Character, PronunciationDictionaryChangeResult, PronunciationDictionaryEntry } from "../../types";
 import { useDictionaryScopeChanges } from "./useDictionaryScopeChanges";
 import { useDictionarySuggestions } from "./useDictionarySuggestions";
+import { errorMessage } from "../../api-failure";
 
 let cachedEntries: PronunciationDictionaryEntry[] | null = null;
 let cachedSuggestReadings = globalThis.localStorage?.getItem("pronunciation-suggest-readings") !== "false";
 
 export type ChangeDictionary = (request: Parameters<typeof api.changePronunciationDictionary>[0]) => Promise<PronunciationDictionaryChangeResult>;
 
-export function cacheSuggestReadings(next: boolean) {
+function cacheSuggestReadings(next: boolean) {
   cachedSuggestReadings = next;
   globalThis.localStorage?.setItem("pronunciation-suggest-readings", String(next));
 }
@@ -82,7 +83,7 @@ export function usePronunciationDictionary(characters: Character[], onNotice: (m
         cachedEntries = result;
         setEntries(result);
       } catch (error) {
-        onNotice(`辞書を読み込めません: ${(error as Error).message}`);
+        onNotice(`辞書を読み込めません: ${errorMessage(error)}`);
       } finally {
         setLoaded(true);
       }

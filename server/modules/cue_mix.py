@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import threading
 import wave
 from pathlib import Path
@@ -10,6 +9,8 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from server.modules.file_hash import file_sha256
+from server.modules.atomic_files import write_json_atomic
 from server.registry import deps
 from server.native_processing import mix_pcm_members_wav
 
@@ -42,17 +43,10 @@ def _load_audio_identities() -> None:
 
 
 def _save_audio_identities() -> None:
-    path = _identity_index_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
     records = [
         {"path": key[0], "size": key[1], "mtimeNs": key[2], "sha256": value} for key, value in _AUDIO_IDENTITIES.items()
     ]
-    try:
-        temporary.write_text(json.dumps(records, separators=(",", ":")), encoding="utf-8")
-        os.replace(temporary, path)
-    finally:
-        temporary.unlink(missing_ok=True)
+    write_json_atomic(_identity_index_path(), records, indent=None, separators=(",", ":"), ensure_ascii=True, trailing_newline=False)
 
 
 def _mix_lock(signature: str) -> threading.Lock:
@@ -68,11 +62,7 @@ def audio_file_identity(path: Path) -> str:
         cached = _AUDIO_IDENTITIES.get(key)
     if cached is not None:
         return cached
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(chunk)
-    identity = digest.hexdigest()
+    identity = file_sha256(path)
     with _AUDIO_IDENTITIES_GUARD:
         stale = [candidate for candidate in _AUDIO_IDENTITIES if candidate[0] == key[0] and candidate != key]
         for candidate in stale:

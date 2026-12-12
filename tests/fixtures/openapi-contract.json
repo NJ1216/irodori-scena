@@ -150,6 +150,10 @@
     ],
     [
       "GET",
+      "/api/llm/recommended-model"
+    ],
+    [
+      "GET",
       "/api/llm/registry"
     ],
     [
@@ -896,6 +900,7 @@
     "UpdateCharacterRequest",
     "UpdateReferenceRequest",
     "ValidationError",
+    "VoiceDesignCurrentSelects",
     "VoiceDesignModel",
     "VoiceDesignSuggestionApiRequest",
     "WorkspaceRequest"

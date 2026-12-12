@@ -4,9 +4,13 @@ from server.modules.script_line_deletion_routes import delete_lines  # noqa: F40
 
 from server.app_deps import secrets, time, Path, Any, Callable, HTTPException
 from server.registry import deps
+from server.modules.annotation_filter import text_for_model
+from server.modules.base_delivery import checked_base_delivery, with_base_delivery
 from server.modules.line_synthesis_inputs import line_speech_timing, line_spoken_text
+from server.modules.line_cfg_resolution import resolve_effective_cfg, sampling_project_settings as forwarded_project_settings
 from server.modules.lora_reference import generation_lora
 from server.modules.lora_mix import generation_mix
+from server.modules.line_insertion import _add_cue_member_locked, _insert_line_locked
 from server.modules.take_restoration import validate_take_execution, validate_take_runtime
 
 
@@ -56,77 +60,10 @@ def insert_line(scene_id: str, request: deps.InsertLineRequest) -> dict[str, Any
         return _insert_line_locked(scene_id, request)
 
 
-def _insert_line_locked(scene_id: str, request: deps.InsertLineRequest) -> dict[str, Any]:
-    project = deps.read_project()
-    scene = next((item for item in project.get("scenes", []) if item.get("id") == scene_id), None)
-    if scene is None:
-        raise HTTPException(status_code=404, detail="Scene not found.")
-    if request.split_line_id:
-        if request.split_offset is None:
-            raise HTTPException(status_code=422, detail="Split position is required.")
-        deps.split_dialogue_line(scene, request.split_line_id, request.split_offset, deps.new_id("line"))
-        deps.write_project(project)
-        return project
-    lines = scene.get("lines", [])
-    insert_index = len(lines)
-    if request.before_line_id:
-        insert_index = next((index for index, line in enumerate(lines) if line.get("id") == request.before_line_id), -1)
-        if insert_index < 0:
-            raise HTTPException(status_code=404, detail="Insertion position was not found.")
-        target_cue = deps.cue_for_line(scene, request.before_line_id)
-        if target_cue:
-            insert_index = lines.index(target_cue[0])
-    nearby_line = lines[insert_index] if insert_index < len(lines) else lines[-1] if lines else None
-    character_id = str(nearby_line.get("characterId", "")) if nearby_line else str((project.get("characters") or [{}])[0].get("id", ""))
-    line = {
-        "id": deps.new_id("line"),
-        "characterId": character_id,
-        "text": "",
-        "stageDirection": "",
-        "takes": [],
-        "selectedTakeId": None,
-    }
-    lines.insert(insert_index, line)
-    deps.write_project(project)
-    return project
-
-
 @deps.app.post("/api/scenes/{scene_id}/lines/{line_id}/cue-members")
 def add_cue_member(scene_id: str, line_id: str, request: deps.AddCueMemberRequest) -> dict[str, Any]:
     with deps.PROJECT_ROOT_LOCK:
         return _add_cue_member_locked(scene_id, line_id, request)
-
-
-def _add_cue_member_locked(scene_id: str, line_id: str, request: deps.AddCueMemberRequest) -> dict[str, Any]:
-    project = deps.read_project()
-    scene = next((item for item in project.get("scenes", []) if item.get("id") == scene_id), None)
-    if scene is None:
-        raise HTTPException(status_code=404, detail="Scene not found.")
-    cue = deps.cue_for_line(scene, line_id)
-    if not cue:
-        raise HTTPException(status_code=404, detail="Dialogue line not found.")
-    if not any(str(item.get("id", "")) == request.character_id for item in project.get("characters", [])):
-        raise HTTPException(status_code=404, detail="Character not found.")
-    if any(str(item.get("characterId", "")) == request.character_id for item in cue):
-        raise HTTPException(status_code=409, detail="同じ同時発話内でキャストを重複させることはできません。")
-    cue_id = deps.cue_key(cue[0]) or deps.new_id("cue")
-    for item in cue:
-        item["cueId"] = cue_id
-        item["startOffsetSeconds"] = deps.normalize_start_offset(item.get("startOffsetSeconds"))
-    member = {
-        "id": deps.new_id("line"),
-        "cueId": cue_id,
-        "startOffsetSeconds": 0.0,
-        "characterId": request.character_id,
-        "text": "",
-        "stageDirection": "",
-        "takes": [],
-        "selectedTakeId": None,
-    }
-    lines = scene.get("lines", [])
-    lines.insert(lines.index(cue[-1]) + 1, member)
-    deps.write_project(project)
-    return project
 
 
 @deps.app.post("/api/scenes/{scene_id}/lines/{line_id}/cue-mix")
@@ -200,13 +137,14 @@ def create_line_take(
     rendered_text, used_global_pronunciation_ids = line_spoken_text(project, line, restore_take)
     project_settings = project.get("settings", {})
     capabilities = deps.model_capabilities_for_selection(project.get("ttsSelection")) or {}
-    supports_runtime_cfg = capabilities.get("supportsRuntimeCfg", True)
-    effective_cfg = ({key: saved_settings.get(key, line.get(key, project_settings.get(key, default))) for key, default in (("textCfg", 3.0), ("voiceCfg", 5.0), ("captionCfg", 3.0))} if supports_runtime_cfg else {})
+    effective_cfg = resolve_effective_cfg(capabilities, saved_settings, line, project_settings)
     effective_steps = int(capabilities.get("fixedSteps") or saved_settings.get("steps") or project_settings.get("steps", 16))
-    sampling_project_settings = project_settings if supports_runtime_cfg else {key: value for key, value in project_settings.items() if key not in {"textCfg", "voiceCfg", "captionCfg", "quality"}}
+    sampling_project_settings = forwarded_project_settings(capabilities, project_settings)
+    expression_control = str(capabilities.get("expressionControl") or "emoji")
+    base_delivery = restore_take.get("baseDelivery") if restore_take is not None else line.get("baseDelivery")
     try:
         deps.run_irodori(
-            text=rendered_text,
+            text=with_base_delivery(text_for_model(rendered_text, expression_control), base_delivery, expression_control),
             caption=str(restore_take.get("stageDirection", line.get("stageDirection", "")) if restore_take else line.get("stageDirection", "")).strip() or None,
             output=render_output,
             seed=seed,
@@ -249,6 +187,9 @@ def create_line_take(
         "generationSeconds": generation_seconds,
         "createdAt": restore_take.get("createdAt", deps.now_ms()) if restore_take else deps.now_ms(),
     }
+    sent_base_delivery = checked_base_delivery(base_delivery) if expression_control == "tags" else None
+    if sent_base_delivery:
+        take["baseDelivery"] = sent_base_delivery
     if target_duration is not None:
         take["targetDurationSeconds"] = target_duration
     selection = project.get("ttsSelection")

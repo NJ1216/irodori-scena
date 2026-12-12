@@ -13,7 +13,9 @@ from server.modules.runtime_state import SCRIPT_ASSISTANT_JOBS_LOCK, SCRIPT_ASSI
 
 class JobRetentionTests(unittest.TestCase):
     def setUp(self) -> None:
-        job_retention.reset_expired_tombstones()
+        with job_retention._lock:
+            job_retention._expired_order.clear()
+            job_retention._expired_ids.clear()
         with SCRIPT_ASSISTANT_JOBS_LOCK:
             SCRIPT_ASSISTANT_PROPOSALS.clear()
 

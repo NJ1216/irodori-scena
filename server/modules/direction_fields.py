@@ -3,16 +3,46 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass, replace
+from dataclasses import field as dataclass_field
 from typing import Any
 
+from server.modules.base_delivery_proposals import BaseProposal, base_delivery_patch, parse_base_proposal
+from server.modules.direction_tags import directed_tag_text, directed_tags
+from server.modules.tag_duplicates import without_redundant_tags
+from server.modules.llm_expression_mode import enabled_tag_kinds
+from server.modules.llm_tag_policy import TagReport, direction_prose
 from server.registry import deps
 
 
-FIELD_SEPARATOR = re.compile(r"(?:\|+|;)(?=(?:emoji|rate|gap|direction|cue)=)")
-JSON_DIRECTION_KEY = re.compile(
-    r'(?P<boundary>[,、}\])））」』"「『]+)\s*'
-    r'(?P<key>emoji|rate|gap|direction|cue)(?:["」』])?\s*:'
-)
+V41_DIRECTION_KEYS = ("emoji", "tags", "rate", "gap", "direction", "cue")
+DIRECTION_KEYS = ("emoji", "tags", "base", "rate", "gap", "direction", "cue")  # base exists on tags jobs only
+
+
+def _field_separator(keys: tuple[str, ...]) -> re.Pattern[str]:
+    # Models pad the separator with spaces, write it full-width or as a literal backslash-n; the next key name is what
+    # proves it is a separator.
+    return re.compile(rf"\s*(?:[|｜]+|;|\\n)\s*(?=(?:{'|'.join(keys)})\s*[=＝])", re.IGNORECASE)
+
+
+def _text_boundary(keys: tuple[str, ...]) -> re.Pattern[str]:
+    return re.compile(rf"\s*(?:[|｜]+|\\n)\s*(?=(?:{'|'.join(keys)})\s*[=＝])", re.IGNORECASE)
+
+
+def _json_direction_key(keys: tuple[str, ...]) -> re.Pattern[str]:
+    return re.compile(
+        r'(?P<boundary>[,、}\])））」』"「『]+)\s*'
+        rf'(?P<key>{"|".join(keys)})(?:["」』])?\s*:'
+    )
+
+
+# v4.1 parsing never knows `base`: its patterns are the ones from before the base delivery existed.
+FIELD_SEPARATOR = _field_separator(V41_DIRECTION_KEYS)
+JSON_DIRECTION_KEY = _json_direction_key(V41_DIRECTION_KEYS)
+TAGS_FIELD_SEPARATOR = _field_separator(DIRECTION_KEYS)
+_TEXT_BOUNDARY = _text_boundary(V41_DIRECTION_KEYS)
+_TAGS_TEXT_BOUNDARY = _text_boundary(DIRECTION_KEYS)
+_FIELD_ITEM = re.compile(r"\s*([A-Za-z]+)\s*[=＝](.*)", re.DOTALL)
+TAGS_JSON_DIRECTION_KEY = _json_direction_key(DIRECTION_KEYS)
 CUE_MARKER = re.compile(r"^SIM:[A-Za-z0-9_-]{1,24}$")
 CURRENT_INTERRUPTION = re.compile(r"割り込|食い気味|畳み掛|被せ|かぶせ|遮る|遮って|言葉を挟")
 REVERB_EMOJI = "📢"
@@ -37,6 +67,10 @@ class PerformanceDirectionPolicy:
     gap_min: float
     gap_max: float
     emoji_enabled_by_cast: dict[str, bool]
+    expression_control: str = "emoji"
+    tag_kinds_by_cast: dict[str, frozenset[str]] = dataclass_field(default_factory=dict)
+    tag_default_kinds: frozenset[str] = frozenset()
+    lift_line_start_base: bool = False  # AI draft, AI direction and script assistant (the line assistant proposes no tags)
 
 
 def performance_direction_policy(request: Any) -> PerformanceDirectionPolicy:
@@ -75,7 +109,18 @@ def performance_direction_policy(request: Any) -> PerformanceDirectionPolicy:
         rate_min, rate_max = deps.LINE_SPEECH_RATE_MIN, deps.LINE_SPEECH_RATE_MAX
         gap_min, gap_max = 0.0, 5.0
         allowed = deps.IRODORI_EMOJIS
-    emoji = bool(request.emoji_expressions) or any(cast_policy.values())
+    expression_control = str(getattr(request, "expression_control", "emoji"))
+    tags_job = expression_control == "tags"
+    # Every feature that proposes tags lifts (no base field is asked for since 2026-12-11); the line assistant does not.
+    lift_base = isinstance(request, (deps.AiDirectionRequest, deps.DraftRequest, deps.ScriptAssistantRequest))
+    # AI direction (requires_job_tag_item) applies job-level kinds behind each cast's switch; the draft, script assistant
+    # and line assistant screens send the per-cast switches alone.
+    tag_policy = {cast_id: enabled_tag_kinds(request, cast_id) for cast_id in cast_policy}
+    if tags_job:
+        # A tags job never carries emoji: the emoji flags are ignored and the allowed set is empty.
+        cast_policy = {cast_id: False for cast_id in cast_policy}
+        allowed = ()
+    emoji = not tags_job and (bool(request.emoji_expressions) or any(cast_policy.values()))
     return PerformanceDirectionPolicy(
         emoji=emoji,
         speech_rate=speech_rate,
@@ -90,6 +135,10 @@ def performance_direction_policy(request: Any) -> PerformanceDirectionPolicy:
         gap_min=gap_min,
         gap_max=gap_max,
         emoji_enabled_by_cast=cast_policy,
+        expression_control=expression_control,
+        lift_line_start_base=lift_base,
+        tag_kinds_by_cast=tag_policy,
+        tag_default_kinds=enabled_tag_kinds(request, "") if tags_job else frozenset(),
     )
 
 
@@ -128,15 +177,17 @@ def performance_direction_prompt_rules(policy: PerformanceDirectionPolicy) -> st
         "cueは異なるキャストの連続2〜8行の全文同時開始だけに同じSIM:S1形式を使う。"
         if policy.cue else "cueはNONEにする。"
     )
-    emoji_rules = deps.EMOJI_PERFORMANCE_RULEBOOK if policy.emoji and policy.allowed_emojis else ""
+    if policy.expression_control == "tags":
+        # No cue placeholder when cues are off, and an empty field is left out, not spelled NONE (2026-12-11).
+        return (
+            f"{deps.tag_field_rules(policy)}"
+            f"rateは{policy.speech_rate_min:.2f}〜{policy.speech_rate_max:.2f}、"
+            f"gapは{policy.gap_min:.2f}〜{policy.gap_max:.2f}。directionは肯定形の簡潔な演技指示。"
+            f"{negative_gap}{cue if policy.cue else ''}各フィールドは独立して返し、値がない項目はNONEなどの代わりの値を書かずに省略する"
+            "（全項目が必須の出力形式ではnullにする）。"
+        )
     return (
-        f"{emoji_rules}\n"
-        "emojiは許可EMOJIから選び、`絵文字列@本文に完全一致する最短語句`形式で最大3個、"
-        "複数候補は`;`で区切る。@の右側は必ずその行の日本語本文から一字一句そのまま複写する。"
-        "`emoji=😆@楽しい`は正しいが、`emoji=😆@😆`、`emoji=😆@start`、本文にない語句は無効。"
-        "本文やdirectionへ絵文字を書かない。EMOJI許可の行を一律NONEにせず、笑い、泣き、息、"
-        "明確な感情・声色・速度感が音声として自然な行では独立AI演出と同じ基準で積極的に提案する。"
-        "ただし件数合わせや全行への機械的付与はしない。"
+        f"{deps.emoji_field_rules(policy)}"
         f"許可EMOJI: {allowed}。rateは{policy.speech_rate_min:.2f}〜{policy.speech_rate_max:.2f}、"
         f"gapは{policy.gap_min:.2f}〜{policy.gap_max:.2f}。directionは肯定形の簡潔な演技指示。"
         f"{negative_gap}{cue}各フィールドは独立して返し、不明ならNONEまたは省略する。"
@@ -146,6 +197,8 @@ def performance_direction_prompt_rules(policy: PerformanceDirectionPolicy) -> st
 def emoji_enabled_for_cast(request: Any, character_id: str) -> bool:
     settings = getattr(request, "cast_settings", {})
     cast_setting = settings.get(character_id) if isinstance(settings, dict) else None
+    if getattr(request, "expression_control", "emoji") == "tags":
+        return False  # a tags job never carries emoji, whatever the emoji flags say
     return bool(cast_setting.emoji_expressions if cast_setting is not None else request.emoji_expressions)
 
 
@@ -153,22 +206,38 @@ def emoji_enabled_for_request(request: Any) -> bool:
     return any(emoji_enabled_for_cast(request, cast_id) for cast_id in request.character_ids)
 
 
-def parse_direction_values(parts: list[str] | str) -> dict[str, str]:
-    """Parse known fields independently; later duplicates never replace the first."""
+def parse_direction_values(parts: list[str] | str, *, tags: bool = False) -> dict[str, str]:
+    """Parse known fields independently; later duplicates never replace the first. Only a tags job knows `base`."""
     source = parts if isinstance(parts, list) else [parts]
+    separator_pattern, known = (TAGS_FIELD_SEPARATOR, DIRECTION_KEYS) if tags else (FIELD_SEPARATOR, V41_DIRECTION_KEYS)
     values: dict[str, str] = {}
     for part in source:
-        for field in FIELD_SEPARATOR.split(part):
-            key, separator, value = field.partition("=")
-            key = key.strip()
-            if separator and key in {"emoji", "rate", "gap", "direction", "cue"} and key not in values:
-                values[key] = value.strip().rstrip("|").rstrip()
+        for field in separator_pattern.split(part):
+            item = _FIELD_ITEM.fullmatch(field)
+            key = item.group(1).lower() if item else ""
+            if item and key in known and key not in values:
+                values[key] = item.group(2).strip().rstrip("|｜").rstrip()
     return values
 
 
-def recover_leaked_json_direction(text: str, values: dict[str, str]) -> tuple[str, dict[str, str]]:
+def split_direction_payload(payload: str, *, tags: bool = False) -> tuple[str, str | None]:
+    """Split a record body into spoken text and its direction fields; the second part is None when there are none.
+
+    The fields start at "||", or at a single "|" (or full-width "｜", or a literal backslash-n) that is followed by a known
+    key and "=", because small models drop one bar. Without either marker the whole body is spoken text.
+    """
+    keyed = (_TAGS_TEXT_BOUNDARY if tags else _TEXT_BOUNDARY).search(payload)
+    double = payload.find("||")
+    if keyed is not None and (double < 0 or keyed.start() <= double):
+        return payload[:keyed.start()], payload[keyed.end():]
+    if double >= 0:
+        return payload[:double], payload[double + 2:]
+    return payload, None
+
+
+def recover_leaked_json_direction(text: str, values: dict[str, str], *, tags: bool = False) -> tuple[str, dict[str, str]]:
     """Detach an unmistakable JSON-field tail that leaked into spoken text."""
-    matches = list(JSON_DIRECTION_KEY.finditer(text))
+    matches = list((TAGS_JSON_DIRECTION_KEY if tags else JSON_DIRECTION_KEY).finditer(text))
     if len({match.group("key") for match in matches}) < 2:
         return text, values
     start = matches[0].start()
@@ -188,20 +257,21 @@ def recover_leaked_json_direction(text: str, values: dict[str, str]) -> tuple[st
 
 
 def parse_canonical_direction_record(line: str, *, prefix: str) -> dict[str, Any] | None:
-    match = re.fullmatch(rf"{re.escape(prefix)}\|(.+?)\|\|(.+)", line)
-    if not match:
+    match = re.fullmatch(rf"{re.escape(prefix)}\|(.+)", line)
+    spoken, direction = split_direction_payload(match.group(1)) if match else ("", None)
+    if direction is None or not spoken.strip() or not direction.strip():
         return None
     text, values = recover_inline_emoji_anchor(
-        deps.strip_draft_emojis(match.group(1)).strip(), parse_direction_values(match.group(2))
+        deps.strip_draft_emojis(spoken).strip(), parse_direction_values(direction)
     )
     return {"text": text, "direction_values": values} if text else None
 
 
-def recover_inline_emoji_anchor(text: str, values: dict[str, str]) -> tuple[str, dict[str, str]]:
-    """Move a model-leaked trailing ``EMOJI@anchor`` annotation out of spoken text."""
+def _leaked_anchor_split(text: str) -> tuple[str, str, str] | None:
+    """(spoken text, emoji run, anchor) of a trailing ``EMOJI@anchor`` annotation a model leaked into spoken text."""
     at = text.rfind("@")
     if at <= 0 or at == len(text) - 1:
-        return text, values
+        return None
     before, anchor = text[:at], text[at + 1:].strip()
     remaining = before
     reversed_emojis: list[str] = []
@@ -213,9 +283,23 @@ def recover_inline_emoji_anchor(text: str, values: dict[str, str]) -> tuple[str,
         reversed_emojis.append(emoji)
         remaining = remaining[:-len(emoji)]
     if not reversed_emojis:
+        return None
+    return remaining.rstrip(), "".join(reversed(reversed_emojis)), anchor
+
+
+def drop_leaked_emoji_anchor(text: str) -> str:
+    """A tags job carries no emoji: remove a leaked trailing ``EMOJI@anchor`` annotation and keep the spoken text."""
+    split = _leaked_anchor_split(text)
+    return text if split is None else split[0]
+
+
+def recover_inline_emoji_anchor(text: str, values: dict[str, str]) -> tuple[str, dict[str, str]]:
+    """Move a model-leaked trailing ``EMOJI@anchor`` annotation out of spoken text."""
+    split = _leaked_anchor_split(text)
+    if split is None:
         return text, values
-    cleaned = remaining.rstrip()
-    recovered = "".join(reversed(reversed_emojis)) + f"@{anchor}"
+    cleaned, emojis, anchor = split
+    recovered = f"{emojis}@{anchor}"
     result = dict(values)
     current = str(result.get("emoji", "")).strip()
     if "@" not in current and anchor in cleaned:
@@ -242,13 +326,30 @@ def validated_direction_patch(
     allowed: set[str],
     *,
     character_id: str = "",
+    tag_report: TagReport | None = None,
+    tags_complete: bool = True,
 ) -> dict[str, Any]:
     """Apply the shared AI-direction field rules without making completeness atomic."""
     policy = replace(performance_direction_policy(request), allowed_emojis=frozenset(allowed))
-    patch = apply_performance_direction(policy, row, values, character_id=character_id)
+    patch = apply_performance_direction(
+        policy, row, values, character_id=character_id, tag_report=tag_report, tags_complete=tags_complete,
+    )
     # Group-level callers validate cue completeness and adjacency separately.
     patch.pop("simultaneous_marker", None)
     return patch
+
+
+def _drop_redundant_tags(patch: dict[str, Any], row: dict[str, Any]) -> None:
+    """v5 tags jobs: a repeated identical tag and a leading tag equal to the final base delivery are meaningless (spec 17.1 item 15)."""
+    if "text" not in patch and "baseDelivery" not in patch:
+        return
+    source = str(row["text"])
+    final_base = patch["baseDelivery"] if "baseDelivery" in patch else row.get("baseDelivery")
+    cleaned = without_redundant_tags(str(patch.get("text", source)), final_base)
+    if cleaned != source and cleaned.strip():
+        patch["text"] = cleaned
+    else:
+        patch.pop("text", None)
 
 
 def apply_performance_direction(
@@ -257,9 +358,31 @@ def apply_performance_direction(
     values: dict[str, str],
     *,
     character_id: str = "",
+    tag_report: TagReport | None = None,
+    tags_complete: bool = True,
 ) -> dict[str, Any]:
     """Apply independently valid fields while leaving rejected siblings untouched."""
     patch: dict[str, Any] = {}
+    kinds = frozenset()
+    if policy.expression_control == "tags":
+        kinds = policy.tag_kinds_by_cast.get(character_id, policy.tag_default_kinds)
+    if kinds:
+        # The AI's own base wins; otherwise a line-start delivery tag may become the base (spec 10, tag kinds per job).
+        quiet_proposal = parse_base_proposal(values.get("base"))  # the decision only; the report comes below
+        directed, lifted = directed_tags(
+            str(row["text"]), values.get("tags", ""), overwrite=policy.overwrite_existing,
+            complete=tags_complete, report=tag_report, kinds=kinds, current_base=row.get("baseDelivery"),
+            base_proposal=quiet_proposal, lift_base=policy.lift_line_start_base and "expression" in kinds,
+        )
+        if directed is not None:
+            patch["text"] = directed
+        if "expression" in kinds:
+            reported = parse_base_proposal(values.get("base"), report=tag_report)  # dropped parts are reported in every branch
+            proposal = reported if lifted is None else BaseProposal(tuple(lifted))
+            patch.update(base_delivery_patch(row.get("baseDelivery"), proposal, overwrite=policy.overwrite_existing))
+        elif str(values.get("base", "")).strip() not in {"", "NONE"} and tag_report is not None:
+            tag_report.dropped.append((str(values.get("base")), "kind_disabled"))
+        _drop_redundant_tags(patch, row)
     emoji_allowed = policy.emoji and policy.emoji_enabled_by_cast.get(character_id, policy.emoji)
     proposal = values.get("emoji", "").strip()
     if emoji_allowed and proposal not in {"", "NONE"}:
@@ -276,7 +399,7 @@ def apply_performance_direction(
             number = direction_number(value, lower, upper, clamp=key == "rate")
             if number is not None:
                 patch[target] = number
-    direction = deps.strip_draft_emojis(values.get("direction", "")).strip()
+    direction = direction_prose(deps.strip_draft_emojis(values.get("direction", "")), policy.expression_control).strip()
     if policy.direction and direction not in {"", "NONE"}:
         if deps.prohibited_negative_tts_caption_reason(direction) is None:
             patch["stageDirection"] = direction
@@ -328,13 +451,19 @@ def usable_integrated_field_count(request: Any, line: dict[str, Any]) -> int:
     character_id = str(line.get("character_id", ""))
     if emoji_enabled_for_cast(request, character_id) and emoji not in {"", "NONE"}:
         count += deps.apply_llm_emoji_anchor_proposals(text, emoji, allowed) is not None
+    if kinds := enabled_tag_kinds(request, character_id):
+        count += directed_tag_text(text, str(values.get("tags", "")), overwrite=True, complete=True, kinds=kinds) is not None
+        if "expression" in kinds:
+            count += bool(base_delivery_patch(None, parse_base_proposal(values.get("base")), overwrite=True))
     rate = str(values.get("rate", "")).strip()
     if rate:
         count += direction_number(rate, request.performance_speech_rate_min, request.performance_speech_rate_max, clamp=True) is not None
     gap = str(values.get("gap", "")).strip()
     if gap:
         count += direction_number(gap, request.performance_gap_min, request.performance_gap_max, clamp=False) is not None
-    direction = deps.strip_draft_emojis(str(values.get("direction", ""))).strip()
+    direction = direction_prose(
+        deps.strip_draft_emojis(str(values.get("direction", ""))), getattr(request, "expression_control", "emoji")
+    ).strip()
     if direction not in {"", "NONE"}:
         count += deps.prohibited_negative_tts_caption_reason(direction) is None
     cue = str(values.get("cue", "")).strip()
@@ -350,7 +479,7 @@ deps.register(__name__, [
     "performance_direction_policy",
     "performance_direction_prompt_rules",
     "parse_canonical_direction_record", "parse_direction_values", "recover_inline_emoji_anchor",
-    "recover_leaked_json_direction",
+    "recover_leaked_json_direction", "split_direction_payload", "drop_leaked_emoji_anchor",
     "usable_integrated_field_count",
     "validated_direction_patch",
 ])

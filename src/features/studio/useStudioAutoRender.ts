@@ -5,6 +5,7 @@ import type { StudioPlaybackActions } from "./useStudioPlayback";
 import type { StudioState } from "./useStudioState";
 import { recordPlaybackRenderEvent } from "./playbackRenderDiagnostics";
 import { dequeueRenderJob, isCurrentRenderJob, lineRenderSignature, requeueInterruptedJob, type RenderJob } from "./renderJobQueue";
+import { errorMessage } from "../../api-failure";
 
 type AutoRenderModel = Pick<
   StudioState,
@@ -85,7 +86,7 @@ function recordAutoRenderFailure(model: AutoRenderModel, job: RenderJob, error: 
     model.autoRenderQueue.current = requeueInterruptedJob(model.autoRenderQueue.current, job);
   } else {
     recordPlaybackRenderEvent({ kind: "auto-render-failed", lineId: job.lineId, durationMs: performance.now() - renderStartedAt, detail });
-    model.setNotice(`この生成要求を完了できませんでした: ${(error as Error).message}`);
+    model.setNotice(`この生成要求を完了できませんでした: ${errorMessage(error)}`);
   }
 }
 

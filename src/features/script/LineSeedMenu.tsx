@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { DialogueLine } from "../../types";
+import { usePopoverDismiss } from "../shared/usePopoverDismiss";
 import { LineStatusIcon } from "./LineStatusIcon";
 
 type SeedEditor = { x: number; y: number };
@@ -8,13 +9,7 @@ type SeedEditor = { x: number; y: number };
 function SeedEditorPopover({ displayedSeed, generating, position, onClose, onGenerate, onNotice }: { displayedSeed: number; generating: boolean; position: SeedEditor; onClose: () => void; onGenerate: (seed: number) => Promise<boolean>; onNotice: (message: string) => void }) {
   const [draft, setDraft] = useState(String(displayedSeed));
   const [submitting, setSubmitting] = useState(false);
-  useEffect(() => {
-    const close = (event: PointerEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest(".line-seed-editor")) onClose();
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [onClose]);
+  usePopoverDismiss(onClose, [".line-seed-editor"]);
   const save = async () => {
     if (!/^\d+$/.test(draft)) {
       onNotice("Seedは0〜1999999999の整数で入力してください");
@@ -63,21 +58,7 @@ export function LineSeedMenu({ line, displayedSeed, generating, onUpdate, onGene
   const root = useRef<HTMLSpanElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const fixed = line.fixedSeed !== undefined || line.manualSeed !== undefined;
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node) && (!(event.target instanceof Element) || !event.target.closest(".line-seed-menu-items"))) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
+  usePopoverDismiss(() => setOpen(false), [root, ".line-seed-menu-items"], { enabled: open, escape: true });
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(String(displayedSeed));

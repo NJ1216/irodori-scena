@@ -111,6 +111,78 @@ def promote_candidate(adapter, runtime, args, *, has_reference: bool) -> None:
     adapter.VERIFIED_CUDA_ROUTES.add(route)
 
 
+def read_fixture(fixture_path: str | None) -> tuple[dict[str, object], object]:
+    """The optimization fixture (an empty one without a path) and the text it asks to synthesize."""
+    fixture = json.loads(Path(fixture_path).read_text(encoding="utf-8-sig")) if fixture_path else {}
+    if not isinstance(fixture, dict):
+        raise ValueError("optimization fixture must be a JSON object")
+    dialogue = fixture.get("dialogue")
+    fixture_text = fixture.get("text")
+    if fixture_text is None and isinstance(dialogue, list) and dialogue and isinstance(dialogue[0], dict):
+        fixture_text = dialogue[0].get("text")
+    if fixture_path and not isinstance(fixture_text, str):
+        raise ValueError("optimization fixture must provide text or dialogue[0].text")
+    return fixture, fixture_text
+
+
+def build_sampling_request(
+    sampling_request: type, args: argparse.Namespace, fixture: dict[str, object], fixture_text: object,
+    fixture_caption: object, reference: Path | None, seed: int,
+) -> object:
+    return sampling_request(
+        text=str(fixture_text or "検証用の短い音声です。"),
+        caption=str(fixture_caption),
+        ref_wav=str(reference.resolve()) if reference else None,
+        no_ref=reference is None, num_candidates=1, decode_mode="sequential",
+        seconds=fixture.get("seconds", args.seconds), duration_scale=1.0,
+        num_steps=int(fixture.get("steps", args.steps)),
+        cfg_scale_text=3.0, cfg_scale_caption=3.0, cfg_scale_speaker=5.0,
+        cfg_guidance_mode="independent", cfg_min_t=0.5, cfg_max_t=1.0,
+        context_kv_cache=True, speaker_uncond_mode="mask", seed=seed,
+        t_schedule_mode=args.schedule, sway_coeff=-1.0, trim_tail=True,
+        tail_window_size=20, tail_std_threshold=0.05, tail_mean_threshold=0.1,
+    )
+
+
+def write_run_result(
+    run_dir: Path, selected: object, execution: dict[str, object], seconds: float, *,
+    variant: str, fixture_path: str | None, seed: int, save_wav: object,
+) -> None:
+    """Persist one measured run: the audio and a result file naming its canonical hash and provenance."""
+    save_wav(run_dir / "audio.wav", selected.audio, selected.sample_rate)
+    executed_commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    canonical = {
+        "sampleRate": int(selected.sample_rate),
+        "sampleCount": int(selected.audio.numel()),
+        "pcmSha256": hashlib.sha256(selected.audio.detach().cpu().numpy().tobytes()).hexdigest(),
+    }
+    (run_dir / "result.json").write_text(json.dumps({
+        "canonicalResult": canonical, "executedCommit": executed_commit,
+        "fixture": fixture_path, "seed": seed, "variant": variant,
+        "metrics": {"seconds": seconds}, "provenance": {"execution": execution},
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def summary(rows: list[dict[str, object]], key: str) -> dict[str, float]:
+    values = sorted(float(row[key]) for row in rows)
+    return {
+        "median": round(statistics.median(values), 4),
+        "p95": round(values[max(0, math.ceil(len(values) * 0.95) - 1)], 4),
+    }
+
+
+def all_valid(rows: list[dict[str, object]], device: str, adapter: object) -> bool:
+    """Every pair is bit-equal and ran under the optimization profile of the device."""
+    return all(
+        row["equal"] and row["execution"]["optimizationProfile"] == (
+            adapter.MPS_PROFILE if device == "mps" else adapter.CUDA_PROFILE
+        )
+        for row in rows
+    )
+
+
 def main() -> int:
     args = arguments()
     import torch
@@ -134,32 +206,12 @@ def main() -> int:
         compile_model=False, compile_dynamic=False,
     ))
     fixture_path = os.environ.get("SCENA_OPTIMIZATION_FIXTURE")
-    fixture = json.loads(Path(fixture_path).read_text(encoding="utf-8-sig")) if fixture_path else {}
-    if not isinstance(fixture, dict):
-        raise ValueError("optimization fixture must be a JSON object")
-    dialogue = fixture.get("dialogue")
-    fixture_text = fixture.get("text")
-    if fixture_text is None and isinstance(dialogue, list) and dialogue and isinstance(dialogue[0], dict):
-        fixture_text = dialogue[0].get("text")
-    if fixture_path and not isinstance(fixture_text, str):
-        raise ValueError("optimization fixture must provide text or dialogue[0].text")
+    fixture, fixture_text = read_fixture(fixture_path)
     fixture_caption = fixture.get("caption", fixture.get("scene_context", "落ち着いて自然に話す。"))
     reference = Path(str(fixture["reference"])) if fixture.get("reference") else args.reference
     promote_candidate(irodori_acceleration_adapter, runtime, args, has_reference=reference is not None)
     seed = int(os.environ.get("SCENA_OPTIMIZATION_SEED", fixture.get("seed", 19451217)))
-    request = SamplingRequest(
-        text=str(fixture_text or "検証用の短い音声です。"),
-        caption=str(fixture_caption),
-        ref_wav=str(reference.resolve()) if reference else None,
-        no_ref=reference is None, num_candidates=1, decode_mode="sequential",
-        seconds=fixture.get("seconds", args.seconds), duration_scale=1.0,
-        num_steps=int(fixture.get("steps", args.steps)),
-        cfg_scale_text=3.0, cfg_scale_caption=3.0, cfg_scale_speaker=5.0,
-        cfg_guidance_mode="independent", cfg_min_t=0.5, cfg_max_t=1.0,
-        context_kv_cache=True, speaker_uncond_mode="mask", seed=seed,
-        t_schedule_mode=args.schedule, sway_coeff=-1.0, trim_tail=True,
-        tail_window_size=20, tail_std_threshold=0.05, tail_mean_threshold=0.1,
-    )
+    request = build_sampling_request(SamplingRequest, args, fixture, fixture_text, fixture_caption, reference, seed)
     def eager_call():
         started = time.perf_counter()
         result = runtime.synthesize(request, log_fn=None)
@@ -182,21 +234,9 @@ def main() -> int:
             execution = {"mode": "eager"}
         else:
             selected, execution, seconds = optimized_call()
-        run_dir = Path(run_dir_value)
-        save_wav(run_dir / "audio.wav", selected.audio, selected.sample_rate)
-        executed_commit = subprocess.run(
-            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True,
-        ).stdout.strip()
-        canonical = {
-            "sampleRate": int(selected.sample_rate),
-            "sampleCount": int(selected.audio.numel()),
-            "pcmSha256": hashlib.sha256(selected.audio.detach().cpu().numpy().tobytes()).hexdigest(),
-        }
-        (run_dir / "result.json").write_text(json.dumps({
-            "canonicalResult": canonical, "executedCommit": executed_commit,
-            "fixture": fixture_path, "seed": seed, "variant": variant,
-            "metrics": {"seconds": seconds}, "provenance": {"execution": execution},
-        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        write_run_result(
+            Path(run_dir_value), selected, execution, seconds, variant=variant, fixture_path=fixture_path, seed=seed,
+            save_wav=save_wav)
         return 0
 
     def compare_pair(*, optimized_first: bool) -> tuple[dict[str, object], object, object]:
@@ -221,13 +261,6 @@ def main() -> int:
     measured = [compare_pair(optimized_first=not bool(index % 2)) for index in range(max(1, args.runs))]
     warmups = [item[0] for item in warmup_results]
     rows = [item[0] for item in measured]
-    def summary(key: str) -> dict[str, float]:
-        values = sorted(float(row[key]) for row in rows)
-        return {
-            "median": round(statistics.median(values), 4),
-            "p95": round(values[max(0, math.ceil(len(values) * 0.95) - 1)], 4),
-        }
-
     payload = {
         "conditions": {
             "steps": args.steps,
@@ -238,18 +271,12 @@ def main() -> int:
             "reference": bool(reference),
             "seconds": fixture.get("seconds", args.seconds),
         },
-        "eager": summary("eagerSeconds"),
-        "optimized": summary("optimizedSeconds"),
+        "eager": summary(rows, "eagerSeconds"),
+        "optimized": summary(rows, "optimizedSeconds"),
         "rows": rows,
     }
     print(json.dumps(payload, ensure_ascii=False, indent=2))
-    valid = all(
-        row["equal"] and row["execution"]["optimizationProfile"] == (
-            irodori_acceleration_adapter.MPS_PROFILE if args.device == "mps"
-            else irodori_acceleration_adapter.CUDA_PROFILE
-        )
-        for row in warmups + rows
-    )
+    valid = all_valid(warmups + rows, args.device, irodori_acceleration_adapter)
     return 0 if valid else 1
 
 

@@ -1,7 +1,7 @@
 import type { LlmConnection, StudioProject } from "../../types";
 import { type LineAssistantTarget } from "../studio/types";
 import type { DraftPerformanceSettings } from "../studio/types";
-import { draftCastSettingsRequest } from "../draft/draftCastSettings";
+import { draftCastSettingsRequest, type ExpressionControl } from "../draft/draftCastSettings";
 import { minimumLinesForSimultaneousSpeech, explicitlyRequestsSimultaneousSpeech } from "./scriptAssistantIntent";
 import type { TargetKind } from "./ScriptAssistantSettings";
 import type { AssistantTargetLine } from "./ScriptAssistantTargetLines";
@@ -41,13 +41,13 @@ export function initialCharacterIds(participantIds: string[], requiredSpeakerIds
   return participantIds.length ? participantIds : requiredSpeakerIds;
 }
 
-export function targetInputError(fixed: boolean, kind: TargetKind, lines: string, minutes: string) {
+function targetInputError(fixed: boolean, kind: TargetKind, lines: string, minutes: string) {
   if (!fixed && kind === "lines" && (!/^\d+$/.test(lines) || Number(lines) < 1 || Number(lines) > 100)) return "発話行数は1〜100の整数で入力してください。";
   if (!fixed && kind === "minutes" && (!minutes.trim() || !Number.isFinite(Number(minutes)) || Number(minutes) < 0.5 || Number(minutes) > 30)) return "生成時間は0.5〜30分で入力してください。";
   return "";
 }
 
-export function supportsSimultaneousCues(operation: string, sparse: boolean) {
+function supportsSimultaneousCues(operation: string, sparse: boolean) {
   return (operation === "insert" || operation === "rewrite") && !sparse;
 }
 
@@ -59,7 +59,7 @@ export function requiresSimultaneousCues(operation: string, instruction: string)
   return (operation === "insert" || operation === "rewrite") && explicitlyRequestsSimultaneousSpeech(instruction);
 }
 
-function performancePayload(characterCount: number, performance: DraftPerformanceSettings, simultaneousCues: boolean, overlappingSpeech: boolean) {
+function performancePayload(characterCount: number, performance: DraftPerformanceSettings, simultaneousCues: boolean, overlappingSpeech: boolean, expressionControl: ExpressionControl) {
   const multipleCasts = characterCount > 1;
   return {
     simultaneous_cues: multipleCasts ? simultaneousCues : false,
@@ -68,11 +68,11 @@ function performancePayload(characterCount: number, performance: DraftPerformanc
     performance_speech_rate_max: performance.speechRateMax,
     performance_gap_min: multipleCasts && overlappingSpeech ? performance.gapMin : 0,
     performance_gap_max: performance.gapMax,
-    allowed_emojis: performance.allowedEmojis,
+    ...(expressionControl === "tags" ? {} : { allowed_emojis: performance.allowedEmojis }),
   };
 }
 
-export function buildLineAssistantPayload(project: StudioProject, target: LineAssistantTarget, form: LineAssistantForm) {
+export function buildLineAssistantPayload(project: StudioProject, target: LineAssistantTarget, form: LineAssistantForm, expressionControl: ExpressionControl = "emoji") {
   const { operation, rewriteMode, characterIds, requiredSpeakerIds, castComposition, castCompositionCharacterIds, effectiveTargetLines, fixedCount, targetKind, simultaneousRequired, instruction, lineCount, minutes, castSettings, performance, simultaneousCuesEnabled, overlappingSpeech } = form;
   return {
     operation,
@@ -88,8 +88,8 @@ export function buildLineAssistantPayload(project: StudioProject, target: LineAs
     line_gap: project.settings.lineGap ?? 0.7,
     emoji_expressions: false,
     filler_richness: false,
-    cast_settings: castComposition ? {} : draftCastSettingsRequest(castCompositionCharacterIds, castSettings),
-    ...performancePayload(characterIds.length, performance, simultaneousCuesEnabled, overlappingSpeech),
+    cast_settings: castComposition ? {} : draftCastSettingsRequest(castCompositionCharacterIds, castSettings, expressionControl, false),
+    ...performancePayload(characterIds.length, performance, simultaneousCuesEnabled, overlappingSpeech, expressionControl),
   };
 }
 

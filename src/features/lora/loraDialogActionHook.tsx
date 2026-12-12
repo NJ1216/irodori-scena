@@ -1,5 +1,6 @@
 // Keep TSX so the DEV transform records custom-hook signatures for Fast Refresh.
 import { useRef, useState } from "react";
+import { errorMessage } from "../../api-failure";
 
 export type LoraDialogAction = (action: () => Promise<void>) => Promise<void>;
 export function useLoraDialogAction() {
@@ -14,7 +15,7 @@ export function useLoraDialogAction() {
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     } finally {
       lock.current = false;
       setBusy(false);

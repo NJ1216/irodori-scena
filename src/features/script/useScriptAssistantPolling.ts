@@ -3,6 +3,7 @@ import { api } from "../../api";
 import { ApiConnectionError, ApiError } from "../../api-error";
 import { useSequentialPolling } from "../shared/useSequentialPolling";
 import type { ScriptAssistantJob } from "./scriptAssistantTypes";
+import { errorMessage } from "../../api-failure";
 
 function errorPolicy(error: unknown) {
   return error instanceof ApiConnectionError || (error instanceof ApiError && ([408, 429].includes(error.status) || (error.status >= 500 && error.status < 600))) ? "retry" : "stop";
@@ -46,10 +47,10 @@ export function useScriptAssistantPolling({
     onError: (error) => {
       if (errorPolicy(error) === "retry") {
         recovering.current = true;
-        onNotice(`通信の回復を待っています: ${(error as Error).message}`);
+        onNotice(`通信の回復を待っています: ${errorMessage(error)}`);
         return;
       }
-      const message = `生成状態を確認できませんでした: ${(error as Error).message}`;
+      const message = `生成状態を確認できませんでした: ${errorMessage(error)}`;
       setJob((current) => (current && current.id === job?.id ? { ...current, status: "failed", message } : current));
       onBusy(null);
       onNotice(message);

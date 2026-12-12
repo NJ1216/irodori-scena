@@ -96655,6 +96655,89 @@ You **may not** use nor allow others to use Gemma or Model Derivatives to:
 4. Generate sexually explicit content, including content created for the purposes of pornography or sexual gratification (e.g. sexual chatbots). Note that this does not include content created for scientific, educational, documentary, or artistic purposes.
 
 
+## download:Aratako/Irodori-TTS-v4-Small-Quantized@4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab
+
+runtime-download · mit · collected
+
+https://huggingface.co/Aratako/Irodori-TTS-v4-Small-Quantized/tree/4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab
+
+### licenses/texts/6cc11b710eefed97f1f6990fec35a23b9f13ed971ce234869c67d861c27c313f.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- voice
+- tts
+- torchao
+base_model:
+- Aratako/Irodori-TTS-v4-Small
+---
+
+# Irodori-TTS-v4-Small-Quantized
+
+[![Code](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Aratako/Irodori-TTS) [![Base Model](https://img.shields.io/badge/Base%20Model-HuggingFace-yellow)](https://huggingface.co/Aratako/Irodori-TTS-v4-Small)
+
+**Irodori-TTS-v4-Small-Quantized** provides post-training [torchao](https://github.com/pytorch/ao) quantized variants of [Aratako/Irodori-TTS-v4-Small](https://huggingface.co/Aratako/Irodori-TTS-v4-Small), a Japanese Text-to-Speech model supporting voice cloning, text-based Voice Design, style-controlled voice cloning, long reference audio, and emoji-based control.
+
+## Quantization Variants
+
+| Variant | Quantization | Checkpoint size | GPU support | Notes |
+| :--- | :--- | ---: | :--- | :--- |
+| `int8-weight-only` | W8A16 | 872 MiB | NVIDIA CUDA | INT8 weights with BF16 computation. Recommended as the general-purpose INT8 variant. |
+| `int8-dynamic` | W8A8 | 872 MiB | NVIDIA CUDA | INT8 weights with dynamically quantized INT8 activations in compatible Linear layers. |
+| `int4-weight-only` | W4A16, group size 128 | 813 MiB | NVIDIA Ampere or newer (compute capability 8.0+) | Uses the CUDA tinygemm INT4 kernel. This is the smallest variant. |
+| `float8-weight-only` | FP8 weights, BF16 activations | 873 MiB | NVIDIA Ada, Hopper, or Blackwell (compute capability 8.9+) | Keeps activations in BF16 while storing compatible Linear weights in FP8. |
+| `float8-dynamic` | FP8 weights and dynamic FP8 activations | 906 MiB | NVIDIA Ada, Hopper, or Blackwell (compute capability 8.9+) | Dynamically quantizes activations in compatible FP8 Linear layers. |
+
+These checkpoints quantize compatible attention and MLP Linear layers in the shared text encoder, speaker encoder, and diffusion Transformer. Projectors, AdaLN, duration prediction, and other unsupported layers remain in BF16.
+
+Runtime validation was performed with NVIDIA CUDA. CPU, ROCm, and Intel XPU execution depends on the available PyTorch and torchao kernels and has not been validated for this release. Use `--model-precision bf16` for inference.
+
+## Usage
+
+For installation instructions and complete CLI, Gradio, LoRA, and long-reference usage, see the [Irodori-TTS GitHub repository](https://github.com/Aratako/Irodori-TTS).
+
+Install the CUDA 12.8 environment:
+
+```bash
+git clone https://github.com/Aratako/Irodori-TTS.git
+cd Irodori-TTS
+uv sync --extra cu128
+```
+
+Select a quantization variant by appending its subfolder name to the Hugging Face repo id:
+
+```bash
+uv run --no-sync python infer.py \
+  --hf-checkpoint Aratako/Irodori-TTS-v4-Small-Quantized/int8-weight-only \
+  --model-precision bf16 \
+  --text "こんにちは、私はAIです。これは音声合成のテストです。" \
+  --no-ref \
+  --output-wav outputs/sample.wav
+```
+
+Replace `int8-weight-only` with any variant listed in the table above. Only the selected model variant and the shared tokenizer assets are downloaded.
+
+## License & Ethical Restrictions
+
+### License
+
+This model is released under **[MIT](https://choosealicense.com/licenses/mit/)**.
+
+### Ethical Restrictions
+
+In addition to the license terms, the following ethical restrictions apply:
+
+1. **No Impersonation:** Do not use this model to clone or impersonate the voice of any individual (e.g., voice actors, celebrities, public figures) without their explicit consent.
+2. **No Misinformation:** Do not use this model to generate deepfakes or synthetic speech intended to mislead others or spread misinformation.
+3. **Voice Generation Disclaimer:** When generating speech purely from text or captions without using reference audio, it is possible that the generated voice may coincidentally resemble that of a real person. This is strictly a probabilistic artifact within the latent space. The model was not trained with the intent of reproducing specific individuals.
+4. **Liability Disclaimer:** The developers assume no liability for any misuse of this model. Users are solely responsible for ensuring their use of the generated content complies with applicable laws and regulations in their jurisdiction.
+
+
 ## download:Aratako/Irodori-TTS-v4-Small@4c92c7ee2bb15c19a97cf4e86d24fd6bf33b0135
 
 runtime-download · mit · collected
@@ -97052,6 +97135,89 @@ If you use Irodori-TTS in your research or project, please cite it as follows:
 ```
 
 
+## download:Aratako/Irodori-TTS-v4.1-Small-Quantized@ef04e6c3ba56138ae23e86a2eabc004f76990e37
+
+runtime-download · mit · collected
+
+https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-Quantized/tree/ef04e6c3ba56138ae23e86a2eabc004f76990e37
+
+### licenses/texts/c9b36971d2cc6a93f762bb2dfda2c0484ae051031bb87e378d2f2b20e3f9286f.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- voice
+- tts
+- torchao
+base_model:
+- Aratako/Irodori-TTS-v4.1-Small
+---
+
+# Irodori-TTS-v4.1-Small-Quantized
+
+[![Code](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Aratako/Irodori-TTS) [![Base Model](https://img.shields.io/badge/Base%20Model-HuggingFace-yellow)](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small)
+
+**Irodori-TTS-v4.1-Small-Quantized** provides post-training [torchao](https://github.com/pytorch/ao) quantized variants of [Aratako/Irodori-TTS-v4.1-Small](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small), a Japanese Text-to-Speech model supporting voice cloning, text-based Voice Design, style-controlled voice cloning, long reference audio, and emoji-based control.
+
+## Quantization Variants
+
+| Variant | Quantization | Checkpoint size | GPU support | Notes |
+| :--- | :--- | ---: | :--- | :--- |
+| `int8-weight-only` | W8A16 | 872 MiB | NVIDIA CUDA | INT8 weights with BF16 computation. Recommended as the general-purpose INT8 variant. |
+| `int8-dynamic` | W8A8 | 872 MiB | NVIDIA CUDA | INT8 weights with dynamically quantized INT8 activations in compatible Linear layers. |
+| `int4-weight-only` | W4A16, group size 128 | 813 MiB | NVIDIA Ampere or newer (compute capability 8.0+) | Uses the CUDA tinygemm INT4 kernel. This is the smallest variant. |
+| `float8-weight-only` | FP8 weights, BF16 activations | 873 MiB | NVIDIA Ada, Hopper, or Blackwell (compute capability 8.9+) | Keeps activations in BF16 while storing compatible Linear weights in FP8. |
+| `float8-dynamic` | FP8 weights and dynamic FP8 activations | 906 MiB | NVIDIA Ada, Hopper, or Blackwell (compute capability 8.9+) | Dynamically quantizes activations in compatible FP8 Linear layers. |
+
+These checkpoints quantize compatible attention and MLP Linear layers in the shared text encoder, speaker encoder, and diffusion Transformer. Projectors, AdaLN, duration prediction, and other unsupported layers remain in BF16.
+
+Runtime validation was performed with NVIDIA CUDA. CPU, ROCm, and Intel XPU execution depends on the available PyTorch and torchao kernels and has not been validated for this release. Use `--model-precision bf16` for inference.
+
+## Usage
+
+For installation instructions and complete CLI, Gradio, LoRA, and long-reference usage, see the [Irodori-TTS GitHub repository](https://github.com/Aratako/Irodori-TTS).
+
+Install the CUDA 12.8 environment:
+
+```bash
+git clone https://github.com/Aratako/Irodori-TTS.git
+cd Irodori-TTS
+uv sync --extra cu128
+```
+
+Select a quantization variant by appending its subfolder name to the Hugging Face repo id:
+
+```bash
+uv run --no-sync python infer.py \
+  --hf-checkpoint Aratako/Irodori-TTS-v4.1-Small-Quantized/int8-weight-only \
+  --model-precision bf16 \
+  --text "こんにちは、私はAIです。これは音声合成のテストです。" \
+  --no-ref \
+  --output-wav outputs/sample.wav
+```
+
+Replace `int8-weight-only` with any variant listed in the table above. Only the selected model variant and the shared tokenizer assets are downloaded.
+
+## License & Ethical Restrictions
+
+### License
+
+This model is released under **[MIT](https://choosealicense.com/licenses/mit/)**.
+
+### Ethical Restrictions
+
+In addition to the license terms, the following ethical restrictions apply:
+
+1. **No Impersonation:** Do not use this model to clone or impersonate the voice of any individual (e.g., voice actors, celebrities, public figures) without their explicit consent.
+2. **No Misinformation:** Do not use this model to generate deepfakes or synthetic speech intended to mislead others or spread misinformation.
+3. **Voice Generation Disclaimer:** When generating speech purely from text or captions without using reference audio, it is possible that the generated voice may coincidentally resemble that of a real person. This is strictly a probabilistic artifact within the latent space. The model was not trained with the intent of reproducing specific individuals.
+4. **Liability Disclaimer:** The developers assume no liability for any misuse of this model. Users are solely responsible for ensuring their use of the generated content complies with applicable laws and regulations in their jurisdiction.
+
+
 ## download:Aratako/Irodori-TTS-v4.1-Small@2b28324dc263ed5e6638b3cf3dd94c82ead07b4b
 
 runtime-download · mit · collected
@@ -97170,11 +97336,421 @@ If you use Irodori-TTS in your research or project, please cite it as follows:
 ```
 
 
+## download:Aratako/Irodori-TTS-v5-Small-Quantized@7d55569c9b1c54fc2713a4cf93e8d7d21187b3f1
+
+runtime-download · mit · collected
+
+https://huggingface.co/Aratako/Irodori-TTS-v5-Small-Quantized/tree/7d55569c9b1c54fc2713a4cf93e8d7d21187b3f1
+
+### licenses/texts/58ee0d4fbd75207b69d511bc91f06860679377b95be4a392f369e2510f284d4e.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- voice
+- tts
+- torchao
+base_model:
+- Aratako/Irodori-TTS-v5-Small
+base_model_relation: quantized
+---
+
+# Irodori-TTS-v5-Small-Quantized
+
+[![Code](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Aratako/Irodori-TTS) [![Base Model](https://img.shields.io/badge/Base%20Model-HuggingFace-yellow)](https://huggingface.co/Aratako/Irodori-TTS-v5-Small)
+
+**Irodori-TTS-v5-Small-Quantized** provides post-training [torchao](https://github.com/pytorch/ao) quantized variants of [Aratako/Irodori-TTS-v5-Small](https://huggingface.co/Aratako/Irodori-TTS-v5-Small), a Japanese Text-to-Speech model supporting voice cloning, text-based voice design with separate Voice and Style captions, tag-based control, and continuation of existing audio.
+
+See the [base model card](https://huggingface.co/Aratako/Irodori-TTS-v5-Small) for the features, audio samples, benchmarks, and limitations of the model. The quantized variants take the same inputs and options.
+
+## Quantization Variants
+
+| Variant | Quantization | Checkpoint size | GPU support | Notes |
+| :--- | :--- | ---: | :--- | :--- |
+| `int8-weight-only` | W8A16 | 1,356 MiB | NVIDIA CUDA | INT8 weights with BF16 computation. Recommended as the general-purpose INT8 variant. |
+| `int8-dynamic` | W8A8 | 1,356 MiB | NVIDIA CUDA | INT8 weights with dynamically quantized INT8 activations in compatible Linear layers. |
+| `int4-weight-only` | W4A16, group size 128 | 1,213 MiB | NVIDIA Ampere or newer (compute capability 8.0+) | Uses the CUDA tinygemm INT4 kernel. This is the smallest variant. |
+| `float8-weight-only` | FP8 weights, BF16 activations | 1,358 MiB | NVIDIA Ada, Hopper, or Blackwell (compute capability 8.9+) | Keeps activations in BF16 while storing compatible Linear weights in FP8. |
+| `float8-dynamic` | FP8 weights and dynamic FP8 activations | 1,424 MiB | NVIDIA Ada, Hopper, or Blackwell (compute capability 8.9+) | Dynamically quantizes activations in compatible FP8 Linear layers. |
+
+For comparison, the FP32 checkpoint of the base model is 4,528 MiB.
+
+These checkpoints quantize compatible attention and MLP Linear layers in the text encoder backbone, the caption encoder backbone, the speaker reference encoder, the prefix encoder, and the diffusion Transformer. Projectors, AdaLN, the timestep embedding, duration prediction, and other unsupported layers remain in BF16.
+
+Runtime validation was performed with NVIDIA CUDA: every variant was loaded and used to generate speech. Output quality was not evaluated with benchmarks. CPU, ROCm, and Intel XPU execution depends on the available PyTorch and torchao kernels and has not been validated for this release. Use `--model-precision bf16` for inference.
+
+## Usage
+
+For installation instructions and complete CLI, Gradio, LoRA, and control usage, see the [Irodori-TTS GitHub repository](https://github.com/Aratako/Irodori-TTS) and its [inference and control guide](https://github.com/Aratako/Irodori-TTS/blob/main/docs/inference.md).
+
+Install the CUDA 12.8 environment:
+
+```bash
+git clone https://github.com/Aratako/Irodori-TTS.git
+cd Irodori-TTS
+uv sync --extra cu128
+```
+
+Select a quantization variant by appending its subfolder name to the Hugging Face repo id:
+
+```bash
+uv run --no-sync python infer.py \
+  --hf-checkpoint Aratako/Irodori-TTS-v5-Small-Quantized/int8-weight-only \
+  --model-precision bf16 \
+  --text "[calm, measured narration]こんにちは、私はAIです。これは音声合成のテストです。" \
+  --output-wav outputs/sample.wav
+```
+
+Replace `int8-weight-only` with any variant listed in the table above. Only the selected model variant and the shared tokenizer assets are downloaded.
+
+The variants were created with `quantize_checkpoint.py` of the repository, using its default `core` profile.
+
+## License & Ethical Restrictions
+
+### License
+
+This model is released under **[MIT](https://choosealicense.com/licenses/mit/)**.
+
+### Ethical Restrictions
+
+In addition to the license terms, the following ethical restrictions apply:
+
+1. **No Impersonation:** Do not use this model to clone or impersonate the voice of any individual (e.g., voice actors, celebrities, public figures) without their explicit consent.
+2. **No Misinformation:** Do not use this model to generate deepfakes or synthetic speech intended to mislead others or spread misinformation.
+3. **Voice Generation Disclaimer:** When generating speech purely from text or captions without using reference audio, it is possible that the generated voice may coincidentally resemble that of a real person. This is strictly a probabilistic artifact within the latent space. The model was not trained with the intent of reproducing specific individuals.
+4. **Liability Disclaimer:** The developers assume no liability for any misuse of this model. Users are solely responsible for ensuring their use of the generated content complies with applicable laws and regulations in their jurisdiction.
+
+
+## download:Aratako/Irodori-TTS-v5-Small@c3d7e80b0a139367c55c366b1b66106fed10ba06
+
+runtime-download · mit · collected
+
+https://huggingface.co/Aratako/Irodori-TTS-v5-Small/tree/c3d7e80b0a139367c55c366b1b66106fed10ba06
+
+### licenses/texts/520a1c8810ed5026b2879926d58651be0104b8f47f00b93c1978dbad2ede9e32.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- voice
+- tts
+base_model:
+- Aratako/Irodori-TTS-v4.1-Small
+---
+
+# Irodori-TTS-v5-Small
+
+[![Code](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Aratako/Irodori-TTS) [![Demo Space](https://img.shields.io/badge/Demo-HuggingFace%20Space-blue)](https://huggingface.co/spaces/Aratako/Irodori-TTS-v5-Small-Demo)
+
+**Irodori-TTS-v5-Small** is a Japanese Text-to-Speech model based on a Rectified Flow Diffusion Transformer (RF-DiT) architecture. One model takes **Text (with tags) + Reference Speech + Voice Caption + Style Caption + Preceding Audio**, enabling zero-shot voice cloning, text-based voice design, style control, and continuation of an existing recording.
+
+Delivery is controlled at three ranges: a **Voice caption** or **reference audio** chooses the speaker, a **Style caption** describes how the whole utterance is delivered, and **tags** written inside the text control delivery and non-verbal sounds locally, at the place where they are written.
+
+v5 is the largest update to Irodori-TTS so far: the architecture, the training data, and the control interface have all been reworked, and tag-based control, separate Voice and Style captions, continuation, and 60-second generation are new in this version.
+
+## 🌟 Key Features
+
+  * **Voice Design:** Describe the speaker in a free-form Voice caption, in Japanese or English, and generate a voice without any reference audio.
+  * **Voice Cloning:** Condition generation on one or more reference clips, with up to 120 seconds of combined reference audio.
+  * **Style Captions:** Describe the emotion, pace, and manner of the whole utterance in words. A Style caption works with a designed voice and with a cloned voice.
+  * **Tag-based Control:** Write free-form tags such as `[soft breathy giggle]` or `[calm, matter-of-fact]`, and scoped tags such as `<whisper>...</whisper>`, directly in the text. The strength of the tags has its own guidance scale.
+  * **Continuation:** Give an existing recording and its transcript, and generate the speech that follows it in the same voice and recording conditions.
+  * **Up to 60 Seconds per Generation:** A single generation covers up to 60 seconds of audio; longer texts can be generated piece by piece with continuation.
+  * **Flow Matching TTS:** Rectified Flow Diffusion Transformer over continuous DACVAE latents for high-quality Japanese speech synthesis.
+  * **Integrated Watermarking:** Integrates [SilentCipher](https://github.com/sony/silentcipher) to apply robust, invisible audio watermarks directly to generated outputs, promoting responsible AI usage.
+
+## ✨ What's New in v5
+
+This version introduces the following changes over Irodori-TTS-v4.1-Small:
+
+  * **Updated Architecture:** Captions now have their own encoder backbone, the Voice caption and the Style caption are separate conditions, a new encoder reads the preceding audio of a continuation, and the Duration Predictor is aware of tags. See Architecture below.
+  * **More and Higher-quality Training Data:** The model was trained on a larger and cleaner Japanese speech dataset.
+  * **Up to 60 Seconds:** The maximum length of a single generation is extended to 60 seconds.
+  * **Fine-grained Tag Control:** Emoji-based control is replaced by tags in the same format as [fishaudio/drama-3](https://huggingface.co/fishaudio/drama-3): free-form `[...]` tags for delivery and non-verbal sounds, and scoped `<tag>...</tag>` tags for exact spans. How strongly tags act can be adjusted with a dedicated CFG scale.
+  * **Separate Voice and Style Control:** The single caption of v4 is split into a Voice caption (who speaks) and a Style caption (how it is spoken), each with its own guidance scale.
+  * **Continuation:** The model can continue a given audio clip.
+
+> **Note for v4 users:** Emojis are no longer control tokens; use tags instead. A request takes its voice from one source, so reference audio and a Voice caption cannot be given together. To change the delivery of a cloned voice, combine reference audio with a Style caption and tags.
+
+---
+
+## 🏗️ Architecture
+
+![Architecture of Irodori-TTS v5](https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/architecture.svg)
+
+The model (approximately 1.19B parameters) consists of the following components:
+
+1.  **Text Encoder:** A fine-tuned Japanese ModernBERT backbone followed by a learned projector. Scoped tags are control tokens appended to its vocabulary.
+2.  **Caption Encoder:** A second fine-tuned ModernBERT backbone with its own weights. The Voice caption and the Style caption are encoded separately and have separate projectors, so each can be dropped or guided on its own.
+3.  **Speaker Reference Encoder:** Encodes patched reference audio latents for speaker identity conditioning, supporting up to 120 seconds of combined reference audio.
+4.  **Prefix Encoder:** Encodes the latents of the preceding audio for continuation, on the same time axis as the generated audio.
+5.  **Diffusion Transformer:** Joint-attention DiT blocks that attend to the target frames and to all five conditions, with Low-Rank AdaLN, half-RoPE, and SwiGLU MLPs.
+6.  **Duration Predictor:** Predicts the output length as a sum of per-token durations from the encoded text and the speaker, Voice, and Style conditions. A free-form tag counts as one event, and a scoped tag changes the rate of the text it encloses.
+
+Audio is represented as continuous latent sequences via the [Aratako/Semantic-DACVAE-Japanese-32dim](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim) codec (32-dim, 25 frames per second), enabling high-quality 48kHz waveform reconstruction.
+
+A detailed description is available in [docs/architecture.md](https://github.com/Aratako/Irodori-TTS/blob/main/docs/architecture.md).
+
+---
+
+## 🎧 Audio Samples
+
+### 1. Voice Design (Text + Voice Caption + Style Caption)
+Generate a voice from a description, without any reference audio. Captions can be written in Japanese or English.
+
+| Text (Input) | Voice Caption | Style Caption | Generated Audio |
+| :--- | :--- | :--- | :--- |
+| 本日はお越しいただき、誠にありがとうございます。どうぞごゆっくりお過ごしください。 | 温かみのある響きと、滑らかで澄んだ低めの音域を持つ大人の男性の声。 | 落ち着いた丁寧な話し方。一定のペースで、明瞭に語る。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/design_1.wav"></audio> |
+| 本日はお越しいただき、誠にありがとうございます。どうぞごゆっくりお過ごしください。 | A young woman with a bright, clear, slightly high-pitched voice. | Cheerful and energetic, speaking briskly with crisp articulation. | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/design_2.wav"></audio> |
+| 本日はお越しいただき、誠にありがとうございます。どうぞごゆっくりお過ごしください。 | 温かみのある響きと、滑らかで澄んだ低めの音域を持つ大人の男性の声。 | 明るく元気な話し方。テンポはやや速めで、はきはきと発音する。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/design_3.wav"></audio> |
+
+### 2. Tags (Text with Tags)
+Control delivery and non-verbal sounds at the place where a tag is written. Free-form tags `[...]` are short English descriptions; scoped tags enclose the exact words they apply to.
+
+| Text (with Tags) | Generated Audio |
+| :--- | :--- |
+| 手続きは以上です。何かあれば、いつでも聞いてくださいね。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/tag_1_plain.wav"></audio> |
+| [calm, matter-of-fact]手続きは以上です。[pause][gentle, reassuring]何かあれば、いつでも聞いてくださいね。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/tag_1_tagged.wav"></audio> |
+| [hesitant, shy]あの……[soft inhale]これ、受け取ってもらえますか。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/tag_2.wav"></audio> |
+| [soft breathy giggle]もう、そんなこと言って。&lt;whisper&gt;ここだけの話だよ。&lt;/whisper&gt; | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/tag_3.wav"></audio> |
+| [stern, commanding]いいか、&lt;emphasis&gt;必ず時間通りに&lt;/emphasis&gt;来い。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/tag_4.wav"></audio> |
+
+### 3. Voice Cloning (Text + Ref Speech)
+Clone a voice from reference audio.
+
+| Text (Input) | Ref Audio | Generated Audio |
+| :--- | :--- | :--- |
+| おはようございます。今日も一日、よろしくお願いします。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/clone_ref1.wav"></audio> | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/clone_1.wav"></audio> |
+| おはようございます。今日も一日、よろしくお願いします。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/clone_ref2.wav"></audio> | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/clone_2.wav"></audio> |
+
+### 4. Long-form Generation and Continuation
+Generate up to 60 seconds in one pass, or continue an existing clip.
+
+| Text (Input) | Preceding Audio | Generated Audio |
+| :--- | :--- | :--- |
+| [calm, measured narration]その町には、夜になると灯りのともる小さな古本屋があった。店主の老人は、客が来ても顔を上げず、いつも同じ椅子で本を読んでいる。[pause]ある雨の晩、ひとりの少年が店の戸を開けた。[hesitant, shy]あの……[soft inhalation]探している本があるんです。[calm narration]老人はゆっくりと眼鏡を外し、初めて客の顔を見た。[warm, reassuring]&lt;slow&gt;どんな本かな。&lt;/slow&gt;題名がわからなくても構わないよ。[calm narration]少年は濡れた鞄から、一枚の古い写真を取り出した。そこに写っていたのは、&lt;emphasis&gt;この店の前に立つ&lt;/emphasis&gt;若い頃の老人と、見知らぬ女性だった。[long pause][calm, reflective narration]&lt;soft&gt;老人は何も言わず、ただ長いあいだ、その写真を見つめていた。&lt;/soft&gt; | — | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/long_1.wav"></audio> |
+| [amused]机の引き出しを開けたら、小学生のときの日記が出てきたんです。[soft breathy chuckle]&lt;emphasis&gt;全然&lt;/emphasis&gt;読めない字で。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/continuation_prefix.wav"></audio><br>[relaxed, conversational]この前、久しぶりに実家に帰ったんですよ。[audible inhalation]そしたら、部屋が昔のまま残っていて。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/continuation_1.wav"></audio> |
+
+### 5. Combined Control (Text with Tags + Ref Speech + Style Caption)
+Combine the controls: a cloned voice, a Style caption for the overall mood, and tags for what changes within the utterance.
+
+| Text (with Tags) | Ref Audio | Style Caption | Generated Audio |
+| :--- | :--- | :--- | :--- |
+| [cheerful, animated]おはようございます！今日も一日、よろしくお願いします。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/clone_ref1.wav"></audio> | 明るく元気な話し方。テンポはやや速めで、はきはきと発音する。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/combined_1.wav"></audio> |
+| &lt;whisper&gt;[low, tense]……静かに。[pause]誰か来るわ……&lt;/whisper&gt; | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/clone_ref1.wav"></audio> | 緊張感のある抑えた話し方。声をひそめて、ゆっくりと話す。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/main/samples/combined_2.wav"></audio> |
+
+---
+
+## 🚀 Usage
+
+For inference code, installation instructions, and training scripts, please refer to the GitHub repository:
+
+👉 **[GitHub: Aratako/Irodori-TTS](https://github.com/Aratako/Irodori-TTS)**
+
+  * **[Inference and control guide](https://github.com/Aratako/Irodori-TTS/blob/main/docs/inference.md)** — how to write tags and captions, how to choose reference audio, and how to adjust the guidance scale of each input.
+  * **[Frequent tags](https://github.com/Aratako/Irodori-TTS/blob/main/docs/tags.csv)** — free-form tags that are frequent in the training data, with a frequency tier. The Gradio web UI of the repository suggests them while you type.
+  * **[Parameter reference](https://github.com/Aratako/Irodori-TTS/blob/main/docs/parameters.md)** — every inference option and its default.
+
+Related checkpoints:
+
+  * **[Aratako/Irodori-TTS-v5-Small-MF](https://huggingface.co/Aratako/Irodori-TTS-v5-Small-MF)** — a MeanFlow-distilled model that generates in a few steps without classifier-free guidance. It does not support voice design. **Coming soon:** it will be released a few days after this model.
+  * **[Aratako/Irodori-TTS-v5-Small-Quantized](https://huggingface.co/Aratako/Irodori-TTS-v5-Small-Quantized)** — torchao quantized variants for lower-memory inference.
+
+### Tags
+
+Writing no tags at all tends to give a flat reading, because most of the training data is tagged. Even one delivery tag at the beginning of the text, such as `[calm, measured narration]`, makes a difference. Free-form tags are not limited to a fixed list, but descriptions that are frequent in the training data work more reliably than rare ones.
+
+### Long-reference Voice Cloning
+
+For long-reference voice cloning, using multiple shorter clips from the same speaker is recommended. The model was trained by randomly concatenating multiple short utterances from each speaker, and the reference-length benchmark below follows the same construction. Inference also accepts a single uninterrupted long recording, but the benefit of that input format has not been evaluated and may differ from the reported results.
+
+## 📊 Benchmarks
+
+The five-seed evaluations use the consecutive base sampling seeds 0 through 4. Values are the mean and population standard deviation across these five seeds.
+
+The Joyo Kanji Yomi Benchmark, JSUT, and JVS datasets were not included in the training data.
+
+### Japanese Reading
+
+Japanese reading was evaluated with no reference audio, captions, or tags, FP32 inference, 40 RF steps, and text CFG 3.0.
+
+#### Joyo Kanji Yomi Benchmark: Parakeet Edition
+
+This evaluation uses [Joyo Kanji Yomi Benchmark: Parakeet Edition](https://github.com/Parakeet-Inc/Joyo-Kanji-Yomi-Benchmark-Parakeet-Edition), covering 13,536 sentences and 4,512 kanji-reading pairs. These values should not be directly compared with the original-edition Joyo results in the v4-Small and v4.1-Small model cards.
+
+| Model | Reading accuracy ↑ | Target Kana-CER ↓ | Sentence Kana-CER ↓ | Text CER ↓ |
+| :--- | ---: | ---: | ---: | ---: |
+| Irodori-TTS-v4.1-Small | 93.42 ± 0.04% | 6.88 ± 0.08% | 1.25 ± 0.01% | 4.68 ± 0.06% |
+| Irodori-TTS-v4-Large | 92.80 ± 0.08% | 7.96 ± 0.36% | 1.51 ± 0.06% | 4.87 ± 0.08% |
+| **Irodori-TTS-v5-Small** | **95.09 ± 0.09%** | **4.49 ± 0.08%** | **0.75 ± 0.01%** | **3.96 ± 0.01%** |
+
+#### JSUT BASIC5000
+
+| Model | Sentence Kana-CER ↓ | Standard CER ↓ |
+| :--- | ---: | ---: |
+| Irodori-TTS-v4.1-Small | 3.43 ± 0.01% | 7.22 ± 0.12% |
+| Irodori-TTS-v4-Large | 3.67 ± 0.03% | 7.30 ± 0.01% |
+| **Irodori-TTS-v5-Small** | **3.18 ± 0.02%** | **6.82 ± 0.04%** |
+
+v5-Small has lower reading error rates than both v4 models on every metric of both benchmarks.
+
+### Voice Cloning and Reference Length
+
+Voice cloning was evaluated on JVS using all 100 speakers, five target texts, and five synthesis seeds. Independently encoded reference utterances from each speaker were concatenated into nested one-clip, approximately 30-second, approximately 60-second, and 120-second conditions. Similarity was measured against a fixed centroid of ten held-out natural utterances per speaker, so longer conditioning references did not change the scoring target. Generation used FP32 inference, 40 RF steps, text CFG 3.0, and speaker CFG 5.0, with no captions or tags.
+
+| Model / Reference | JVS CAM++ cosine ↑ | JVS CAM++ top-1 ↑ | JVS ERes2Net cosine ↑ | JVS ERes2Net top-1 ↑ |
+| :--- | ---: | ---: | ---: | ---: |
+| v4-Small, one clip | 0.6610 ± 0.0013 | 84.60 ± 0.55% | 0.6551 ± 0.0013 | 79.52 ± 0.99% |
+| v4-Large, one clip | 0.6711 ± 0.0019 | 87.00 ± 0.59% | 0.6676 ± 0.0013 | 79.80 ± 0.61% |
+| **v5-Small, one clip** | **0.6942 ± 0.0011** | **93.96 ± 0.93%** | **0.6861 ± 0.0012** | **90.60 ± 0.36%** |
+| v4-Small, ~30 seconds | 0.7521 ± 0.0008 | 98.56 ± 0.20% | 0.7416 ± 0.0004 | 97.44 ± 0.15% |
+| v4-Large, ~30 seconds | 0.7593 ± 0.0011 | 99.48 ± 0.27% | 0.7474 ± 0.0014 | 97.92 ± 0.27% |
+| **v5-Small, ~30 seconds** | **0.7709 ± 0.0008** | **99.60 ± 0.13%** | **0.7603 ± 0.0006** | **98.48 ± 0.41%** |
+| v4-Small, ~60 seconds | 0.7646 ± 0.0003 | 99.56 ± 0.23% | 0.7523 ± 0.0002 | 98.32 ± 0.52% |
+| v4-Large, ~60 seconds | 0.7700 ± 0.0011 | 99.60 ± 0.18% | 0.7566 ± 0.0008 | 98.32 ± 0.32% |
+| **v5-Small, ~60 seconds** | **0.7793 ± 0.0007** | **99.84 ± 0.23%** | **0.7678 ± 0.0009** | **99.16 ± 0.34%** |
+| v4-Small, 120 seconds | 0.7753 ± 0.0009 | 99.76 ± 0.23% | 0.7626 ± 0.0008 | 98.84 ± 0.41% |
+| v4-Large, 120 seconds | 0.7788 ± 0.0005 | 99.64 ± 0.15% | 0.7640 ± 0.0010 | 98.76 ± 0.15% |
+| **v5-Small, 120 seconds** | **0.7869 ± 0.0006** | **99.92 ± 0.10%** | **0.7741 ± 0.0006** | **99.56 ± 0.23%** |
+
+v5-Small achieves the highest mean speaker similarity and top-1 accuracy at all four reference lengths with both speaker encoders. The largest gain is with a single short clip, where CAM++ top-1 accuracy rises from 84.60% (v4-Small) to 93.96%. Longer references still help: most of the gain from extending the reference is already present at approximately 30 seconds.
+
+Whisper CER on the generated clips, used as a content-accuracy guardrail, stayed between 2.73% and 2.92% for v5-Small across the four reference lengths.
+
+The v4-Small values are taken from the [v4-Small model card](https://huggingface.co/Aratako/Irodori-TTS-v4-Small). See [VOICE_CLONING_BENCHMARK.md](https://huggingface.co/Aratako/Irodori-TTS-v4-Small/blob/main/VOICE_CLONING_BENCHMARK.md) for the dataset, reference construction, evaluation protocol, and limitations.
+
+## 📊 Training Data & Annotation
+
+The model was trained on a larger and higher-quality Japanese speech dataset than v4. Each clip is annotated with tags in its transcript and with several Voice captions and Style captions, written in Japanese and in English and in a range of styles (full sentences, keyword lists, instructions). Tags describe delivery and non-verbal sounds in short English phrases.
+
+The tags and initial captions were generated and labeled using a fine-tuned model based on [Qwen/Qwen3-Omni-30B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Omni-30B-A3B-Instruct), newly built for this version. Subsequently, the captions were rephrased and refined using [Qwen/Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B) and [google/gemma-4-26B-A4B-it](https://huggingface.co/google/gemma-4-26B-A4B-it).
+
+## ⚠️ Limitations
+
+  - **Primarily Japanese:** The model is intended for Japanese text. A small amount of English speech was included in the training data, so English text can be given, but its quality has not been evaluated and is expected to be lower than for Japanese. Captions can be Japanese or English, and free-form tags are written in English.
+  - **Voice Cloning:** Speaker similarity is substantially lower with a single short reference clip than with longer references; approximately 30 seconds or more of reasonably clean reference speech is recommended. Long references were trained and evaluated as several short utterances of one speaker concatenated together; the effect of a single uninterrupted long recording has not been evaluated. The reference also carries its manner of speaking and recording conditions into the result.
+  - **Conditioning Conflicts:** Contradictory instructions between reference audio, captions, and tags may result in unstable audio quality, unnatural artifacts, or one condition overriding the other.
+  - **Tag Control:** The effect of a tag varies with context and is not always consistent, and tags that are rare in the training data are less reliable. Text without any tags tends to be read flatly.
+  - **Kanji Reading:** Reading accuracy has improved over v4, but uncommon names, specialized terminology, and context-dependent readings may still be pronounced incorrectly.
+  - **Evaluation Scope:** Voice design, style captions, tag control, and continuation were not evaluated with automatic benchmarks. No large-scale human MOS, naturalness, prompt-adherence, or speaker-similarity evaluation was conducted. Automatic benchmark scores do not fully represent human perception.
+
+## 📜 License & Ethical Restrictions
+
+### License
+
+This model is released under **[MIT](https://choosealicense.com/licenses/mit/)**.
+
+### Ethical Restrictions
+
+In addition to the license terms, the following ethical restrictions apply:
+
+1.  **No Impersonation:** Do not use this model to clone or impersonate the voice of any individual (e.g., voice actors, celebrities, public figures) without their explicit consent.
+2.  **No Misinformation:** Do not use this model to generate deepfakes or synthetic speech intended to mislead others or spread misinformation.
+3.  **Voice Generation Disclaimer:** When generating speech purely from text or captions without using reference audio, it is possible that the generated voice may coincidentally resemble that of a real person. This is strictly a probabilistic artifact within the latent space. The model was not trained with the intent of reproducing specific individuals.
+4.  **Liability Disclaimer:** The developers assume no liability for any misuse of this model. Users are solely responsible for ensuring their use of the generated content complies with applicable laws and regulations in their jurisdiction.
+
+## 🙏 Acknowledgments
+
+This project builds upon the following works:
+
+  - [Echo-TTS](https://jordandarefsky.com/blog/2025/echo/) — Architecture and training design reference
+  - [DACVAE](https://github.com/facebookresearch/dacvae) — Audio VAE
+  - [sbintuitions/modernbert-ja-310m](https://huggingface.co/sbintuitions/modernbert-ja-310m) — Pretrained Japanese text and caption encoder
+  - [SilentCipher](https://github.com/sony/silentcipher) — Audio watermarking integration
+
+We would also like to extend our special thanks to [gabrielclark3330](https://huggingface.co/gabrielclark3330) and [kikouousya](https://huggingface.co/kikouousya) for supporting this project.
+
+## 🖊️ Citation
+
+If you use Irodori-TTS in your research or project, please cite it as follows:
+
+```bibtex
+@misc{irodori-tts-v5-small,
+  author = {Chihiro Arata},
+  title = {Irodori-TTS: A Flow Matching-based Text-to-Speech Model with Emoji-driven Style Control},
+  year = {2026},
+  publisher = {Hugging Face},
+  journal = {Hugging Face repository},
+  howpublished = {\url{https://huggingface.co/Aratako/Irodori-TTS-v5-Small}}
+}
+```
+
+
+## download:Aratako/Irodori-TTS@2cb61fbec0594815809cb59ed01487b1c7157060
+
+runtime-download · SEE LICENSE TEXT · collected
+
+https://github.com/Aratako/Irodori-TTS/tree/2cb61fbec0594815809cb59ed01487b1c7157060
+
+### licenses/texts/dfd47cc99fd79cced8e0cab04ed81f70b3d4f2f475a75746b341671bd3991c00.txt
+
+MIT License
+
+Copyright (c) 2026 Aratako
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
 ## download:Aratako/Irodori-TTS@8224dafb46d0aba89209a8f905f1cb7e3299d9c1
 
 runtime-download · SEE LICENSE TEXT · collected
 
 https://github.com/Aratako/Irodori-TTS/tree/8224dafb46d0aba89209a8f905f1cb7e3299d9c1
+
+### licenses/texts/dfd47cc99fd79cced8e0cab04ed81f70b3d4f2f475a75746b341671bd3991c00.txt
+
+MIT License
+
+Copyright (c) 2026 Aratako
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+## download:Aratako/Irodori-TTS@89f9d8fbd4d51ea019867ee1197725ede1df13c5
+
+runtime-download · SEE LICENSE TEXT · collected
+
+https://github.com/Aratako/Irodori-TTS/tree/89f9d8fbd4d51ea019867ee1197725ede1df13c5
 
 ### licenses/texts/dfd47cc99fd79cced8e0cab04ed81f70b3d4f2f475a75746b341671bd3991c00.txt
 
@@ -97336,6 +97912,2149 @@ sf.write("recon.wav", y.squeeze(0).numpy(), model.sample_rate)
   howpublished = {\url{https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim}}
 }
 ```
+
+## download:DanielSWolf/rhubarb-lip-sync@9b9573cd21b253c9ba58739bbd1aa0b50b991bff
+
+runtime-download · MIT · collected
+
+https://github.com/DanielSWolf/rhubarb-lip-sync/tree/9b9573cd21b253c9ba58739bbd1aa0b50b991bff
+
+### licenses/texts/c9a10d99959990ec6802c5e2d519fb23665affa7ba32abbdea5b251ee5f93af6.txt
+
+# License
+
+## Summary
+
+This summary is not legally binding. The actual license terms are defined by the license texts below.
+
+* Rhubarb Lip Sync is released under the MIT license. All its third-party dependencies (libraries, resources, etc.) are released under the MIT license, a BSD license, or a similar permissive license. This means that you can use Rhubarb Lip Sync in almost any way you want, including the creation of commercial software based on it.
+* When you run Rhubarb Lip Sync on an audio file, the resulting lip sync data belongs to you alone. This means that if you use Rhubarb Lip Sync in the production process of a video game, an animated cartoon, or a similar product *that doesn't ship with lip sync functionality*, you don't even have to care about the MIT license.
+
+## Rhubarb Lip Sync
+
+[Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) is released under the **MIT License (MIT)**.
+
+> Copyright (c) 2015-2016 Daniel Wolf
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Third-party dependencies
+
+### `[boost]` Boost
+
+The [Boost](http://www.boost.org/) libraries are released under the **Boost Software License**.
+
+> Boost Software License - Version 1.0 - August 17th, 2003
+>
+> Permission is hereby granted, free of charge, to any person or organization obtaining a copy of the software and accompanying documentation covered by this license (the "Software") to use, reproduce, display, distribute, execute, and transmit the Software, and to prepare derivative works of the Software, and to permit third-parties to whom the Software is furnished to do so, all subject to the following:
+>
+> The copyright notices in the Software and this entire statement, including the above license grant, this restriction and the following disclaimer, must be included in all copies of the Software, in whole or in part, and all derivative works of the Software, unless such copies or derivative works are solely in the form of machine-executable object code generated by a source language processor.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+### `[cmusphinx-en-us]` CMU Sphinx US English acoustic model
+
+The [CMU Sphinx US English acoustic model](https://sourceforge.net/projects/cmusphinx/files/Acoustic%20and%20Language%20Models/US%20English/)  is released under a variation of the **2-clause BSD License**.
+
+> Copyright (c) 2015 Alpha Cephei Inc. All rights reserved.
+>
+> Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+>
+> 1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+> 2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+>
+> THIS SOFTWARE IS PROVIDED BY ALPHA CEPHEI INC. ``AS IS'' AND ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL ALPHA CEPHEI INC. NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+### `[cppformat]` C++ Format
+
+The [C++ Format](https://github.com/cppformat/cppformat) library is released under the **2-clause BSD License**.
+
+> Copyright (c) 2012 - 2015, Victor Zverovich
+>
+> All rights reserved.
+>
+> Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+>
+> 1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+> 2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+>
+> THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+### `[flite]` Flite
+
+The [CMU Flite](http://www.festvox.org/flite/) engine is released under a **BSD**-like license. For details see the license file in the Flite directory.
+
+> Language Technologies Institute
+> Carnegie Mellon University
+> Copyright (c) 1999-2008
+> All Rights Reserved.
+>
+> Permission is hereby granted, free of charge, to use and distribute this software and its documentation without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of this work, and to permit persons to whom this work is furnished to do so, subject to the following conditions:
+>
+>   1. The code must retain the above copyright notice, this list of conditions and the following disclaimer.
+>   2. Any modifications must be clearly marked as such.
+>   3. Original authors' names are not deleted.
+>   4. The authors' names are not used to endorse or promote products derived from this software without specific prior written permission.
+>
+> CARNEGIE MELLON UNIVERSITY AND THE CONTRIBUTORS TO THIS WORK DISCLAIM ALL WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS, IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY NOR THE CONTRIBUTORS BE LIABLE FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+### `[gsl]` Guidelines Support Library
+
+The [Guidelines Support Library](https://github.com/Microsoft/GSL) is released under the **MIT License (MIT)**.
+
+> Copyright (c) 2015 Microsoft Corporation. All rights reserved.
+>
+> This code is licensed under the MIT License (MIT).
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+### `[ogg]` libogg
+
+libogg is released under the **3-clause BSD license**.
+
+> Copyright (c) 2002, Xiph.org Foundation
+>
+> Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+>
+> - Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+>
+> - Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+>
+> - Neither the name of the Xiph.org Foundation nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+>
+> THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+### `[pocketsphinx]` PocketSphinx
+
+The [PocketSphinx](https://github.com/cmusphinx/pocketsphinx) library is released under a variation of the **2-clause BSD License**.
+
+> Copyright (c) 1999-2015 Carnegie Mellon University.  All rights reserved.
+>
+> Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+>
+> 1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+> 2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+>
+> This work was supported in part by funding from the Defense Advanced Research Projects Agency and the National Science Foundation of the United States of America, and the CMU Sphinx Speech Consortium.
+>
+> THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+### `[soundchange]` Sound Change Applier
+
+The [Sound Change Applier](http://www.zompist.com/sounds.htm) and its [rule set for American English](http://www.zompist.com/spell.html) are released under the **MIT License (MIT)**.
+
+> **The MIT License (MIT)**
+>
+> Copyright (c) 2000 Mark Rosenfelder
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+### `[sphinxbase]` CMU Sphinx common libraries
+
+The [sphinxbase](https://github.com/cmusphinx/sphinxbase) library is released under a variation of the **2-clause BSD License**.
+
+> Copyright (c) 1999-2015 Carnegie Mellon University.  All rights reserved.
+>
+> Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+>
+> 1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+> 2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+>
+> This work was supported in part by funding from the Defense Advanced Research Projects Agency and the National Science Foundation of the United States of America, and the CMU Sphinx Speech Consortium.
+>
+> THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+### `[tclap]` Templatized C++ Command Line Parser Library
+
+The [TCLAP](http://tclap.sourceforge.net/) library is released under the **MIT License (MIT)**.
+
+> Copyright (c) 2003 Michael E. Smoot
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+### `[utfcpp]` UTF8-CPP
+
+The [UTF8-CPP](https://github.com/nemtrif/utfcpp) library is released under the **Boost Software License**.
+
+> Copyright 2006 Nemanja Trifunovic
+>
+>Permission is hereby granted, free of charge, to any person or organization obtaining a copy of the software and accompanying documentation covered by this license (the "Software") to use, reproduce, display, distribute, execute, and transmit the Software, and to prepare derivative works of the Software, and to permit third-parties to whom the Software is furnished to do so, all subject to the following:
+>
+> The copyright notices in the Software and this entire statement, including the above license grant, this restriction and the following disclaimer, must be included in all copies of the Software, in whole or in part, and all derivative works of the Software, unless such copies or derivative works are solely in the form of machine-executable object code generated by a source language processor.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+### `[utf8proc]` utf8proc
+
+The [utf8proc](https://github.com/JuliaLang/utf8proc) library is released under the **MIT License (MIT)**, while some of its data is released under the **UNICODE License**.
+
+#### utf8proc license
+
+> **utf8proc** is a software package originally developed by Jan Behrens and the rest of the Public Software Group, who deserve nearly all of the credit for this library, that is now maintained by the Julia-language developers. Like the original utf8proc, whose copyright and license statements are reproduced below, all new work on the utf8proc library is licensed under the [MIT "expat" license](http://opensource.org/licenses/MIT):
+>
+> *Copyright &copy; 2014-2015 by Steven G. Johnson, Jiahao Chen, Tony Kelman, Jonas Fonseca, and other contributors listed in the git history.*
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+#### Original utf8proc license
+
+> *Copyright (c) 2009, 2013 Public Software Group e. V., Berlin, Germany*
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+#### Unicode data license
+
+> This software distribution contains derived data from a modified version of the Unicode data files. The following license applies to that data:
+>
+> **COPYRIGHT AND PERMISSION NOTICE**
+>
+> *Copyright (c) 1991-2007 Unicode, Inc. All rights reserved. Distributed under the Terms of Use in http://www.unicode.org/copyright.html.*
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of the Unicode data files and any associated documentation (the "Data Files") or Unicode software and any associated documentation (the "Software") to deal in the Data Files or Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, and/or sell copies of the Data Files or Software, and to permit persons to whom the Data Files or Software are furnished to do so, provided that (a) the above copyright notice(s) and this permission notice appear with all copies of the Data Files or Software, (b) both the above copyright notice(s) and this permission notice appear in associated documentation, and (c) there is clear notice in each modified Data File or in the Software as well as in the documentation associated with the Data File(s) or Software that the data or software has been modified.
+>
+> THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF THIRD PARTY RIGHTS. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES, OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA FILES OR SOFTWARE.
+>
+> Except as contained in this notice, the name of a copyright holder shall not be used in advertising or otherwise to promote the sale, use or other dealings in these Data Files or Software without prior written authorization of the copyright holder.
+>
+> Unicode and the Unicode logo are trademarks of Unicode, Inc., and may be registered in some jurisdictions. All other trademarks and registered trademarks mentioned herein are the property of their respective owners.
+
+### `[vorbis]` libvorbis
+
+libvorbis is released under the **3-clause BSD license**.
+
+> Copyright (c) 2002-2018 Xiph.org Foundation
+>
+> Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+>
+> - Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+>
+> - Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+>
+> - Neither the name of the Xiph.org Foundation nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+>
+> THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+### `[webrtc]` WebRTC
+
+The [WebRTC](https://chromium.googlesource.com/external/webrtc) library is released under the **3-clause BSD License**.
+
+> Copyright (c) 2011, The WebRTC project authors. All rights reserved.
+>
+> Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+>
+> * Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+> * Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+> * Neither the name of Google nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+>
+> THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+### `[whereami]` Where Am I?
+
+The [Where Am I?](https://github.com/gpakosz/whereami) library is released under the **DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE**.
+
+> DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE
+> Version 2, December 2004
+>
+> Copyright (C) 2004 Sam Hocevar <sam@hocevar.net>
+>
+> Everyone is permitted to copy and distribute verbatim or modified copies of this license document, and changing it is allowed as long as the name is changed.
+>
+> DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
+>
+> 0. You just DO WHAT THE FUCK YOU WANT TO.
+> 1. Bla bla bla
+> 2. Montesqieu et camembert, vive la France, zut alors!
+>
+> WTFPLv2 is very permissive, see http://www.wtfpl.net/faq/
+>
+> However, if this WTFPLV2 is REALLY a blocker and is the reason you can't use this project, contact me and I'll dual license it.
+
+
+
+## download:cudart-llama-bin-win-cuda-12.4-x64@b10647
+
+runtime-download · nvidia-cuda-eula · collected
+
+https://github.com/ggml-org/llama.cpp/releases/download/b10647/cudart-llama-bin-win-cuda-12.4-x64.zip
+
+### licenses/texts/827c2a7ef68d41d8640690fb48a7095361e90ad372b27ae9cb105d2695d19e1a.txt
+
+1. License Agreement for NVIDIA Software Development Kits — EULA
+
+- 
+1. License Agreement for NVIDIA Software Development Kits
+
+- 
+1.1. License
+
+- 1.1.1. License Grant
+
+- 1.1.2. Distribution Requirements
+
+- 1.1.3. Authorized Users
+
+- 1.1.4. Pre-Release SDK
+
+- 1.1.5. Updates
+
+- 1.1.6. Components Under Other Licenses
+
+- 1.1.7. Reservation of Rights
+
+- 1.2. Limitations
+
+- 1.3. Ownership
+
+- 1.4. No Warranties
+
+- 1.5. Limitation of Liability
+
+- 1.6. Termination
+
+- 1.7. General
+
+- 
+2. CUDA Toolkit Supplement to Software License Agreement for NVIDIA Software Development Kits
+
+- 2.1. License Scope
+
+- 2.2. Distribution
+
+- 2.3. Operating Systems
+
+- 2.4. Audio and Video Encoders and Decoders
+
+- 2.5. Licensing
+
+- 2.6. Attachment A
+
+- 2.7. Attachment B
+
+ EULA
+
+- 
+ »
+
+- 
+1. License Agreement for NVIDIA Software Development Kits
+
+- 
+
+- 
+
+ v13.5 |
+
+ PDF
+
+ |
+
+ Archive
+
+End User License Agreement
+
+NVIDIA Software License Agreement and CUDA Supplement to Software License Agreement.
+
+The CUDA Toolkit End User License Agreement applies to the NVIDIA CUDA Toolkit, the NVIDIA CUDA Samples, the NVIDIA Display Driver, NVIDIA Nsight tools (Visual Studio Edition), and the associated documentation on CUDA APIs, programming model and development tools. If you do not agree with the terms and conditions of the license agreement, then do not download or use the software.
+
+Last updated: January 26, 2026
+
+Preface
+
+The Software License Agreement in Chapter 1 and the Supplement in Chapter 2 contain license terms and conditions that govern the use of NVIDIA CUDA toolkit. By accepting this agreement, you agree to comply with all the terms and conditions applicable to the product(s) included herein.
+
+NVIDIA Driver
+
+Description
+
+This package contains the operating system driver and fundamental system software components for NVIDIA GPUs.
+
+NVIDIA CUDA Toolkit
+
+Description
+
+The NVIDIA CUDA Toolkit provides command-line and graphical tools for building, debugging and optimizing the performance of applications accelerated by NVIDIA GPUs, runtime and math libraries, and documentation including programming guides, user manuals, and API references.
+
+Default Install Location of CUDA Toolkit
+
+Windows platform:
+
+%ProgramFiles%\NVIDIA GPU Computing Toolkit\CUDA\v#.#
+
+Linux platform:
+
+/usr/local/cuda-#.#
+
+Mac platform:
+
+/Developer/NVIDIA/CUDA-#.#
+
+NVIDIA CUDA Samples
+
+Description
+
+CUDA Samples are now located in https://github.com/nvidia/cuda-samples, which includes instructions for obtaining, building, and running the samples. They are no longer included in the CUDA toolkit.
+
+NVIDIA Nsight Visual Studio Edition (Windows only)
+
+Description
+
+NVIDIA Nsight Development Platform, Visual Studio Edition is a development environment integrated into Microsoft Visual Studio that provides tools for debugging, profiling, analyzing and optimizing your GPU computing and graphics applications.
+
+Default Install Location of Nsight Visual Studio Edition
+
+Windows platform:
+
+%ProgramFiles(x86)%\NVIDIA Corporation\Nsight Visual Studio Edition #.#
+
+1. License Agreement for NVIDIA Software Development Kits
+
+Important Notice—Read before downloading, installing, copying or using the licensed software:
+
+This license agreement, including exhibits attached (“Agreement”) is a legal agreement between you and NVIDIA Corporation (“NVIDIA”) and governs your use of a NVIDIA software development kit (“SDK”).
+
+Each SDK has its own set of software and materials, but here is a description of the types of items that may be included in a SDK: source code, header files, APIs, data sets and assets (examples include images, textures, models, scenes, videos, native API input/output files), binary software, sample code, libraries, utility programs, programming code and documentation.
+
+This Agreement can be accepted only by an adult of legal age of majority in the country in which the SDK is used.
+
+If you are entering into this Agreement on behalf of a company or other legal entity, you represent that you have the legal authority to bind the entity to this Agreement, in which case “you” will mean the entity you represent.
+
+If you don’t have the required age or authority to accept this Agreement, or if you don’t accept all the terms and conditions of this Agreement, do not download, install or use the SDK.
+
+You agree to use the SDK only for purposes that are permitted by (a) this Agreement, and (b) any applicable law, regulation or generally accepted practices or guidelines in the relevant jurisdictions.
+
+1.1. License
+
+1.1.1. License Grant
+
+Subject to the terms of this Agreement, NVIDIA hereby grants you a non-exclusive, non-transferable license, without the right to sublicense (except as expressly provided in this Agreement) to:
+
+- 
+Install and use the SDK,
+
+- 
+Modify and create derivative works of sample source code delivered in the SDK, and
+
+- 
+Distribute those portions of the SDK that are identified in this Agreement as distributable, as incorporated in object code format into a software application that meets the distribution requirements indicated in this Agreement.
+
+1.1.2. Distribution Requirements
+
+These are the distribution requirements for you to exercise the distribution grant:
+
+- 
+Your application must have material additional functionality, beyond the included portions of the SDK.
+
+- 
+The distributable portions of the SDK shall only be accessed by your application.
+
+- 
+The following notice shall be included in modifications and derivative works of sample source code distributed: “This software contains source code provided by NVIDIA Corporation.”
+
+- 
+Unless a developer tool is identified in this Agreement as distributable, it is delivered for your internal use only.
+
+- 
+The terms under which you distribute your application must be consistent with the terms of this Agreement, including (without limitation) terms relating to the license grant and license restrictions and protection of NVIDIA’s intellectual property rights. Additionally, you agree that you will protect the privacy, security and legal rights of your application users.
+
+- 
+You agree to notify NVIDIA in writing of any known or suspected distribution or use of the SDK not in compliance with the requirements of this Agreement, and to enforce the terms of your agreements with respect to distributed SDK.
+
+1.1.3. Authorized Users
+
+You may allow employees and contractors of your entity or of your subsidiary(ies) to access and use the SDK from your secure network to perform work on your behalf.
+
+If you are an academic institution you may allow users enrolled or employed by the academic institution to access and use the SDK from your secure network.
+
+You are responsible for the compliance with the terms of this Agreement by your authorized users. If you become aware that your authorized users didn’t follow the terms of this Agreement, you agree to take reasonable steps to resolve the non-compliance and prevent new occurrences.
+
+1.1.4. Pre-Release SDK
+
+The SDK versions identified as alpha, beta, preview or otherwise as pre-release, may not be fully functional, may contain errors or design flaws, and may have reduced or different security, privacy, accessibility, availability, and reliability standards relative to commercial versions of NVIDIA software and materials. Use of a pre-release SDK may result in unexpected results, loss of data, project delays or other unpredictable damage or loss.
+
+You may use a pre-release SDK at your own risk, understanding that pre-release SDKs are not intended for use in production or business-critical systems.
+
+NVIDIA may choose not to make available a commercial version of any pre-release SDK. NVIDIA may also choose to abandon development and terminate the availability of a pre-release SDK at any time without liability.
+
+1.1.5. Updates
+
+NVIDIA may, at its option, make available patches, workarounds or other updates to this SDK. Unless the updates are provided with their separate governing terms, they are deemed part of the SDK licensed to you as provided in this Agreement. You agree that the form and content of the SDK that NVIDIA provides may change without prior notice to you. While NVIDIA generally maintains compatibility between versions, NVIDIA may in some cases make changes that introduce incompatibilities in future versions of the SDK.
+
+1.1.6. Components Under Other Licenses
+
+The SDK may come bundled with, or otherwise include or be distributed with, NVIDIA or third-party components with separate legal notices or terms as may be described in proprietary notices accompanying the SDK. If and to the extent there is a conflict between the terms in this Agreement and the license terms associated with the component, the license terms associated with the components control only to the extent necessary to resolve the conflict.
+
+Subject to the other terms of this Agreement, you may use the SDK to develop and test applications released under Open Source Initiative (OSI) approved open source software licenses.
+
+1.1.7. Reservation of Rights
+
+NVIDIA reserves all rights, title, and interest in and to the SDK, not expressly granted to you under this Agreement.
+
+1.2. Limitations
+
+The following license limitations apply to your use of the SDK:
+
+- 
+You may not reverse engineer, decompile or disassemble, or remove copyright or other proprietary notices from any portion of the SDK or copies of the SDK.
+
+- 
+Except as expressly provided in this Agreement, you may not copy, sell, rent, sublicense, transfer, distribute, modify, or create derivative works of any portion of the SDK. For clarity, you may not distribute or sublicense the SDK as a stand-alone product.
+
+- 
+Unless you have an agreement with NVIDIA for this purpose, you may not indicate that an application created with the SDK is sponsored or endorsed by NVIDIA.
+
+- 
+You may not bypass, disable, or circumvent any encryption, security, digital rights management or authentication mechanism in the SDK.
+
+- 
+
+You may not use the SDK in any manner that would cause it to become subject to an open source software license. As examples, licenses that require as a condition of use, modification, and/or distribution that the SDK be:
+
+- 
+Disclosed or distributed in source code form;
+
+- 
+Licensed for the purpose of making derivative works; or
+
+- 
+Redistributable at no charge.
+
+- 
+You acknowledge that the SDK as delivered is not tested or certified by NVIDIA for use in connection with the design, construction, maintenance, and/or operation of any system where the use or failure of such system could result in a situation that threatens the safety of human life or results in catastrophic damages (each, a “Critical Application”). Examples of Critical Applications include use in avionics, navigation, autonomous vehicle applications, ai solutions for automotive products, military, medical, life support or other life critical applications. NVIDIA shall not be liable to you or any third party, in whole or in part, for any claims or damages arising from such uses. You are solely responsible for ensuring that any product or service developed with the SDK as a whole includes sufficient features to comply with all applicable legal and regulatory standards and requirements.
+
+- 
+You agree to defend, indemnify and hold harmless NVIDIA and its affiliates, and their respective employees, contractors, agents, officers and directors, from and against any and all claims, damages, obligations, losses, liabilities, costs or debt, fines, restitutions and expenses (including but not limited to attorney’s fees and costs incident to establishing the right of indemnification) arising out of or related to products or services that use the SDK in or for Critical Applications, and for use of the SDK outside of the scope of this Agreement or not in compliance with its terms.
+
+- 
+You may not reverse engineer, decompile or disassemble any portion of the output generated using SDK elements for the purpose of translating such output artifacts to target a non-NVIDIA platform.
+
+1.3. Ownership
+
+- 
+NVIDIA or its licensors hold all rights, title and interest in and to the SDK and its modifications and derivative works, including their respective intellectual property rights, subject to your rights under Section 1.3.2. This SDK may include software and materials from NVIDIA’s licensors, and these licensors are intended third party beneficiaries that may enforce this Agreement with respect to their intellectual property rights.
+
+- 
+You hold all rights, title and interest in and to your applications and your derivative works of the sample source code delivered in the SDK, including their respective intellectual property rights, subject to NVIDIA’s rights under Section 1.3.1.
+
+- 
+You may, but don’t have to, provide to NVIDIA suggestions, feature requests or other feedback regarding the SDK, including possible enhancements or modifications to the SDK. For any feedback that you voluntarily provide, you hereby grant NVIDIA and its affiliates a perpetual, non-exclusive, worldwide, irrevocable license to use, reproduce, modify, license, sublicense (through multiple tiers of sublicensees), and distribute (through multiple tiers of distributors) it without the payment of any royalties or fees to you. NVIDIA will use feedback at its choice. NVIDIA is constantly looking for ways to improve its products, so you may send feedback to NVIDIA through the developer portal at https://developer.nvidia.com.
+
+1.4. No Warranties
+
+THE SDK IS PROVIDED BY NVIDIA “AS IS” AND “WITH ALL FAULTS.” TO THE MAXIMUM EXTENT PERMITTED BY LAW, NVIDIA AND ITS AFFILIATES EXPRESSLY DISCLAIM ALL WARRANTIES OF ANY KIND OR NATURE, WHETHER EXPRESS, IMPLIED OR STATUTORY, INCLUDING, BUT NOT LIMITED TO, ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, OR THE ABSENCE OF ANY DEFECTS THEREIN, WHETHER LATENT OR PATENT. NO WARRANTY IS MADE ON THE BASIS OF TRADE USAGE, COURSE OF DEALING OR COURSE OF TRADE.
+
+1.5. Limitation of Liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, NVIDIA AND ITS AFFILIATES SHALL NOT BE LIABLE FOR ANY (I) SPECIAL, INCIDENTAL, PUNITIVE OR CONSEQUENTIAL DAMAGES, OR (II) DAMAGES FOR (A) ANY LOST PROFITS, LOSS OF USE, LOSS OF DATA OR LOSS OF GOODWILL, OR (B) THE COSTS OF PROCURING SUBSTITUTE PRODUCTS, ARISING OUT OF OR IN CONNECTION WITH THIS AGREEMENT OR THE USE OR PERFORMANCE OF THE SDK, WHETHER SUCH LIABILITY ARISES FROM ANY CLAIM BASED UPON BREACH OF CONTRACT, BREACH OF WARRANTY, TORT (INCLUDING NEGLIGENCE), PRODUCT LIABILITY OR ANY OTHER CAUSE OF ACTION OR THEORY OF LIABILITY. IN NO EVENT WILL NVIDIA’S AND ITS AFFILIATES TOTAL CUMULATIVE LIABILITY UNDER OR ARISING OUT OF THIS AGREEMENT EXCEED US$10.00. THE NATURE OF THE LIABILITY OR THE NUMBER OF CLAIMS OR SUITS SHALL NOT ENLARGE OR EXTEND THIS LIMIT.
+
+These exclusions and limitations of liability shall apply regardless if NVIDIA or its affiliates have been advised of the possibility of such damages, and regardless of whether a remedy fails its essential purpose. These exclusions and limitations of liability form an essential basis of the bargain between the parties, and, absent any of these exclusions or limitations of liability, the provisions of this Agreement, including, without limitation, the economic terms, would be substantially different.
+
+1.6. Termination
+
+- 
+This Agreement will continue to apply until terminated by either you or NVIDIA as described below.
+
+- 
+If you want to terminate this Agreement, you may do so by stopping to use the SDK.
+
+- 
+
+NVIDIA may, at any time, terminate this Agreement if:
+
+- 
+(i) you fail to comply with any term of this Agreement and the non-compliance is not fixed within thirty (30) days following notice from NVIDIA (or immediately if you violate NVIDIA’s intellectual property rights);
+
+- 
+(ii) you commence or participate in any legal proceeding against NVIDIA with respect to the SDK; or
+
+- 
+(iii) NVIDIA decides to no longer provide the SDK in a country or, in NVIDIA’s sole discretion, the continued use of it is no longer commercially viable.
+
+- 
+Upon any termination of this Agreement, you agree to promptly discontinue use of the SDK and destroy all copies in your possession or control. Your prior distributions in accordance with this Agreement are not affected by the termination of this Agreement. Upon written request, you will certify in writing that you have complied with your commitments under this section. Upon any termination of this Agreement all provisions survive except for the license grant provisions.
+
+1.7. General
+
+If you wish to assign this Agreement or your rights and obligations, including by merger, consolidation, dissolution or operation of law, contact NVIDIA to ask for permission. Any attempted assignment not approved by NVIDIA in writing shall be void and of no effect. NVIDIA may assign, delegate or transfer this Agreement and its rights and obligations, and if to a non-affiliate you will be notified.
+
+You agree to cooperate with NVIDIA and provide reasonably requested information to verify your compliance with this Agreement.
+
+This Agreement will be governed in all respects by the laws of the United States and of the State of Delaware, without regard to the conflicts of laws principles. The United Nations Convention on Contracts for the International Sale of Goods is specifically disclaimed. You agree to all terms of this Agreement in the English language.
+
+The state or federal courts residing in Santa Clara County, California shall have exclusive jurisdiction over any dispute or claim arising out of this Agreement. Notwithstanding this, you agree that NVIDIA shall still be allowed to apply for injunctive remedies or an equivalent type of urgent legal relief in any jurisdiction.
+
+If any court of competent jurisdiction determines that any provision of this Agreement is illegal, invalid or unenforceable, such provision will be construed as limited to the extent necessary to be consistent with and fully enforceable under the law and the remaining provisions will remain in full force and effect. Unless otherwise specified, remedies are cumulative.
+
+Each party acknowledges and agrees that the other is an independent contractor in the performance of this Agreement.
+
+The SDK has been developed entirely at private expense and is “commercial items” consisting of “commercial computer software” and “commercial computer software documentation” provided with RESTRICTED RIGHTS. Use, duplication or disclosure by the U.S. Government or a U.S. Government subcontractor is subject to the restrictions in this Agreement pursuant to DFARS 227.7202-3(a) or as set forth in subparagraphs (c)(1) and (2) of the Commercial Computer Software - Restricted Rights clause at FAR 52.227-19, as applicable. Contractor/manufacturer is NVIDIA, 2788 San Tomas Expressway, Santa Clara, CA 95051.
+
+The SDK is subject to United States export laws and regulations. You agree that you will not ship, transfer or export the SDK into any country, or use the SDK in any manner, prohibited by the United States Bureau of Industry and Security or economic sanctions regulations administered by the U.S. Department of Treasury’s Office of Foreign Assets Control (OFAC), or any applicable export laws, restrictions or regulations. These laws include restrictions on destinations, end users and end use. By accepting this Agreement, you confirm that you are not located in a country currently embargoed by the U.S. or otherwise prohibited from receiving the SDK under U.S. law.
+
+Any notice delivered by NVIDIA to you under this Agreement will be delivered via mail, email or fax. You agree that any notices that NVIDIA sends you electronically will satisfy any legal communication requirements. Please direct your legal notices or other correspondence to NVIDIA Corporation, 2788 San Tomas Expressway, Santa Clara, California 95051, United States of America, Attention: Legal Department.
+
+This Agreement and any exhibits incorporated into this Agreement constitute the entire agreement of the parties with respect to the subject matter of this Agreement and supersede all prior negotiations or documentation exchanged between the parties relating to this SDK license. Any additional and/or conflicting terms on documents issued by you are null, void, and invalid. Any amendment or waiver under this Agreement shall be in writing and signed by representatives of both parties.
+
+2. CUDA Toolkit Supplement to Software License Agreement for NVIDIA Software Development Kits
+
+The terms in this supplement govern your use of the NVIDIA CUDA Toolkit SDK under the terms of your license agreement (“Agreement”) as modified by this supplement. Capitalized terms used but not defined below have the meaning assigned to them in the Agreement.
+
+This supplement is an exhibit to the Agreement and is incorporated as an integral part of the Agreement. In the event of conflict between the terms in this supplement and the terms in the Agreement, the terms in this supplement govern.
+
+2.1. License Scope
+
+The SDK is licensed for you to develop applications only for use in systems with NVIDIA GPUs.
+
+2.2. Distribution
+
+The portions of the SDK that are distributable under the Agreement are listed in Attachment A.
+
+2.3. Operating Systems
+
+Those portions of the SDK designed exclusively for use on the Linux or FreeBSD operating systems, or other operating systems derived from the source code to these operating systems, may be copied and redistributed for use in accordance with this Agreement, provided that the object code files are not modified in any way (except for unzipping of compressed files).
+
+2.4. Audio and Video Encoders and Decoders
+
+You acknowledge and agree that it is your sole responsibility to obtain any additional third-party licenses required to make, have made, use, have used, sell, import, and offer for sale your products or services that include or incorporate any third-party software and content relating to audio and/or video encoders and decoders from, including but not limited to, Microsoft, Thomson, Fraunhofer IIS, Sisvel S.p.A., MPEG-LA, and Coding Technologies. NVIDIA does not grant to you under this Agreement any necessary patent or other rights with respect to any audio and/or video encoders and decoders.
+
+2.5. Licensing
+
+If the distribution terms in this Agreement are not suitable for your organization, or for any questions regarding this Agreement, please contact NVIDIA at nvidia-compute-license-questions@nvidia.com.
+
+2.6. Attachment A
+
+The following CUDA Toolkit files may be distributed with applications developed by you, including certain variations of these files that have version number or architecture specific information embedded in the file name - as an example only, for release version 9.0 of the 64-bit Windows software, the file cudart64_90.dll is redistributable.
+
+ | 
+Component
+
+ | 
+CUDA Runtime
+
+ | 
+Windows
+
+ | 
+cudart.dll, cudart_static.lib, cudadevrt.lib
+
+ | 
+Mac OSX
+
+ | 
+libcudart.dylib, libcudart_static.a, libcudadevrt.a
+
+ | 
+Linux
+
+ | 
+libcudart.so, libcudart_static.a, libcudadevrt.a
+
+ | 
+Android
+
+ | 
+libcudart.so, libcudart_static.a, libcudadevrt.a
+
+ | 
+Component
+
+ | 
+CUDA FFT Library
+
+ | 
+Windows
+
+ | 
+cufft.dll, cufftw.dll, cufft.lib, cufftw.lib
+
+ | 
+Mac OSX
+
+ | 
+libcufft.dylib, libcufft_static.a, libcufftw.dylib, libcufftw_static.a
+
+ | 
+Linux
+
+ | 
+libcufft.so, libcufft_static.a, libcufftw.so, libcufftw_static.a
+
+ | 
+Android
+
+ | 
+libcufft.so, libcufft_static.a, libcufftw.so, libcufftw_static.a
+
+ | 
+Component
+
+ | 
+CUDA BLAS Library
+
+ | 
+Windows
+
+ | 
+cublas.dll, cublasLt.dll
+
+ | 
+Mac OSX
+
+ | 
+libcublas.dylib, libcublasLt.dylib, libcublas_static.a, libcublasLt_static.a
+
+ | 
+Linux
+
+ | 
+libcublas.so, libcublasLt.so, libcublas_static.a, libcublasLt_static.a
+
+ | 
+Android
+
+ | 
+libcublas.so, libcublasLt.so, libcublas_static.a, libcublasLt_static.a
+
+ | 
+Component
+
+ | 
+NVIDIA “Drop-in” BLAS Library
+
+ | 
+Windows
+
+ | 
+nvblas.dll
+
+ | 
+Mac OSX
+
+ | 
+libnvblas.dylib
+
+ | 
+Linux
+
+ | 
+libnvblas.so
+
+ | 
+Component
+
+ | 
+CUDA Sparse Matrix Library
+
+ | 
+Windows
+
+ | 
+cusparse.dll, cusparse.lib
+
+ | 
+Mac OSX
+
+ | 
+libcusparse.dylib, libcusparse_static.a
+
+ | 
+Linux
+
+ | 
+libcusparse.so, libcusparse_static.a
+
+ | 
+Android
+
+ | 
+libcusparse.so, libcusparse_static.a
+
+ | 
+Component
+
+ | 
+CUDA Linear Solver Library
+
+ | 
+Windows
+
+ | 
+cusolver.dll, cusolver.lib
+
+ | 
+Mac OSX
+
+ | 
+libcusolver.dylib, libcusolver_static.a
+
+ | 
+Linux
+
+ | 
+libcusolver.so, libcusolver_static.a
+
+ | 
+Android
+
+ | 
+libcusolver.so, libcusolver_static.a
+
+ | 
+Component
+
+ | 
+CUDA Random Number Generation Library
+
+ | 
+Windows
+
+ | 
+curand.dll, curand.lib
+
+ | 
+Mac OSX
+
+ | 
+libcurand.dylib, libcurand_static.a
+
+ | 
+Linux
+
+ | 
+libcurand.so, libcurand_static.a
+
+ | 
+Android
+
+ | 
+libcurand.so, libcurand_static.a
+
+ | 
+Component
+
+ | 
+NVIDIA Performance Primitives Library
+
+ | 
+Windows
+
+ | 
+nppc.dll, nppc.lib, nppial.dll, nppial.lib, nppicc.dll, nppicc.lib, nppicom.dll, nppicom.lib, nppidei.dll, nppidei.lib, nppif.dll, nppif.lib, nppig.dll, nppig.lib, nppim.dll, nppim.lib, nppist.dll, nppist.lib, nppisu.dll, nppisu.lib, nppitc.dll, nppitc.lib, npps.dll, npps.lib
+
+ | 
+Mac OSX
+
+ | 
+libnppc.dylib, libnppc_static.a, libnppial.dylib, libnppial_static.a, libnppicc.dylib, libnppicc_static.a, libnppicom.dylib, libnppicom_static.a, libnppidei.dylib, libnppidei_static.a, libnppif.dylib, libnppif_static.a, libnppig.dylib, libnppig_static.a, libnppim.dylib, libnppisu_static.a, libnppitc.dylib, libnppitc_static.a, libnpps.dylib, libnpps_static.a
+
+ | 
+Linux
+
+ | 
+libnppc.so, libnppc_static.a, libnppial.so, libnppial_static.a, libnppicc.so, libnppicc_static.a, libnppicom.so, libnppicom_static.a, libnppidei.so, libnppidei_static.a, libnppif.so, libnppif_static.a libnppig.so, libnppig_static.a, libnppim.so, libnppim_static.a, libnppist.so, libnppist_static.a, libnppisu.so, libnppisu_static.a, libnppitc.so libnppitc_static.a, libnpps.so, libnpps_static.a
+
+ | 
+Android
+
+ | 
+libnppc.so, libnppc_static.a, libnppial.so, libnppial_static.a, libnppicc.so, libnppicc_static.a, libnppicom.so, libnppicom_static.a, libnppidei.so, libnppidei_static.a, libnppif.so, libnppif_static.a libnppig.so, libnppig_static.a, libnppim.so, libnppim_static.a, libnppist.so, libnppist_static.a, libnppisu.so, libnppisu_static.a, libnppitc.so libnppitc_static.a, libnpps.so, libnpps_static.a
+
+ | 
+Component
+
+ | 
+NVIDIA JPEG Library
+
+ | 
+Windows
+
+ | 
+nvjpeg.lib, nvjpeg.dll
+
+ | 
+Linux
+
+ | 
+libnvjpeg.so, libnvjpeg_static.a
+
+ | 
+Component
+
+ | 
+Internal common library required for statically linking to cuBLAS, cuSPARSE, cuFFT, cuRAND, nvJPEG and NPP
+
+ | 
+Mac OSX
+
+ | 
+libculibos.a
+
+ | 
+Linux
+
+ | 
+libculibos.a
+
+ | 
+Component
+
+ | 
+NVIDIA Runtime Compilation Library and Header
+
+ | 
+All
+
+ | 
+nvrtc.h
+
+ | 
+Windows
+
+ | 
+nvrtc.dll, nvrtc-builtins.dll
+
+ | 
+Mac OSX
+
+ | 
+libnvrtc.dylib, libnvrtc-builtins.dylib
+
+ | 
+Linux
+
+ | 
+libnvrtc.so, libnvrtc-builtins.so, libnvrtc_static.a, libnvrtc-builtins_static.a
+
+ | 
+Component
+
+ | 
+NVIDIA Optimizing Compiler Library
+
+ | 
+Windows
+
+ | 
+nvvm.dll
+
+ | 
+Mac OSX
+
+ | 
+libnvvm.dylib
+
+ | 
+Linux
+
+ | 
+libnvvm.so
+
+ | 
+Component
+
+ | 
+NVIDIA JIT Linking Library
+
+ | 
+Windows
+
+ | 
+libnvJitLink.dll, libnvJitLink.lib
+
+ | 
+Linux
+
+ | 
+libnvJitLink.so, libnvJitLink_static.a
+
+ | 
+Component
+
+ | 
+NVIDIA Common Device Math Functions Library
+
+ | 
+Windows
+
+ | 
+libdevice.10.bc
+
+ | 
+Mac OSX
+
+ | 
+libdevice.10.bc
+
+ | 
+Linux
+
+ | 
+libdevice.10.bc
+
+ | 
+Component
+
+ | 
+CUDA Occupancy Calculation Header Library
+
+ | 
+All
+
+ | 
+cuda_occupancy.h
+
+ | 
+Component
+
+ | 
+CUDA Floating Point Type Headers
+
+ | 
+All
+
+ | 
+cuda_fp16.h, cuda_fp16.hpp, cuda_bf16.h, cuda_bf16.hpp, cuda_fp8.h, cuda_fp8.hpp, cuda_fp6.h, cuda_fp6.hpp, cuda_fp4.h, cuda_fp4.hpp
+
+ | 
+Component
+
+ | 
+CUDA Headers for Runtime Compilation
+
+ | 
+All
+
+ | 
+crt/host_defines.h, cuComplex.h, cuda_awbarrier_helpers.h, cuda_awbarrier_primitives.h, cuda_awbarrier.h, cuda_pipeline_helpers.h, cuda_pipeline_primitives.h, cuda_pipeline.h, cuda_runtime_api.h, cuda.h, cuda/std/tuple, cuda/std/type_traits, cuda/std/type_traits, cuda/std/utility, device_types.h, vector_functions.h, vector_types.h
+
+ | 
+Component
+
+ | 
+Accelerated CUDA Libraries for Object Storage
+
+ | 
+All
+
+ | 
+libcuobjclient.so, libcuobjserver.so, cuobjclient.h, cuobjrdma.h, cuobjrdmaparam.h, cuobjserver.h, cuobjtelem.h
+
+ | 
+Component
+
+ | 
+CUDA Profiling Tools Interface (CUPTI) Library
+
+ | 
+Windows
+
+ | 
+cupti.dll
+
+ | 
+Mac OSX
+
+ | 
+libcupti.dylib
+
+ | 
+Linux
+
+ | 
+libcupti.so
+
+ | 
+Component
+
+ | 
+NVIDIA Tools Extension Library
+
+ | 
+Windows
+
+ | 
+nvToolsExt.dll, nvToolsExt.lib
+
+ | 
+Mac OSX
+
+ | 
+libnvToolsExt.dylib
+
+ | 
+Linux
+
+ | 
+libnvToolsExt.so, libnvtx3interop.so
+
+ | 
+Component
+
+ | 
+NVIDIA CUDA Driver Libraries
+
+ | 
+Linux
+
+ | 
+libcuda.so, libnvidia-ptxjitcompiler.so, libnvptxcompiler_static.a
+
+ | 
+Component
+
+ | 
+NVIDIA CUDA File IO Libraries and Header
+
+ | 
+All
+
+ | 
+cufile.h
+
+ | 
+Linux
+
+ | 
+libcufile.so, libcufile_rdma.so, libcufile_static.a, libcufile_rdma_static.a
+
+In addition to the rights above, for parties that are developing software intended solely for use on Jetson development kits or Jetson modules, and running Linux for Tegra software, the following shall apply:
+
+- 
+The SDK may be distributed in its entirety, as provided by NVIDIA, and without separation of its components, for you and/or your licensees to create software development kits for use only on the Jetson platform and running Linux for Tegra software.
+
+2.7. Attachment B
+
+Additional Licensing Obligations
+
+The following third party components included in the SOFTWARE are licensed to Licensee pursuant to the following terms and conditions:
+
+- 
+
+Licensee’s use of the GDB third party component is subject to the terms and conditions of GNU GPL v3:
+
+This product includes copyrighted third-party software licensed
+under the terms of the GNU General Public License v3 ("GPL v3").
+All third-party software packages are copyright by their respective
+authors. GPL v3 terms and conditions are hereby incorporated into
+the Agreement by this reference: http://www.gnu.org/licenses/gpl.txt
+
+Consistent with these licensing requirements, the software listed below is provided under the terms of the specified open source software licenses. To obtain source code for software provided under licenses that require redistribution of source code, including the GNU General Public License (GPL) and GNU Lesser General Public License (LGPL), contact oss-requests@nvidia.com. This offer is valid for a period of three (3) years from the date of the distribution of this product by NVIDIA CORPORATION.
+
+Component License
+CUDA-GDB GPL v3
+
+- 
+Licensee represents and warrants that any and all third party licensing and/or royalty payment obligations in connection with Licensee’s use of the H.264 video codecs are solely the responsibility of Licensee.
+
+- 
+
+Licensee’s use of the Thrust library is subject to the terms and conditions of the Apache License Version 2.0. All third-party software packages are copyright by their respective authors. Apache License Version 2.0 terms and conditions are hereby incorporated into the Agreement by this reference. http://www.apache.org/licenses/LICENSE-2.0.html
+
+In addition, Licensee acknowledges the following notice: Thrust includes source code from the Boost Iterator, Tuple, System, and Random Number libraries.
+
+Boost Software License - Version 1.0 - August 17th, 2003
+. . . .
+
+Permission is hereby granted, free of charge, to any person or
+organization obtaining a copy of the software and accompanying
+documentation covered by this license (the "Software") to use,
+reproduce, display, distribute, execute, and transmit the Software,
+and to prepare derivative works of the Software, and to permit
+third-parties to whom the Software is furnished to do so, all
+subject to the following:
+
+The copyright notices in the Software and this entire statement,
+including the above license grant, this restriction and the following
+disclaimer, must be included in all copies of the Software, in whole
+or in part, and all derivative works of the Software, unless such
+copies or derivative works are solely in the form of machine-executable
+object code generated by a source language processor.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND
+NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR
+ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE FOR ANY DAMAGES OR
+OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+- 
+
+Licensee’s use of the LLVM third party component is subject to the following terms and conditions:
+
+ ========================================================================================================
+ All LLVM after 8.0 are distributed under Apache-2.0 with LLVM-exception license, an OSI-approved license
+ ========================================================================================================
+
+ Apache License
+ Version 2.0, January 2004
+ http://www.apache.org/licenses/
+
+ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+ 1. Definitions.
+
+ "License" shall mean the terms and conditions for use, reproduction,
+ and distribution as defined by Sections 1 through 9 of this document.
+
+ "Licensor" shall mean the copyright owner or entity authorized by
+ the copyright owner that is granting the License.
+
+ "Legal Entity" shall mean the union of the acting entity and all
+ other entities that control, are controlled by, or are under common
+ control with that entity. For the purposes of this definition,
+ "control" means (i) the power, direct or indirect, to cause the
+ direction or management of such entity, whether by contract or
+ otherwise, or (ii) ownership of fifty percent (50%) or more of the
+ outstanding shares, or (iii) beneficial ownership of such entity.
+
+ "You" (or "Your") shall mean an individual or Legal Entity
+ exercising permissions granted by this License.
+
+ "Source" form shall mean the preferred form for making modifications,
+ including but not limited to software source code, documentation
+ source, and configuration files.
+
+ "Object" form shall mean any form resulting from mechanical
+ transformation or translation of a Source form, including but
+ not limited to compiled object code, generated documentation,
+ and conversions to other media types.
+
+ "Work" shall mean the work of authorship, whether in Source or
+ Object form, made available under the License, as indicated by a
+ copyright notice that is included in or attached to the work
+ (an example is provided in the Appendix below).
+
+ "Derivative Works" shall mean any work, whether in Source or Object
+ form, that is based on (or derived from) the Work and for which the
+ editorial revisions, annotations, elaborations, or other modifications
+ represent, as a whole, an original work of authorship. For the purposes
+ of this License, Derivative Works shall not include works that remain
+ separable from, or merely link (or bind by name) to the interfaces of,
+ the Work and Derivative Works thereof.
+
+ "Contribution" shall mean any work of authorship, including
+ the original version of the Work and any modifications or additions
+ to that Work or Derivative Works thereof, that is intentionally
+ submitted to Licensor for inclusion in the Work by the copyright owner
+ or by an individual or Legal Entity authorized to submit on behalf of
+ the copyright owner. For the purposes of this definition, "submitted"
+ means any form of electronic, verbal, or written communication sent
+ to the Licensor or its representatives, including but not limited to
+ communication on electronic mailing lists, source code control systems,
+ and issue tracking systems that are managed by, or on behalf of, the
+ Licensor for the purpose of discussing and improving the Work, but
+ excluding communication that is conspicuously marked or otherwise
+ designated in writing by the copyright owner as "Not a Contribution."
+
+ "Contributor" shall mean Licensor and any individual or Legal Entity
+ on behalf of whom a Contribution has been received by Licensor and
+ subsequently incorporated within the Work.
+
+2. Grant of Copyright License. Subject to the terms and conditions of
+ this License, each Contributor hereby grants to You a perpetual,
+ worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+ copyright license to reproduce, prepare Derivative Works of,
+ publicly display, publicly perform, sublicense, and distribute the
+ Work and such Derivative Works in Source or Object form.
+
+3. Grant of Patent License. Subject to the terms and conditions of
+ this License, each Contributor hereby grants to You a perpetual,
+ worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+ (except as stated in this section) patent license to make, have made,
+ use, offer to sell, sell, import, and otherwise transfer the Work,
+ where such license applies only to those patent claims licensable
+ by such Contributor that are necessarily infringed by their
+ Contribution(s) alone or by combination of their Contribution(s)
+ with the Work to which such Contribution(s) was submitted. If You
+ institute patent litigation against any entity (including a
+ cross-claim or counterclaim in a lawsuit) alleging that the Work
+ or a Contribution incorporated within the Work constitutes direct
+ or contributory patent infringement, then any patent licenses
+ granted to You under this License for that Work shall terminate
+ as of the date such litigation is filed.
+
+4. Redistribution. You may reproduce and distribute copies of the
+ Work or Derivative Works thereof in any medium, with or without
+ modifications, and in Source or Object form, provided that You
+ meet the following conditions:
+
+ (a) You must give any other recipients of the Work or
+ Derivative Works a copy of this License; and
+
+ (b) You must cause any modified files to carry prominent notices
+ stating that You changed the files; and
+
+ (c) You must retain, in the Source form of any Derivative Works
+ that You distribute, all copyright, patent, trademark, and
+ attribution notices from the Source form of the Work,
+ excluding those notices that do not pertain to any part of
+ the Derivative Works; and
+ (d) If the Work includes a "NOTICE" text file as part of its
+ distribution, then any Derivative Works that You distribute must
+ include a readable copy of the attribution notices contained
+ within such NOTICE file, excluding those notices that do not
+ pertain to any part of the Derivative Works, in at least one
+ of the following places: within a NOTICE text file distributed
+ as part of the Derivative Works; within the Source form or
+ documentation, if provided along with the Derivative Works; or,
+ within a display generated by the Derivative Works, if and
+ wherever such third-party notices normally appear. The contents
+ of the NOTICE file are for informational purposes only and
+ do not modify the License. You may add Your own attribution
+ notices within Derivative Works that You distribute, alongside
+ or as an addendum to the NOTICE text from the Work, provided
+ that such additional attribution notices cannot be construed
+ as modifying the License.
+
+ You may add Your own copyright statement to Your modifications and
+ may provide additional or different license terms and conditions
+ for use, reproduction, or distribution of Your modifications, or
+ for any such Derivative Works as a whole, provided Your use,
+ reproduction, and distribution of the Work otherwise complies with
+ the conditions stated in this License.
+
+5. Submission of Contributions. Unless You explicitly state otherwise,
+ any Contribution intentionally submitted for inclusion in the Work
+ by You to the Licensor shall be under the terms and conditions of
+ this License, without any additional terms or conditions.
+ Notwithstanding the above, nothing herein shall supersede or modify
+ the terms of any separate license agreement you may have executed
+ with Licensor regarding such Contributions.
+
+6. Trademarks. This License does not grant permission to use the trade
+ names, trademarks, service marks, or product names of the Licensor,
+ except as required for reasonable and customary use in describing the
+ origin of the Work and reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty. Unless required by applicable law or
+ agreed to in writing, Licensor provides the Work (and each
+ Contributor provides its Contributions) on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+ implied, including, without limitation, any warranties or conditions
+ of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+ PARTICULAR PURPOSE. You are solely responsible for determining the
+ appropriateness of using or redistributing the Work and assume any
+ risks associated with Your exercise of permissions under this License.
+
+8. Limitation of Liability. In no event and under no legal theory,
+ whether in tort (including negligence), contract, or otherwise,
+ unless required by applicable law (such as deliberate and grossly
+ negligent acts) or agreed to in writing, shall any Contributor be
+ liable to You for damages, including any direct, indirect, special,
+ incidental, or consequential damages of any character arising as a
+ result of this License or out of the use or inability to use the
+ Work (including but not limited to damages for loss of goodwill,
+ work stoppage, computer failure or malfunction, or any and all
+ other commercial damages or losses), even if such Contributor
+ has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing
+ the Work or Derivative Works thereof, You may choose to offer,
+ and charge a fee for, acceptance of support, warranty, indemnity,
+ or other liability obligations and/or rights consistent with this
+ License. However, in accepting such obligations, You may act only
+ on Your own behalf and on Your sole responsibility, not on behalf
+ of any other Contributor, and only if You agree to indemnify,
+ defend, and hold each Contributor harmless for any liability
+ incurred by, or claims asserted against, such Contributor by reason
+ of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+
+APPENDIX: How to apply the Apache License to your work.
+
+ To apply the Apache License to your work, attach the following
+ boilerplate notice, with the fields enclosed by brackets "[]"
+ replaced with your own identifying information. (Don't include
+ the brackets!) The text should be enclosed in the appropriate
+ comment syntax for the file format. We also recommend that a
+ file or class name and description of purpose be included on the
+ same "printed page" as the copyright notice for easier
+ identification within third-party archives.
+
+Copyright [yyyy] [name of copyright owner]
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+ http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+-----------------------------------------
+LLVM Exceptions to the Apache 2.0 License
+-----------------------------------------
+
+As an exception, if, as a result of your compiling your source code, portions
+of this Software are embedded into an Object form of such source code, you
+may redistribute such embedded portions in such Object form without complying
+with the conditions of Sections 4(a), 4(b) and 4(d) of the License.
+
+In addition, if you combine or link compiled forms of this Software with
+software that is licensed under the GPLv2 ("Combined Software") and if a
+court of competent jurisdiction determines that the patent provision (Section
+3), the indemnity provision (Section 9) or other Section of the License
+conflicts with the conditions of the GPLv2, you may retroactively and
+prospectively choose to deem waived or otherwise exclude such Section(s) of
+the License, but only in their entirety and only with respect to the Combined
+Software.
+
+========================================================
+Software from third parties included in the LLVM Project
+========================================================
+
+The LLVM Project contains third party software which is under different license
+terms. All such code will be identified clearly using at least one of two
+mechanisms:
+1) It will be in a separate directory tree with its own `LICENSE.txt` or
+`LICENSE` file at the top containing the specific license and restrictions
+which apply to that software, or
+2) It will contain specific license and restriction terms at the top of every
+file.
+
+==================================================================================================
+LLVM releases prior to LLVM 8.0 was licensed under this University of Illinois Open Source License
+==================================================================================================
+
+University of Illinois/NCSA
+Open Source License
+
+Copyright (c) 2003-2019 University of Illinois at Urbana-Champaign.
+All rights reserved.
+
+Developed by:
+
+ LLVM Team
+
+ University of Illinois at Urbana-Champaign
+
+ http://llvm.org
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal with
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+ * Redistributions of source code must retain the above copyright notice,
+ this list of conditions and the following disclaimers.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+ this list of conditions and the following disclaimers in the
+ documentation and/or other materials provided with the distribution.
+
+ * Neither the names of the LLVM Team, University of Illinois at
+ Urbana-Champaign, nor the names of its contributors may be used to
+ endorse or promote products derived from this Software without specific
+ prior written permission.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
+SOFTWARE.
+
+- 
+
+Licensee’s use of the PCRE third party component is subject to the following terms and conditions:
+
+------------
+PCRE LICENCE
+------------
+PCRE is a library of functions to support regular expressions whose syntax
+and semantics are as close as possible to those of the Perl 5 language.
+Release 8 of PCRE is distributed under the terms of the "BSD" licence, as
+specified below. The documentation for PCRE, supplied in the "doc"
+directory, is distributed under the same terms as the software itself. The
+basic library functions are written in C and are freestanding. Also
+included in the distribution is a set of C++ wrapper functions, and a just-
+in-time compiler that can be used to optimize pattern matching. These are
+both optional features that can be omitted when the library is built.
+
+THE BASIC LIBRARY FUNCTIONS
+---------------------------
+Written by: Philip Hazel
+Email local part: ph10
+Email domain: cam.ac.uk
+University of Cambridge Computing Service,
+Cambridge, England.
+Copyright (c) 1997-2012 University of Cambridge
+All rights reserved.
+
+PCRE JUST-IN-TIME COMPILATION SUPPORT
+-------------------------------------
+Written by: Zoltan Herczeg
+Email local part: hzmester
+Emain domain: freemail.hu
+Copyright(c) 2010-2012 Zoltan Herczeg
+All rights reserved.
+
+STACK-LESS JUST-IN-TIME COMPILER
+--------------------------------
+Written by: Zoltan Herczeg
+Email local part: hzmester
+Emain domain: freemail.hu
+Copyright(c) 2009-2012 Zoltan Herczeg
+All rights reserved.
+
+THE C++ WRAPPER FUNCTIONS
+-------------------------
+Contributed by: Google Inc.
+Copyright (c) 2007-2012, Google Inc.
+All rights reserved.
+
+THE "BSD" LICENCE
+-----------------
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice,
+ this list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright
+ notice, this list of conditions and the following disclaimer in the
+ documentation and/or other materials provided with the distribution.
+
+ * Neither the name of the University of Cambridge nor the name of Google
+ Inc. nor the names of their contributors may be used to endorse or
+ promote products derived from this software without specific prior
+ written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+- 
+
+Some of the cuBLAS library routines were written by or derived from code written by Vasily Volkov and are subject to the Modified Berkeley Software Distribution License as follows:
+
+Copyright (c) 2007-2009, Regents of the University of California
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+ * Redistributions of source code must retain the above copyright
+ notice, this list of conditions and the following disclaimer.
+ * Redistributions in binary form must reproduce the above
+ copyright notice, this list of conditions and the following
+ disclaimer in the documentation and/or other materials provided
+ with the distribution.
+ * Neither the name of the University of California, Berkeley nor
+ the names of its contributors may be used to endorse or promote
+ products derived from this software without specific prior
+ written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR "AS IS" AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT,
+INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+- 
+
+Some of the cuBLAS library routines were written by or derived from code written by Davide Barbieri and are subject to the Modified Berkeley Software Distribution License as follows:
+
+Copyright (c) 2008-2009 Davide Barbieri @ University of Rome Tor Vergata.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+ * Redistributions of source code must retain the above copyright
+ notice, this list of conditions and the following disclaimer.
+ * Redistributions in binary form must reproduce the above
+ copyright notice, this list of conditions and the following
+ disclaimer in the documentation and/or other materials provided
+ with the distribution.
+ * The name of the author may not be used to endorse or promote
+ products derived from this software without specific prior
+ written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR "AS IS" AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT,
+INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+- 
+
+Some of the cuBLAS library routines were derived from code developed by the University of Tennessee and are subject to the Modified Berkeley Software Distribution License as follows:
+
+Copyright (c) 2010 The University of Tennessee.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+ * Redistributions of source code must retain the above copyright
+ notice, this list of conditions and the following disclaimer.
+ * Redistributions in binary form must reproduce the above
+ copyright notice, this list of conditions and the following
+ disclaimer listed in this license in the documentation and/or
+ other materials provided with the distribution.
+ * Neither the name of the copyright holders nor the names of its
+ contributors may be used to endorse or promote products derived
+ from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+- 
+
+Some of the cuBLAS library routines were written by or derived from code written by Jonathan Hogg and are subject to the Modified Berkeley Software Distribution License as follows:
+
+Copyright (c) 2012, The Science and Technology Facilities Council (STFC).
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+ * Redistributions of source code must retain the above copyright
+ notice, this list of conditions and the following disclaimer.
+ * Redistributions in binary form must reproduce the above
+ copyright notice, this list of conditions and the following
+ disclaimer in the documentation and/or other materials provided
+ with the distribution.
+ * Neither the name of the STFC nor the names of its contributors
+ may be used to endorse or promote products derived from this
+ software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE STFC BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+- 
+
+Some of the cuBLAS library routines were written by or derived from code written by Ahmad M. Abdelfattah, David Keyes, and Hatem Ltaief, and are subject to the Apache License, Version 2.0, as follows:
+
+-- (C) Copyright 2013 King Abdullah University of Science and Technology
+ Authors:
+ Ahmad Abdelfattah (ahmad.ahmad@kaust.edu.sa)
+ David Keyes (david.keyes@kaust.edu.sa)
+ Hatem Ltaief (hatem.ltaief@kaust.edu.sa)
+
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions
+ are met:
+
+ * Redistributions of source code must retain the above copyright
+ notice, this list of conditions and the following disclaimer.
+ * Redistributions in binary form must reproduce the above copyright
+ notice, this list of conditions and the following disclaimer in the
+ documentation and/or other materials provided with the distribution.
+ * Neither the name of the King Abdullah University of Science and
+ Technology nor the names of its contributors may be used to endorse
+ or promote products derived from this software without specific prior
+ written permission.
+
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+ LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+ A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+ HOLDERS OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+ SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+ LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE
+
+- 
+
+Some of the cuSPARSE library routines were written by or derived from code written by Li-Wen Chang and are subject to the NCSA Open Source License as follows:
+
+Copyright (c) 2012, University of Illinois.
+
+All rights reserved.
+
+Developed by: IMPACT Group, University of Illinois, http://impact.crhc.illinois.edu
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal with the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+ * Redistributions of source code must retain the above copyright
+ notice, this list of conditions and the following disclaimer.
+ * Redistributions in binary form must reproduce the above
+ copyright notice, this list of conditions and the following
+ disclaimers in the documentation and/or other materials provided
+ with the distribution.
+ * Neither the names of IMPACT Group, University of Illinois, nor
+ the names of its contributors may be used to endorse or promote
+ products derived from this Software without specific prior
+ written permission.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE CONTRIBUTORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
+SOFTWARE.
+
+- 
+
+Some of the cuRAND library routines were written by or derived from code written by Mutsuo Saito and Makoto Matsumoto and are subject to the following license:
+
+Copyright (c) 2009, 2010 Mutsuo Saito, Makoto Matsumoto and Hiroshima
+University. All rights reserved.
+
+Copyright (c) 2011 Mutsuo Saito, Makoto Matsumoto, Hiroshima
+University and University of Tokyo. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+ * Redistributions of source code must retain the above copyright
+ notice, this list of conditions and the following disclaimer.
+ * Redistributions in binary form must reproduce the above
+ copyright notice, this list of conditions and the following
+ disclaimer in the documentation and/or other materials provided
+ with the distribution.
+ * Neither the name of the Hiroshima University nor the names of
+ its contributors may be used to endorse or promote products
+ derived from this software without specific prior written
+ permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+- 
+
+Some of the cuRAND library routines were derived from code developed by D. E. Shaw Research and are subject to the following license:
+
+Copyright 2010-2011, D. E. Shaw Research.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+ * Redistributions of source code must retain the above copyright
+ notice, this list of conditions, and the following disclaimer.
+ * Redistributions in binary form must reproduce the above
+ copyright notice, this list of conditions, and the following
+ disclaimer in the documentation and/or other materials provided
+ with the distribution.
+ * Neither the name of D. E. Shaw Research nor the names of its
+ contributors may be used to endorse or promote products derived
+ from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+- 
+
+Some of the Math library routines were written by or derived from code developed by Norbert Juffa and are subject to the following license:
+
+Copyright (c) 2015-2017, Norbert Juffa
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+ notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright
+ notice, this list of conditions and the following disclaimer in the
+ documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+- 
+
+Licensee’s use of the lz4 third party component is subject to the following terms and conditions:
+
+Copyright (C) 2011-2013, Yann Collet.
+BSD 2-Clause License (http://www.opensource.org/licenses/bsd-license.php)
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+ * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+ * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+- 
+
+The NPP library uses code from the Boost Math Toolkit, and is subject to the following license:
+
+Boost Software License - Version 1.0 - August 17th, 2003
+. . . .
+
+Permission is hereby granted, free of charge, to any person or
+organization obtaining a copy of the software and accompanying
+documentation covered by this license (the "Software") to use,
+reproduce, display, distribute, execute, and transmit the Software,
+and to prepare derivative works of the Software, and to permit
+third-parties to whom the Software is furnished to do so, all
+subject to the following:
+
+The copyright notices in the Software and this entire statement,
+including the above license grant, this restriction and the following
+disclaimer, must be included in all copies of the Software, in whole
+or in part, and all derivative works of the Software, unless such
+copies or derivative works are solely in the form of machine-executable
+object code generated by a source language processor.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND
+NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR
+ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE FOR ANY DAMAGES OR
+OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+- 
+
+Portions of the Nsight Eclipse Edition is subject to the following license:
+
+The Eclipse Foundation makes available all content in this plug-in
+("Content"). Unless otherwise indicated below, the Content is provided
+to you under the terms and conditions of the Eclipse Public License
+Version 1.0 ("EPL"). A copy of the EPL is available at http://
+www.eclipse.org/legal/epl-v10.html. For purposes of the EPL, "Program"
+will mean the Content.
+
+If you did not receive this Content directly from the Eclipse
+Foundation, the Content is being redistributed by another party
+("Redistributor") and different terms and conditions may apply to your
+use of any object code in the Content. Check the Redistributor's
+license that was provided with the Content. If no such license exists,
+contact the Redistributor. Unless otherwise indicated below, the terms
+and conditions of the EPL still apply to any source code in the
+Content and such source code may be obtained at http://www.eclipse.org.
+
+- 
+
+Some of the cuBLAS library routines uses code from OpenAI, which is subject to the following license:
+
+License URL
+https://github.com/openai/openai-gemm/blob/master/LICENSE
+
+License Text
+The MIT License
+
+Copyright (c) 2016 OpenAI (http://openai.com), 2016 Google Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+- 
+
+Licensee’s use of the Visual Studio Setup Configuration Samples is subject to the following license:
+
+The MIT License (MIT)
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of the Software,
+and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+- 
+Licensee’s use of linmath.h header for CPU functions for GL vector/matrix operations from lunarG is subject to the Apache License Version 2.0.
+
+- 
+The DX12-CUDA sample uses the d3dx12.h header, which is subject to the MIT license .
+
+- 
+
+Components of the driver and compiler used for binary management, including nvFatBin, nvcc,
+and cuobjdump, use the Zstandard library which is subject to the following license:
+
+BSD License
+
+For Zstandard software
+
+Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted
+provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this
+ list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+ this list of conditions and the following disclaimer in the documentation
+ and/or other materials provided with the distribution.
+
+ * Neither the name Facebook, nor Meta, nor the names of its contributors may
+ be used to endorse or promote products derived from this software without
+ specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+
+- 
+
+Components of the ctadvisor component, use the SQLite library which is subject to the following license:
+
+All of the code and documentation in SQLite has been dedicated to the public domain by the authors. All
+code authors, and representatives of the companies they work for, have signed affidavits dedicating
+their contributions to the public domain and originals of those signed affidavits are stored in a firesafe
+at the main offices of Hwaci. All contributors are citizens of countries that allow creative works to be
+dedicated into the public domain. Anyone is free to copy, modify, publish, use, compile, sell, or distribute
+the original SQLite code, either in source code form or as a compiled binary, for any purpose, commercial or
+non-commercial, and by any means.
+
+- 
+
+Portions of support for math operations on 128-bit floating-point data type in compiler were derived from SLEEF library which is subject to the following license:
+
+Boost Software License - Version 1.0 - August 17th, 2003
+
+Permission is hereby granted, free of charge, to any person or organization
+obtaining a copy of the software and accompanying documentation covered by
+this license (the "Software") to use, reproduce, display, distribute,
+execute, and transmit the Software, and to prepare derivative works of the
+Software, and to permit third-parties to whom the Software is furnished to
+do so, all subject to the following:
+
+The copyright notices in the Software and this entire statement, including
+the above license grant, this restriction and the following disclaimer,
+must be included in all copies of the Software, in whole or in part, and
+all derivative works of the Software, unless such copies or derivative
+works are solely in the form of machine-executable object code generated by
+a source language processor.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT
+SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE
+FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+- 
+
+Portions of support for math operations on 128-bit floating-point data type in compiler were derived from SoftFloat library which is subject to the following license:
+
+The SoftFloat package was written by me, John R. Hauser. Release 3 of SoftFloat
+was a completely new implementation supplanting earlier releases. The project to
+create Release 3 (now through 3e) was done in the employ of the University of
+California, Berkeley, within the Department of Electrical Engineering and
+Computer Sciences, first for the Parallel Computing Laboratory (Par Lab) and
+then for the ASPIRE Lab. The work was officially overseen by Prof. Krste
+Asanovic, with funding provided by these sources:
+
+Par Lab: Microsoft (Award #024263), Intel (Award #024894), and U.C. Discovery
+(Award #DIG07-10227), with additional support from Par Lab affiliates Nokia,
+NVIDIA, Oracle, and Samsung.
+ASPIRE Lab: DARPA PERFECT program (Award #HR0011-12-2-0016), with additional
+support from ASPIRE industrial sponsor Intel and ASPIRE affiliates Google, Nokia,
+NVIDIA, Oracle, and Samsung.
+The following applies to the whole of SoftFloat Release 3e as well as to each
+source file individually.
+
+Copyright 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018 The Regents of the
+University of California. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice, this list
+of conditions, and the following disclaimer.
+
+Redistributions in binary form must reproduce the above copyright notice, this
+list of conditions, and the following disclaimer in the documentation and/or
+other materials provided with the distribution.
+
+Neither the name of the University nor the names of its contributors may be used
+to endorse or promote products derived from this software without specific prior
+written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS "AS IS", AND ANY EXPRESS
+OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE, ARE DISCLAIMED. IN NO EVENT
+SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+
+ Copyright © 2007-2026, NVIDIA Corporation & affiliates. All rights reserved.
+
+ Last updated on Dec 03, 2026.
+
+ Privacy Policy
+ |
+ Your Privacy Choices
+ |
+ Terms of Service
+ |
+ Accessibility
+ |
+ Corporate Policies
+ |
+ Product Security
+ |
+ Contact
+
 
 ## download:dflash-mlx@b7f625504a733216d9e06caa3f7847a048241d94
 
@@ -97529,6 +100248,635 @@ CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
 
 
+## download:ggml-org/llama.cpp@b10647
+
+runtime-download · MIT · collected
+
+https://github.com/ggml-org/llama.cpp/tree/b10647
+
+### licenses/texts/94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d.txt
+
+MIT License
+
+Copyright (c) 2023-2026 The ggml authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+## download:google/gemma-4-31B-it-assistant@627c5ec1458b9086b841a91e0512fd31fd2fbbf1
+
+runtime-download · apache-2.0 · collected
+
+https://huggingface.co/google/gemma-4-31B-it-assistant/tree/627c5ec1458b9086b841a91e0512fd31fd2fbbf1
+
+### licenses/texts/85bc257e770a7765e7a4c9bb366597abab3aba9efe1606033a7baede39375be6.txt
+
+---
+library_name: transformers
+license: apache-2.0
+license_link: https://ai.google.dev/gemma/docs/gemma_4_license
+pipeline_tag: any-to-any
+---
+
+<div align="center">
+  <img src=https://ai.google.dev/gemma/images/gemma4_banner.png>
+</div>
+
+
+<p align="center">
+    <a href="https://huggingface.co/collections/google/gemma-4" target="_blank">Hugging Face</a> |
+    <a href="https://github.com/google-gemma" target="_blank">GitHub</a> |
+    <a href="https://ai.google.dev/gemma/docs/mtp/mtp" target="_blank">MTP Documentation</a> |
+    <a href="https://arxiv.org/abs/2607.02770" target="_blank">Technical Report</a>
+    <br>
+    <b>License</b>: <a href="https://ai.google.dev/gemma/docs/gemma_4_license" target="_blank">Apache 2.0</a> | <b>Authors</b>: <a href="https://deepmind.google/models/gemma/" target="_blank">Google DeepMind</a>
+</p>
+
+> [!Note]
+> This model card is for the Multi-Token Prediction (MTP) drafters for the Gemma 4 models. MTP is implemented by extending the base model with a smaller, faster draft model. When used in a Speculative Decoding pipeline, the draft model predicts several tokens ahead, which the target model then verifies in parallel. This results in significant decoding speedups (up to 3x) while guaranteeing the exact same quality as standard generation, making these checkpoints perfect for low-latency and on-device applications. 
+
+Gemma is a family of open models built by Google DeepMind. Gemma 4 models are multimodal, handling text and image input (with audio supported on E2B, E4B, and 12B) and generating text output. This release includes open-weights models in both pre-trained and instruction-tuned variants. Gemma 4 features a context window of up to 256K tokens and maintains multilingual support in over 140 languages. 
+
+Featuring both Dense and Mixture-of-Experts (MoE) architectures, Gemma 4 is well-suited for tasks like text generation, coding, and reasoning. The models are available in five distinct sizes: **E2B**, **E4B**, **12B**, **26B A4B**, and **31B**. Their diverse sizes make them deployable in environments ranging from high-end phones to laptops and servers, democratizing access to state-of-the-art AI.
+
+Gemma 4 introduces key **capability and architectural advancements**:
+
+* **Reasoning** – All models in the family are designed as highly capable reasoners, with configurable thinking modes.
+
+* **Extended Multimodalities** – Processes Text, Image with variable aspect ratio and resolution support (all models), Video, and Audio (featured natively on the E2B, E4B, and 12B models).
+
+* **Diverse & Efficient Architectures** – Offers Dense and Mixture-of-Experts (MoE) variants of different sizes for scalable deployment.
+
+* **Optimized for On-Device** – Smaller models are specifically designed for efficient local execution on laptops and mobile devices.
+
+* **Increased Context Window** – The small models feature a 128K context window, while the medium models support 256K.
+
+* **Enhanced Coding & Agentic Capabilities** – Achieves notable improvements in coding benchmarks alongside native function-calling support, powering highly capable autonomous agents.
+
+* **Native System Prompt Support** – Gemma 4 introduces native support for the `system` role, enabling more structured and controllable conversations.
+
+## **Models Overview**
+
+Gemma 4 models are designed to deliver frontier-level performance at each size, targeting deployment scenarios from mobile and edge devices (E2B, E4B) to consumer GPUs and workstations (12B, 26B A4B, 31B). They are well-suited for reasoning, agentic workflows, coding, and multimodal understanding.
+
+The models employ a hybrid attention mechanism that interleaves local sliding window attention with full global attention, ensuring the final layer is always global. This hybrid design delivers the processing speed and low memory footprint of a lightweight model without sacrificing the deep awareness required for complex, long-context tasks. To optimize memory for long contexts, global layers feature unified Keys and Values, and apply Proportional RoPE (p-RoPE). 
+
+### Dense Models
+
+| Property | E2B | E4B | 12B Unified | 31B Dense |
+| :---- | :---- | :---- | :---- | :---- |
+| **Total Parameters** | 2.3B effective <br> (5.1B with embeddings) | 4.5B effective <br> (8B with embeddings) | 11.95B | 30.7B |
+| **Layers** | 35 | 42 | 48 | 60 |
+| **Sliding Window** | 512 tokens | 512 tokens | 1024 tokens | 1024 tokens |
+| **Context Length** | 128K tokens | 128K tokens | 256K tokens  | 256K tokens  |
+| **Vocabulary Size** | 262K | 262K | 262K | 262K |
+| **Supported Modalities** | Text, Image, Audio | Text, Image, Audio | Text, Image, Audio | Text, Image |
+| **Vision Encoder Parameters** | *~150M* | *~150M* | - | *~550M* |
+| **Audio Encoder Parameters** | *~300M* | *~300M* | - | No Audio |
+
+The "E" in E2B and E4B stands for "effective" parameters. The smaller models incorporate Per-Layer Embeddings (PLE) to maximize parameter efficiency in on-device deployments. Rather than adding more layers or parameters to the model, PLE gives each decoder layer its own small embedding for every token. These embedding tables are large but are only used for quick lookups, which is why the effective parameter count is much smaller than the total.
+
+The "Unified" in Gemma 4 12B Unified refers to its encoder-free architecture. Other Gemma 4 models use dedicated encoders to process multimodal data before passing it to the LLM. Gemma 4 12B eliminates these encoders entirely, projecting raw image patches and audio waveforms directly into the LLM's embedding space through lightweight linear layers. This unified approach means all modalities flow straight into a single decoder-only transformer, reducing multimodal latency and allowing the entire model to be fine-tuned in one pass.
+
+### Mixture-of-Experts (MoE) Model
+
+| Property | 26B A4B MoE |
+| :---- | :---- |
+| **Total Parameters** | 25.2B |
+| **Active Parameters** | 3.8B |
+| **Layers** | 30 |
+| **Sliding Window** | 1024 tokens |
+| **Context Length** | 256K tokens |
+| **Vocabulary Size** | 262K |
+| **Expert Count** | 8 active / 128 total and 1 shared |
+| **Supported Modalities** | Text, Image |
+| **Vision Encoder Parameters** | *~550M* |
+
+The "A" in 26B A4B stands for "active parameters" in contrast to the total number of parameters the model contains. By only activating a 4B subset of parameters during inference, the Mixture-of-Experts model runs much faster than its 26B total might suggest. This makes it an excellent choice for fast inference compared to the dense 31B model since it runs almost as fast as a 4B-parameter model.
+
+## **Benchmark Results** 
+
+These models were evaluated against a large collection of different datasets and metrics to cover different aspects of text generation. Evaluation results marked in the table are for instruction-tuned models.
+
+|  | Gemma 4  31B | Gemma 4  26B A4B | Gemma 4 12B Unified | Gemma 4  E4B | Gemma 4  E2B | Gemma 3  27B (no think) |
+| :---- | :---- | :---- | :---- | :---- | :---- | :---- |
+| MMLU Pro | 85.2% | 82.6% | 77.2% | 69.4% | 60.0% | 67.6% |
+| AIME 2026 no tools | 89.2% | 88.3% | 77.5% | 42.5% | 37.5% | 20.8% |
+| LiveCodeBench v6 | 80.0% | 77.1% | 72.0% | 52.0% | 44.0% | 29.1% |
+| Codeforces ELO | 2150 | 1718 | 1659 | 940 | 633 | 110 |
+| GPQA Diamond | 84.3% | 82.3% | 78.8% | 58.6% | 43.4% | 42.4% |
+| Tau2 (average over 3) | 76.9% | 68.2% | 69.0% | 42.2% | 24.5% | 16.2% |
+| HLE no tools | 19.5% | 8.7% | 5.2% | - | - | - |
+| HLE with search | 26.5% | 17.2% | - | - | - | - |
+| BigBench Extra Hard | 74.4% | 64.8% | 53.0% | 33.1% | 21.9% | 19.3% |
+| MMMLU | 88.4% | 86.3% | 83.4% | 76.6% | 67.4% | 70.7% |
+| **Vision** |  |  |  |  |  |  |
+| MMMU Pro | 76.9% | 73.8% | 69.1% | 52.6% | 44.2% | 49.7% |
+| OmniDocBench 1.5 (average edit distance, lower is better) | 0.131 | 0.149 | 0.164 | 0.181 | 0.290 | 0.365 |
+| MATH-Vision | 85.6% | 82.4% | 79.7% | 59.5% | 52.4% | 46.0% |
+| MedXPertQA MM | 61.3% | 58.1% | 48.7% | 28.7% | 23.5% | - |
+| **Audio** |  |  |  |  |  |  |
+| CoVoST | - | - | 38.5<sup>*</sup> | 35.54 | 33.47 | - |
+| FLEURS (lower is better) | - | - | 0.069<sup>*</sup> | 0.08 | 0.09 | - |
+| **Long Context** |  |  |  |  |  |  |
+| MRCR v2 8 needle 128k (average) | 66.4% | 44.1%  | 43.4% | 25.4% | 19.1% | 13.5% |
+
+<sup>*</sup>Excluding Chinese language.
+
+## **Core Capabilities**
+
+Gemma 4 models handle a broad range of tasks across text, vision, and audio. Key capabilities include:
+
+* **Thinking** – Built-in reasoning mode that lets the model think step-by-step before answering.
+* **Long Context** – Context windows of up to 128K tokens (E2B/E4B) and 256K tokens (12B, 26B A4B/31B).
+* **Image Understanding** – Object detection, Document/PDF parsing, screen and UI understanding, chart comprehension, OCR (including multilingual), handwriting recognition, and pointing. Images can be processed at variable aspect ratios and resolutions.
+* **Video Understanding** – Analyze video by processing sequences of frames.
+* **Interleaved Multimodal Input** – Freely mix text and images in any order within a single prompt.
+* **Function Calling** – Native support for structured tool use, enabling agentic workflows.
+* **Coding** – Code generation, completion, and correction.
+* **Multilingual** – Out-of-the-box support for 35+ languages, pre-trained on 140+ languages.
+* **Audio** (E2B, E4B, and 12B only) – Automatic speech recognition (ASR) and speech-to-translated-text translation across multiple languages.
+
+
+## Getting Started
+
+You can use all Gemma 4 models with the latest version of Transformers. To get started, install the necessary dependencies in your environment:
+
+`pip install -U transformers torch accelerate`
+
+Once you have everything installed, you can proceed to load the target model and the assistant model with the code below:
+
+```python
+from transformers import AutoProcessor, AutoModelForCausalLM
+
+TARGET_MODEL_ID = "google/gemma-4-31B-it"
+ASSISTANT_MODEL_ID = "google/gemma-4-31B-it-assistant"
+
+# Target Model
+processor = AutoProcessor.from_pretrained(TARGET_MODEL_ID)
+target_model = AutoModelForCausalLM.from_pretrained(
+    TARGET_MODEL_ID,
+    dtype="auto",
+    device_map="auto",
+
+)
+
+# Assistant Model (the drafter)
+assistant_model = AutoModelForCausalLM.from_pretrained(
+    ASSISTANT_MODEL_ID,
+    dtype="auto",
+    device_map="auto",
+)
+```
+
+Once the models are loaded, you can start generating output:
+
+```python
+# Prompt
+messages = [
+    {"role": "system", "content": "You are a helpful assistant."},
+    {"role": "user", "content": "Write a short joke about saving RAM."},
+]
+
+# Process input
+inputs = processor.apply_chat_template(
+    messages,
+    tokenize=True,
+    return_dict=True,
+    return_tensors="pt",
+    add_generation_prompt=True,
+    enable_thinking=False
+).to(model.device)
+input_len = inputs["input_ids"].shape[-1]
+
+# Generate output
+outputs = target_model.generate(
+    **inputs,
+    assistant_model=assistant_model,
+    max_new_tokens=256,
+)
+response = processor.decode(outputs[0][input_len:], skip_special_tokens=False)
+
+# Parse output
+processor.parse_response(response)
+```
+
+To enable reasoning, set `enable_thinking=True` and the `parse_response` function will take care of parsing the thinking output.
+
+Below, you will also find snippets for processing audio (E2B, E4B, and 12B only), images, and video alongside text:
+
+<details>
+<summary>Code for processing Audio</summary>
+
+Make sure to install the following packages:
+
+
+`pip install -U transformers torch torchvision librosa accelerate`
+
+Once you have everything installed, you can proceed to load the target model and the assistant model with the code below:
+
+```python
+import torch
+from transformers import AutoProcessor, AutoModelForCausalLM, AutoModelForMultimodalLM
+
+TARGET_MODEL_ID = "google/gemma-4-31B-it"
+ASSISTANT_MODEL_ID = "google/gemma-4-31B-it-assistant"
+
+# Target Model
+processor = AutoProcessor.from_pretrained(TARGET_MODEL_ID)
+target_model = AutoModelForMultimodalLM.from_pretrained(
+    TARGET_MODEL_ID,
+    torch_dtype=torch.bfloat16,
+    device_map="auto",
+
+)
+
+# Assistant Model (the drafter)
+assistant_model = AutoModelForCausalLM.from_pretrained(
+    ASSISTANT_MODEL_ID,
+    torch_dtype=torch.bfloat16,
+    device_map="auto",
+)
+```
+
+Once the model is loaded, you can start generating output by directly referencing the audio URL in the prompt:
+
+
+```python
+# Prompt - add audio after text
+messages = [
+    {
+        "role": "user",
+        "content": [
+            {"type": "text", "text": "Transcribe the following speech segment in its original language. Follow these specific instructions for formatting the answer:\n* Only output the transcription, with no newlines.\n* When transcribing numbers, write the digits, i.e. write 1.7 and not one point seven, and write 3 instead of three."},
+            {"type": "audio", "audio": "https://github.com/google-gemma/cookbook/raw/refs/heads/main/apps/sample-data/journal1.wav"},
+        ]
+    }
+]
+
+# Process input
+text = processor.apply_chat_template(
+    messages, 
+    tokenize=False, 
+    add_generation_prompt=True, 
+)
+inputs = processor(text=text, return_tensors="pt").to(target_model.device)
+input_len = inputs["input_ids"].shape[-1]
+
+# Generate output
+outputs = target_model.generate(
+    **inputs,
+    assistant_model=assistant_model,
+    max_new_tokens=256,
+)
+response = processor.decode(outputs[0][input_len:], skip_special_tokens=False)
+
+# Parse output
+processor.parse_response(response)
+```
+
+</details>
+
+<details>
+<summary>Code for processing Images</summary>
+
+Make sure to install the following packages:
+
+
+`pip install -U transformers torch torchvision accelerate`
+
+Once you have everything installed, you can proceed to load the target model and the assistant model with the code below:
+
+```python
+import torch
+from transformers import AutoProcessor, AutoModelForCausalLM, AutoModelForMultimodalLM
+
+TARGET_MODEL_ID = "google/gemma-4-31B-it"
+ASSISTANT_MODEL_ID = "google/gemma-4-31B-it-assistant"
+
+# Target Model
+processor = AutoProcessor.from_pretrained(TARGET_MODEL_ID)
+target_model = AutoModelForMultimodalLM.from_pretrained(
+    TARGET_MODEL_ID,
+    torch_dtype=torch.bfloat16,
+    device_map="auto",
+
+)
+
+# Assistant Model (the drafter)
+assistant_model = AutoModelForCausalLM.from_pretrained(
+    ASSISTANT_MODEL_ID,
+    torch_dtype=torch.bfloat16,
+    device_map="auto",
+)
+```
+
+Once the model is loaded, you can start generating output by directly referencing the image URL in the prompt:
+
+
+```python
+# Prompt - add image before text
+messages = [
+    {
+        "role": "user", "content": [
+            {"type": "image", "url": "https://raw.githubusercontent.com/google-gemma/cookbook/refs/heads/main/apps/sample-data/GoldenGate.png"},
+            {"type": "text", "text": "What is shown in this image?"}
+        ]
+    }
+]
+
+# Process input
+inputs = processor.apply_chat_template(
+    messages,
+    tokenize=True,
+    return_dict=True,
+    return_tensors="pt",
+    add_generation_prompt=True,
+).to(target_model.device)
+input_len = inputs["input_ids"].shape[-1]
+
+# Generate output
+outputs = target_model.generate(**inputs, max_new_tokens=512)
+response = processor.decode(outputs[0][input_len:], skip_special_tokens=False)
+
+# Parse output
+processor.parse_response(response)
+```
+
+</details>
+
+
+<details>
+<summary>Code for processing Videos</summary>
+
+Make sure to install the following packages:
+
+`pip install -U transformers torch torchvision librosa accelerate`
+
+Once you have everything installed, you can proceed to load the target model and the assistant model with the code below:
+
+```python
+import torch
+from transformers import AutoProcessor, AutoModelForCausalLM, AutoModelForMultimodalLM
+
+TARGET_MODEL_ID = "google/gemma-4-31B-it"
+ASSISTANT_MODEL_ID = "google/gemma-4-31B-it-assistant"
+
+# Target Model
+processor = AutoProcessor.from_pretrained(TARGET_MODEL_ID)
+target_model = AutoModelForMultimodalLM.from_pretrained(
+    TARGET_MODEL_ID,
+    torch_dtype=torch.bfloat16,
+    device_map="auto",
+
+)
+
+# Assistant Model (the drafter)
+assistant_model = AutoModelForCausalLM.from_pretrained(
+    ASSISTANT_MODEL_ID,
+    torch_dtype=torch.bfloat16,
+    device_map="auto",
+)
+```
+
+Once the model is loaded, you can start generating output by directly referencing the video URL in the prompt:
+
+
+```python
+# Prompt - add video before text
+messages = [
+    {
+        'role': 'user',
+        'content': [
+            {"type": "video", "video": "https://github.com/bebechien/gemma/raw/refs/heads/main/videos/ForBiggerBlazes.mp4"},
+            {'type': 'text', 'text': 'Describe this video.'}
+        ]
+    }
+]
+
+# Process input
+inputs = processor.apply_chat_template(
+    messages,
+    tokenize=True,
+    return_dict=True,
+    return_tensors="pt",
+    add_generation_prompt=True,
+).to(target_model.device)
+input_len = inputs["input_ids"].shape[-1]
+
+# Generate output
+outputs = target_model.generate(**inputs, max_new_tokens=512)
+response = processor.decode(outputs[0][input_len:], skip_special_tokens=False)
+
+# Parse output
+processor.parse_response(response)
+```
+
+</details>
+
+
+
+
+## **Best Practices**
+
+For the best performance, use these configurations and best practices:
+
+### 1. Sampling Parameters
+
+Use the following standardized sampling configuration across all use cases:
+
+* `temperature=1.0`  
+* `top_p=0.95`  
+* `top_k=64`
+
+### 2. Thinking Mode Configuration
+
+Compared to Gemma 3, the models use standard `system`, `assistant`, and `user` roles. To properly manage the thinking process, use the following control tokens:
+
+* **Trigger Thinking:** Thinking is enabled by including the `<|think|>` token at the start of the system prompt. To disable thinking, remove the token.   
+* **Standard Generation:** When thinking is enabled, the model will output its internal reasoning followed by the final answer using this structure:  
+  `<|channel>thought\n`**[Internal reasoning]**`<channel|>`  
+* **Disabled Thinking Behavior:** For all models except for the E2B and E4B variants, if thinking is disabled, the model will still generate the tags but with an empty thought block:  
+  `<|channel>thought\n<channel|>`**[Final answer]**
+
+> [!Note]
+> Note that many libraries like Transformers and llama.cpp handle the complexities of the chat template for you.
+
+### 3. Multi-Turn Conversations
+
+* **No Thinking Content in History**: In multi-turn conversations, the historical model output should only include the final response. Thoughts from previous model turns must *not be added* before the next user turn begins, with the exception of tool call turns where thinking content should be preserved.
+
+### 4. Modality order
+
+For optimal performance with multimodal inputs, place:
+
+* Image content **before** the text in your prompt.
+* Audio content **after** the text in your prompt.
+
+### 5. Variable Image Resolution
+
+Aside from variable aspect ratios, Gemma 4 supports variable image resolution through a configurable visual token budget, which controls how many tokens are used to represent an image. A higher token budget preserves more visual detail at the cost of additional compute, while a lower budget enables faster inference for tasks that don't require fine-grained understanding.
+
+* The supported token budgets are: **70**, **140**, **280**, **560**, and **1120**.  
+  * Use *lower budgets* for classification, captioning, or video understanding, where faster inference and processing many frames outweigh fine-grained detail.   
+  * Use *higher budgets* for tasks like OCR, document parsing, or reading small text.
+
+### 6. Audio
+
+Use the following prompt structures for audio processing:
+
+* **Audio Speech Recognition (ASR)**
+
+```text
+Transcribe the following speech segment in {LANGUAGE} into {LANGUAGE} text.
+
+Follow these specific instructions for formatting the answer:
+* Only output the transcription, with no newlines.
+* When transcribing numbers, write the digits, i.e. write 1.7 and not one point seven, and write 3 instead of three.
+```
+
+* **Automatic Speech Translation (AST)**
+
+```text
+Transcribe the following speech segment in {SOURCE_LANGUAGE}, then translate it into {TARGET_LANGUAGE}.
+When formatting the answer, first output the transcription in {SOURCE_LANGUAGE}, then one newline, then output the string '{TARGET_LANGUAGE}: ', then the translation in {TARGET_LANGUAGE}.
+```
+
+### 7. Audio and Video Length
+
+All models support image inputs and can process videos as frames whereas the E2B, E4B, and 12B models also support audio inputs. Audio supports a maximum length of 30 seconds. Video supports a maximum of 60 seconds assuming the images are processed at one frame per second.
+
+## **Model Data**
+
+Data used for model training and how the data was processed.
+
+### **Training Dataset**
+
+Our pre-training dataset is a large-scale, diverse collection of data encompassing a wide range of domains and modalities, which includes web documents, code, images, audio, with a cutoff date of January 2025. Here are the key components:
+
+* **Web Documents**: A diverse collection of web text ensures the model is exposed to a broad range of linguistic styles, topics, and vocabulary. The training dataset includes content in over 140 languages.  
+* **Code**: Exposing the model to code helps it to learn the syntax and patterns of programming languages, which improves its ability to generate code and understand code-related questions.  
+* **Mathematics**: Training on mathematical text helps the model learn logical reasoning, symbolic representation, and to address mathematical queries.  
+* **Images**: A wide range of images enables the model to perform image analysis and visual data extraction tasks.
+
+The combination of these diverse data sources is crucial for training a powerful multimodal model that can handle a wide variety of different tasks and data formats.
+
+### **Data Preprocessing**
+
+Here are the key data cleaning and filtering methods applied to the training data:
+
+* **CSAM Filtering**: Rigorous CSAM (Child Sexual Abuse Material) filtering was applied at multiple stages in the data preparation process to ensure the exclusion of harmful and illegal content.  
+* **Sensitive Data Filtering**: As part of making Gemma pre-trained models safe and reliable, automated techniques were used to filter out certain personal information and other sensitive data from training sets.  
+* **Additional methods**: Filtering based on content quality and safety in line with [our policies](https://ai.google/static/documents/ai-responsibility-update-published-february-2025.pdf).
+
+## **Ethics and Safety**
+
+As open models become central to enterprise infrastructure, provenance and security are paramount. Developed by Google DeepMind, Gemma 4 undergoes the same rigorous safety evaluations as our proprietary Gemini models. 
+
+### **Evaluation Approach**
+
+Gemma 4 models were developed in partnership with internal safety and responsible AI teams. A range of automated as well as human evaluations were conducted to help improve model safety. These evaluations align with [Google’s AI principles](https://ai.google/principles/), as well as safety policies, which aim to prevent our generative AI models from generating harmful content, including:
+
+* Content related to child sexual abuse material and exploitation   
+* Dangerous content (e.g., promoting suicide, or instructing in activities that could cause real-world harm)   
+* Sexually explicit content  
+* Hate speech (e.g., dehumanizing members of protected groups)   
+* Harassment (e.g., encouraging violence against people)
+
+### **Evaluation Results**
+
+For all areas of safety testing, we saw major improvements in all categories of content safety relative to previous Gemma models. Overall, Gemma 4 models significantly outperform Gemma 3 and 3n models in improving safety, while keeping unjustified refusals low. All testing was conducted without safety filters to evaluate the model capabilities and behaviors. For both text-to-text and image-to-text, and across all model sizes, the model produced minimal policy violations, and showed significant improvements over previous Gemma models' performance. 
+
+## **Usage and Limitations**
+
+These models have certain limitations that users should be aware of.
+
+### **Intended Usage**
+
+Multimodal models (capable of processing vision, language, and/or audio) have a wide range of applications across various industries and domains. The following list of potential uses is not comprehensive. The purpose of this list is to provide contextual information about the possible use-cases that the model creators considered as part of model training and development.
+
+* **Content Creation and Communication**  
+  * **Text Generation**: These models can be used to generate creative text formats such as poems, scripts, code, marketing copy, and email drafts.  
+  * **Chatbots and Conversational AI**: Power conversational interfaces for customer service, virtual assistants, or interactive applications.  
+  * **Text Summarization**: Generate concise summaries of a text corpus, research papers, or reports.  
+  * **Image Data Extraction**: These models can be used to extract, interpret, and summarize visual data for text communications.  
+  * **Audio Processing and Interaction**: The E2B, E4B, and 12B models can analyze and interpret audio inputs, enabling voice-driven interactions and transcriptions.  
+* **Research and Education**  
+  * **Natural Language Processing (NLP) and VLM Research**: These models can serve as a foundation for researchers to experiment with VLM and NLP techniques, develop algorithms, and contribute to the advancement of the field.  
+  * **Language Learning Tools**: Support interactive language learning experiences, aiding in grammar correction or providing writing practice.  
+  * **Knowledge Exploration**: Assist researchers in exploring large bodies of text by generating summaries or answering questions about specific topics.
+
+### **Limitations**
+
+* **Training Data**  
+  * The quality and diversity of the training data significantly influence the model's capabilities. Biases or gaps in the training data can lead to limitations in the model's responses.  
+  * The scope of the training dataset determines the subject areas the model can handle effectively.  
+* **Context and Task Complexity**  
+  * Models perform well on tasks that can be framed with clear prompts and instructions. Open-ended or highly complex tasks might be challenging.  
+  * A model's performance can be influenced by the amount of context provided (longer context generally leads to better outputs, up to a certain point).  
+* **Language Ambiguity and Nuance**  
+  * Natural language is inherently complex. Models might struggle to grasp subtle nuances, sarcasm, or figurative language.  
+* **Factual Accuracy**  
+  * Models generate responses based on information they learned from their training datasets, but they are not knowledge bases. They may generate incorrect or outdated factual statements.  
+* **Common Sense**  
+  * Models rely on statistical patterns in language. They might lack the ability to apply common sense reasoning in certain situations.
+
+### **Ethical Considerations and Risks**
+
+The development of vision-language models (VLMs) raises several ethical concerns. In creating an open model, we have carefully considered the following:
+
+* **Bias and Fairness**  
+  * VLMs trained on large-scale, real-world text and image data can reflect socio-cultural biases embedded in the training material. Gemma 4 models underwent careful scrutiny, input data pre-processing, and post-training evaluations as reported in this card to help mitigate the risk of these biases.  
+* **Misinformation and Misuse**  
+  * VLMs can be misused to generate text that is false, misleading, or harmful.  
+  * Guidelines are provided for responsible use with the model, see the [Responsible Generative AI Toolkit](https://ai.google.dev/responsible).  
+* **Transparency and Accountability**  
+  * This model card summarizes details on the models' architecture, capabilities, limitations, and evaluation processes.  
+  * A responsibly developed open model offers the opportunity to share innovation by making VLM technology accessible to developers and researchers across the AI ecosystem.
+
+**Risks identified and mitigations**:
+
+* **Generation of harmful content**: Mechanisms and guidelines for content safety are essential. Developers are encouraged to exercise caution and implement appropriate content safety safeguards based on their specific product policies and application use cases.  
+* **Misuse for malicious purposes**: Technical limitations and developer and end-user education can help mitigate against malicious applications of VLMs. Educational resources and reporting mechanisms for users to flag misuse are provided.   
+* **Privacy violations**: Models were trained on data filtered for removal of certain personal information and other sensitive data. Developers are encouraged to adhere to privacy regulations with privacy-preserving techniques.  
+* **Perpetuation of biases**: It's encouraged to perform continuous monitoring (using evaluation metrics, human review) and the exploration of de-biasing techniques during model training, fine-tuning, and other use cases.
+
+### **Benefits**
+
+At the time of release, this family of models provides high-performance open vision-language model implementations designed from the ground up for responsible AI development compared to similarly sized models.
+
+## **Citation**
+
+If you find our work helpful, please consider citing it:
+
+```bibtex
+@misc{gemmateam2026gemma4,
+      title={Gemma 4 Technical Report}, 
+      author={Gemma Team},
+      year={2026},
+      eprint={2607.02770},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2607.02770}, 
+}
+```
+
 ## download:llm-jp/llm-jp-3-150m@b112feef602fff752e4dac4c30af6a2c2fa41c7a
 
 runtime-download · apache-2.0 · collected
@@ -97673,6 +101021,3202 @@ llm-jp(at)nii.ac.jp
 *The names are listed in alphabetical order.*
 
 Hirokazu Kiyomaru and Takashi Kodama.
+
+## download:llvm-openmp-bundled-in-llama-cpp-windows@b10647
+
+runtime-download · Apache-2.0 WITH LLVM-exception · collected
+
+https://github.com/ggml-org/llama.cpp/releases/download/b10647/llama-b10647-bin-win-cpu-x64.zip
+
+### licenses/texts/fdad1758a9e1f9d5a81e18879b3406772115edc92c24bfa36b70c654f325e8e4.txt
+
+==============================================================================
+The LLVM Project is under the Apache License v2.0 with LLVM Exceptions:
+==============================================================================
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+    TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+    1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+    2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+    3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+    4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+    5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+    6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+    7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+    8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+    9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+    END OF TERMS AND CONDITIONS
+
+    APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+    Copyright [yyyy] [name of copyright owner]
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+
+
+---- LLVM Exceptions to the Apache 2.0 License ----
+
+As an exception, if, as a result of your compiling your source code, portions
+of this Software are embedded into an Object form of such source code, you
+may redistribute such embedded portions in such Object form without complying
+with the conditions of Sections 4(a), 4(b) and 4(d) of the License.
+
+In addition, if you combine or link compiled forms of this Software with
+software that is licensed under the GPLv2 ("Combined Software") and if a
+court of competent jurisdiction determines that the patent provision (Section
+3), the indemnity provision (Section 9) or other Section of the License
+conflicts with the conditions of the GPLv2, you may retroactively and
+prospectively choose to deem waived or otherwise exclude such Section(s) of
+the License, but only in their entirety and only with respect to the Combined
+Software.
+
+==============================================================================
+Software from third parties included in the LLVM Project:
+==============================================================================
+The LLVM Project contains third party software which is under different license
+terms. All such code will be identified clearly using at least one of two
+mechanisms:
+1) It will be in a separate directory tree with its own `LICENSE.txt` or
+   `LICENSE` file at the top containing the specific license and restrictions
+   which apply to that software, or
+2) It will contain specific license and restriction terms at the top of every
+   file.
+
+==============================================================================
+Legacy LLVM License (https://llvm.org/docs/DeveloperPolicy.html#legacy):
+==============================================================================
+
+The software contained in this directory tree is dual licensed under both the
+University of Illinois "BSD-Like" license and the MIT license.  As a user of
+this code you may choose to use it under either license.  As a contributor,
+you agree to allow your code to be used under both.  The full text of the
+relevant licenses is included below.
+
+In addition, a license agreement from the copyright/patent holders of the
+software contained in this directory tree is included below.
+
+==============================================================================
+
+University of Illinois/NCSA
+Open Source License
+
+Copyright (c) 1997-2019 Intel Corporation
+
+All rights reserved.
+
+Developed by:
+    OpenMP Runtime Team
+    Intel Corporation
+    http://www.openmprtl.org
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal with
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+    * Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimers.
+
+    * Redistributions in binary form must reproduce the above copyright notice,
+      this list of conditions and the following disclaimers in the
+      documentation and/or other materials provided with the distribution.
+
+    * Neither the names of Intel Corporation OpenMP Runtime Team nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this Software without specific prior written permission.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
+SOFTWARE.
+
+==============================================================================
+
+Copyright (c) 1997-2019 Intel Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+==============================================================================
+
+Intel Corporation
+
+Software Grant License Agreement ("Agreement")
+
+Except for the license granted herein to you, Intel Corporation ("Intel") reserves
+all right, title, and interest in and to the Software (defined below).
+
+Definition
+
+"Software" means the code and documentation as well as any original work of
+authorship, including any modifications or additions to an existing work, that
+is intentionally submitted by Intel to llvm.org (http://llvm.org) ("LLVM") for
+inclusion in, or documentation of, any of the products owned or managed by LLVM
+(the "Work"). For the purposes of this definition, "submitted" means any form of
+electronic, verbal, or written communication sent to LLVM or its
+representatives, including but not limited to communication on electronic
+mailing lists, source code control systems, and issue tracking systems that are
+managed by, or on behalf of, LLVM for the purpose of discussing and improving
+the Work, but excluding communication that is conspicuously marked otherwise.
+
+1. Grant of Copyright License. Subject to the terms and conditions of this
+   Agreement, Intel hereby grants to you and to recipients of the Software
+   distributed by LLVM a perpetual, worldwide, non-exclusive, no-charge,
+   royalty-free, irrevocable copyright license to reproduce, prepare derivative
+   works of, publicly display, publicly perform, sublicense, and distribute the
+   Software and such derivative works.
+
+2. Grant of Patent License. Subject to the terms and conditions of this
+   Agreement, Intel hereby grants you and to recipients of the Software
+   distributed by LLVM a perpetual, worldwide, non-exclusive, no-charge,
+   royalty-free, irrevocable (except as stated in this section) patent license
+   to make, have made, use, offer to sell, sell, import, and otherwise transfer
+   the Work, where such license applies only to those patent claims licensable
+   by Intel that are necessarily infringed by Intel's Software alone or by
+   combination of the Software with the Work to which such Software was
+   submitted. If any entity institutes patent litigation against Intel or any
+   other entity (including a cross-claim or counterclaim in a lawsuit) alleging
+   that Intel's Software, or the Work to which Intel has contributed constitutes
+   direct or contributory patent infringement, then any patent licenses granted
+   to that entity under this Agreement for the Software or Work shall terminate
+   as of the date such litigation is filed.
+
+Unless required by applicable law or agreed to in writing, the software is
+provided on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+either express or implied, including, without limitation, any warranties or
+conditions of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+PARTICULAR PURPOSE.
+
+==============================================================================
+
+
+## download:mlx-audio@de43d7c381e1f8fa108ac44bca707d9e613f7355
+
+runtime-download · MIT · collected
+
+https://github.com/yoshphys/mlx-audio/tree/de43d7c381e1f8fa108ac44bca707d9e613f7355
+
+### licenses/texts/d7e5716d448fc67e560c3125ea174861d239e83d432d92a7d0bc2271c2e5d205.txt
+
+MIT License
+
+Copyright (c) 2024 Prince Canuma
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## download:mlx-community/Irodori-TTS-500M-v3-8bit@43b5d5539d8f07da46c7cd58d9f0ebed50ec1cc9
+
+runtime-download · mit · collected
+
+https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-8bit/tree/43b5d5539d8f07da46c7cd58d9f0ebed50ec1cc9
+
+### licenses/texts/06d9e33386613a3802cbedf2b8ac7cb4b50f15a1ee0e64690a8fcce653f06d96.txt
+
+---
+library_name: mlx-audio
+base_model:
+- Aratako/Irodori-TTS-500M-v3
+tags:
+- mlx
+- japanese
+pipeline_tag: text-to-speech
+---
+
+# mlx-community/Irodori-TTS-500M-v3-8bit
+
+Japanese TTS model converted to MLX 8-bit quantized format from [Aratako/Irodori-TTS-500M-v3](https://huggingface.co/Aratako/Irodori-TTS-500M-v3) using [mlx-audio v0.4.3](https://github.com/Blaizzy/mlx-audio).
+
+## Features (v3)
+
+- **Duration predictor**: automatically estimates output length — no need to specify 
+- **Sway Sampling**: non-linear timestep schedule for better quality with fewer steps
+- **Voice cloning**: optional  for speaker style transfer
+- **Backward compatible**: v2 checkpoints continue to work
+
+## Available variants
+
+| Model | Size | Memory |
+|-------|------|--------|
+| [mlx-community/Irodori-TTS-500M-v3-fp16](https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-fp16) | 977 MB | ~4.3 GB |
+| [mlx-community/Irodori-TTS-500M-v3-8bit](https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-8bit) (this) | 663 MB | ~4.0 GB |
+
+## Use with mlx-audio
+
+
+
+### Command line
+
+
+
+### Python
+
+
+
+
+### licenses/texts/2c425c12fb6bc4a6bd84e4d95f1bc21a014d7c7b6da6d91ea4355e8383526204.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- voice
+- tts
+base_model:
+- Aratako/Irodori-TTS-500M-v2
+---
+
+# Irodori-TTS-500M-v3
+
+[![Code](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Aratako/Irodori-TTS) [![WandB](https://img.shields.io/badge/Training%20Log-WandB-orange)](https://api.wandb.ai/links/aratako-lm/2ctrvcim) [![Demo Space](https://img.shields.io/badge/Demo-HuggingFace%20Space-blue)](https://huggingface.co/spaces/Aratako/Irodori-TTS-500M-v3-Demo)
+
+**Irodori-TTS-500M-v3** is a Japanese Text-to-Speech model based on a Rectified Flow Diffusion Transformer (RF-DiT) architecture. The architecture and training design largely follow [Echo-TTS](https://jordandarefsky.com/blog/2025/echo/), using continuous latents as the generation target. It supports zero-shot voice cloning from reference audio.
+
+A unique feature of this model is **emoji-based style and sound effect control** — by inserting specific emojis into the input text, you can control speaking styles, emotions, and even sound effects in the generated audio.
+
+## 🌟 Key Features
+
+  * **Flow Matching TTS:** Rectified Flow Diffusion Transformer over continuous DACVAE latents for high-quality Japanese speech synthesis.
+  * **Voice Cloning:** Zero-shot voice cloning from a short reference audio clip.
+  * **Emoji-based Style Control:** Control speaking styles, emotions, and sound effects by embedding emojis directly in the input text. See  [`EMOJI_ANNOTATIONS.md`](EMOJI_ANNOTATIONS.md) for the full list of supported emojis and their effects.
+
+## ✨ What's New in v3
+
+This version brings several major improvements over the previous v2 model:
+
+  * **Variable-length Training & Duration Predictor:** Transitioned from fixed-length to variable-length training and introduced a Duration Predictor. This improves training efficiency and enhances the Real-Time Factor (RTF) during inference.
+  * **Expanded Training Data:** The model was trained on a larger dataset, resulting in more natural speech synthesis and improved robustness across various speaking styles.
+  * **Integrated Watermarking:** Integrated [SilentCipher](https://github.com/sony/silentcipher) to apply robust, invisible audio watermarks directly to the generated outputs, promoting responsible AI usage.
+
+## 🏗️ Architecture
+
+The model (approximately 500M parameters) consists of four main components:
+
+1.  **Text Encoder:** Token embeddings initialized from [llm-jp/llm-jp-3-150m](https://huggingface.co/llm-jp/llm-jp-3-150m), followed by self-attention + SwiGLU transformer layers with RoPE.
+2.  **Reference Latent Encoder:** Encodes patched reference audio latents for speaker/style conditioning via self-attention + SwiGLU layers.
+3.  **Diffusion Transformer:** Joint-attention DiT blocks with Low-Rank AdaLN (timestep-conditioned adaptive layer normalization), half-RoPE, and SwiGLU MLPs.
+4.  **Duration Predictor:** Predicts audio duration from encoded text and speaker conditioning using stacked SwiGLU MLP blocks.
+
+Audio is represented as continuous latent sequences via the [Aratako/Semantic-DACVAE-Japanese-32dim](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim) codec (32-dim), enabling high-quality 48kHz waveform reconstruction.
+
+## 🎧 Audio Samples
+
+### 1\. Standard TTS
+
+Basic Japanese text-to-speech generation (without reference audio).
+
+| Case | Text | Generated Audio |
+| :--- | :--- | :--- |
+| **Sample 1** | "お電話ありがとうございます。ただいま電話が大変混み合っております。恐れ入りますが、発信音のあとに、ご用件をお話しください。" | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/standard_sample1.wav"></audio> |
+| **Sample 2** | "その森には、古い言い伝えがありました。月が最も高く昇る夜、静かに耳を澄ませば、風の歌声が聞こえるというのです。私は半信半疑でしたが、その夜、確かに誰かが私を呼ぶ声を聞いたのです。" | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/standard_sample2.wav"></audio> |
+
+### 2\. Emoji Annotation Control
+
+Examples of controlling speaking style and effects with emojis. For the full list of supported emojis, see  [`EMOJI_ANNOTATIONS.md`](EMOJI_ANNOTATIONS.md).
+
+| Case | Text (with Emoji) | Generated Audio |
+| :--- | :--- | :--- |
+| **Sample 1** | なーに、どうしたの？…え？もっと近づいてほしい？…👂😮‍💨👂😮‍💨こういうのが好きなんだ？ | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/emoji_sample1.wav"></audio> |
+| **Sample 2** | うぅ…😭そんなに酷いこと、言わないで…😭 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/emoji_sample2.wav"></audio> |
+| **Sample 3** | 🤧🤧ごめんね、風邪引いちゃってて🤧…大丈夫、ただの風邪だからすぐ治るよ🥺 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/emoji_sample3.wav"></audio> |
+
+### 3\. Voice Cloning (Zero-shot)
+
+Examples of cloning a voice from a reference audio clip.
+
+| Case | Reference Audio | Generated Audio |
+| :--- | :--- | :--- |
+| **Example 1** | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/clone_ref1.wav"></audio> | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/clone_gen1.wav"></audio> |
+| **Example 2** | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/clone_ref2.wav"></audio> | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/clone_gen2.wav"></audio> |
+
+## 🚀 Usage
+
+For inference code, installation instructions, and training scripts, please refer to the GitHub repository:
+
+👉 **[GitHub: Aratako/Irodori-TTS](https://github.com/Aratako/Irodori-TTS)**
+
+## 📊 Training Data & Annotation
+
+The model was trained on an expanded, high-quality Japanese speech dataset. To enable the emoji-based style control, the training texts were enriched with emoji annotations. These annotations were automatically generated and labeled using a fine-tuned model based on [Qwen/Qwen3-Omni-30B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Omni-30B-A3B-Instruct).
+
+## ⚠️ Limitations
+
+  - **Japanese Only:** This model currently supports Japanese text input only.
+  - **Emoji Control:** While emoji-based style control adds expressiveness, the effect may vary depending on context and is not always perfectly consistent.
+  - **Audio Quality:** Quality depends on training data characteristics. Performance may vary for voices or speaking styles underrepresented in the training data.
+  - **Kanji Reading Accuracy:** The model's ability to accurately read Kanji is relatively weak compared to other TTS models of a similar size. You may need to convert complex Kanji into Hiragana or Katakana beforehand.
+
+## 📜 License & Ethical Restrictions
+
+### License
+
+This model is released under **[MIT](https://choosealicense.com/licenses/mit/)**.
+
+### Ethical Restrictions
+
+In addition to the license terms, the following ethical restrictions apply:
+
+1.  **No Impersonation:** Do not use this model to clone or impersonate the voice of any individual (e.g., voice actors, celebrities, public figures) without their explicit consent.
+2.  **No Misinformation:** Do not use this model to generate deepfakes or synthetic speech intended to mislead others or spread misinformation.
+3.  **Voice Generation Disclaimer:** When generating speech purely from text without using a reference audio, it is possible that the generated voice may coincidentally resemble that of a real person. This is strictly a probabilistic artifact within the latent space. The model was not trained with the intent of reproducing specific individuals.
+4.  **Liability Disclaimer:** The developers assume no liability for any misuse of this model. Users are solely responsible for ensuring their use of the generated content complies with applicable laws and regulations in their jurisdiction.
+
+## 🙏 Acknowledgments
+
+This project builds upon the following works:
+
+  - [Echo-TTS](https://jordandarefsky.com/blog/2025/echo/) — Architecture and training design reference
+  - [DACVAE](https://github.com/facebookresearch/dacvae) — Audio VAE
+  - [llm-jp/llm-jp-3-150m](https://huggingface.co/llm-jp/llm-jp-3-150m) — Tokenizer and embedding weight initialization
+  - [SilentCipher](https://github.com/sony/silentcipher) — Audio watermarking integration
+
+We would also like to extend our special thanks to **[Respair](https://huggingface.co/Respair)** for the inspiration behind the emoji annotation feature, and to [gabrielclark3330](https://huggingface.co/gabrielclark3330) for supporting this project.
+
+## 🖊️ Citation
+
+If you use Irodori-TTS-v3 in your research or project, please cite it as follows:
+
+```bibtex
+@misc{irodori-tts-v3,
+  author = {Chihiro Arata},
+  title = {Irodori-TTS: A Flow Matching-based Text-to-Speech Model with Emoji-driven Style Control},
+  year = {2026},
+  publisher = {Hugging Face},
+  journal = {Hugging Face repository},
+  howpublished = {\url{https://huggingface.co/Aratako/Irodori-TTS-500M-v3}}
+}
+
+## download:mlx-community/Irodori-TTS-500M-v3-fp16@989974578914517275a59aa02fc5701ba22d3862
+
+runtime-download · mit · collected
+
+https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-fp16/tree/989974578914517275a59aa02fc5701ba22d3862
+
+### licenses/texts/28423c8f359ffd10a14d26a650e59ad99d23c034b9cc27c4e6d7f8b10b8bb056.txt
+
+---
+library_name: mlx-audio
+base_model:
+- Aratako/Irodori-TTS-500M-v3
+tags:
+- mlx
+- japanese
+pipeline_tag: text-to-speech
+---
+
+# mlx-community/Irodori-TTS-500M-v3-fp16
+
+Japanese TTS model converted to MLX fp16 format from [Aratako/Irodori-TTS-500M-v3](https://huggingface.co/Aratako/Irodori-TTS-500M-v3) using [mlx-audio v0.4.3](https://github.com/Blaizzy/mlx-audio).
+
+## Features (v3)
+
+- **Duration predictor**: automatically estimates output length — no need to specify 
+- **Sway Sampling**: non-linear timestep schedule for better quality with fewer steps
+- **Voice cloning**: optional  for speaker style transfer
+- **Backward compatible**: v2 checkpoints continue to work
+
+## Available variants
+
+| Model | Size | Memory |
+|-------|------|--------|
+| [mlx-community/Irodori-TTS-500M-v3-fp16](https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-fp16) (this) | 977 MB | ~4.3 GB |
+| [mlx-community/Irodori-TTS-500M-v3-8bit](https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-8bit) | 663 MB | ~4.0 GB |
+
+## Use with mlx-audio
+
+
+
+### Command line
+
+
+
+### Python
+
+
+
+
+### licenses/texts/2c425c12fb6bc4a6bd84e4d95f1bc21a014d7c7b6da6d91ea4355e8383526204.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- voice
+- tts
+base_model:
+- Aratako/Irodori-TTS-500M-v2
+---
+
+# Irodori-TTS-500M-v3
+
+[![Code](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Aratako/Irodori-TTS) [![WandB](https://img.shields.io/badge/Training%20Log-WandB-orange)](https://api.wandb.ai/links/aratako-lm/2ctrvcim) [![Demo Space](https://img.shields.io/badge/Demo-HuggingFace%20Space-blue)](https://huggingface.co/spaces/Aratako/Irodori-TTS-500M-v3-Demo)
+
+**Irodori-TTS-500M-v3** is a Japanese Text-to-Speech model based on a Rectified Flow Diffusion Transformer (RF-DiT) architecture. The architecture and training design largely follow [Echo-TTS](https://jordandarefsky.com/blog/2025/echo/), using continuous latents as the generation target. It supports zero-shot voice cloning from reference audio.
+
+A unique feature of this model is **emoji-based style and sound effect control** — by inserting specific emojis into the input text, you can control speaking styles, emotions, and even sound effects in the generated audio.
+
+## 🌟 Key Features
+
+  * **Flow Matching TTS:** Rectified Flow Diffusion Transformer over continuous DACVAE latents for high-quality Japanese speech synthesis.
+  * **Voice Cloning:** Zero-shot voice cloning from a short reference audio clip.
+  * **Emoji-based Style Control:** Control speaking styles, emotions, and sound effects by embedding emojis directly in the input text. See  [`EMOJI_ANNOTATIONS.md`](EMOJI_ANNOTATIONS.md) for the full list of supported emojis and their effects.
+
+## ✨ What's New in v3
+
+This version brings several major improvements over the previous v2 model:
+
+  * **Variable-length Training & Duration Predictor:** Transitioned from fixed-length to variable-length training and introduced a Duration Predictor. This improves training efficiency and enhances the Real-Time Factor (RTF) during inference.
+  * **Expanded Training Data:** The model was trained on a larger dataset, resulting in more natural speech synthesis and improved robustness across various speaking styles.
+  * **Integrated Watermarking:** Integrated [SilentCipher](https://github.com/sony/silentcipher) to apply robust, invisible audio watermarks directly to the generated outputs, promoting responsible AI usage.
+
+## 🏗️ Architecture
+
+The model (approximately 500M parameters) consists of four main components:
+
+1.  **Text Encoder:** Token embeddings initialized from [llm-jp/llm-jp-3-150m](https://huggingface.co/llm-jp/llm-jp-3-150m), followed by self-attention + SwiGLU transformer layers with RoPE.
+2.  **Reference Latent Encoder:** Encodes patched reference audio latents for speaker/style conditioning via self-attention + SwiGLU layers.
+3.  **Diffusion Transformer:** Joint-attention DiT blocks with Low-Rank AdaLN (timestep-conditioned adaptive layer normalization), half-RoPE, and SwiGLU MLPs.
+4.  **Duration Predictor:** Predicts audio duration from encoded text and speaker conditioning using stacked SwiGLU MLP blocks.
+
+Audio is represented as continuous latent sequences via the [Aratako/Semantic-DACVAE-Japanese-32dim](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim) codec (32-dim), enabling high-quality 48kHz waveform reconstruction.
+
+## 🎧 Audio Samples
+
+### 1\. Standard TTS
+
+Basic Japanese text-to-speech generation (without reference audio).
+
+| Case | Text | Generated Audio |
+| :--- | :--- | :--- |
+| **Sample 1** | "お電話ありがとうございます。ただいま電話が大変混み合っております。恐れ入りますが、発信音のあとに、ご用件をお話しください。" | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/standard_sample1.wav"></audio> |
+| **Sample 2** | "その森には、古い言い伝えがありました。月が最も高く昇る夜、静かに耳を澄ませば、風の歌声が聞こえるというのです。私は半信半疑でしたが、その夜、確かに誰かが私を呼ぶ声を聞いたのです。" | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/standard_sample2.wav"></audio> |
+
+### 2\. Emoji Annotation Control
+
+Examples of controlling speaking style and effects with emojis. For the full list of supported emojis, see  [`EMOJI_ANNOTATIONS.md`](EMOJI_ANNOTATIONS.md).
+
+| Case | Text (with Emoji) | Generated Audio |
+| :--- | :--- | :--- |
+| **Sample 1** | なーに、どうしたの？…え？もっと近づいてほしい？…👂😮‍💨👂😮‍💨こういうのが好きなんだ？ | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/emoji_sample1.wav"></audio> |
+| **Sample 2** | うぅ…😭そんなに酷いこと、言わないで…😭 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/emoji_sample2.wav"></audio> |
+| **Sample 3** | 🤧🤧ごめんね、風邪引いちゃってて🤧…大丈夫、ただの風邪だからすぐ治るよ🥺 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/emoji_sample3.wav"></audio> |
+
+### 3\. Voice Cloning (Zero-shot)
+
+Examples of cloning a voice from a reference audio clip.
+
+| Case | Reference Audio | Generated Audio |
+| :--- | :--- | :--- |
+| **Example 1** | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/clone_ref1.wav"></audio> | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/clone_gen1.wav"></audio> |
+| **Example 2** | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/clone_ref2.wav"></audio> | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/main/samples/clone_gen2.wav"></audio> |
+
+## 🚀 Usage
+
+For inference code, installation instructions, and training scripts, please refer to the GitHub repository:
+
+👉 **[GitHub: Aratako/Irodori-TTS](https://github.com/Aratako/Irodori-TTS)**
+
+## 📊 Training Data & Annotation
+
+The model was trained on an expanded, high-quality Japanese speech dataset. To enable the emoji-based style control, the training texts were enriched with emoji annotations. These annotations were automatically generated and labeled using a fine-tuned model based on [Qwen/Qwen3-Omni-30B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Omni-30B-A3B-Instruct).
+
+## ⚠️ Limitations
+
+  - **Japanese Only:** This model currently supports Japanese text input only.
+  - **Emoji Control:** While emoji-based style control adds expressiveness, the effect may vary depending on context and is not always perfectly consistent.
+  - **Audio Quality:** Quality depends on training data characteristics. Performance may vary for voices or speaking styles underrepresented in the training data.
+  - **Kanji Reading Accuracy:** The model's ability to accurately read Kanji is relatively weak compared to other TTS models of a similar size. You may need to convert complex Kanji into Hiragana or Katakana beforehand.
+
+## 📜 License & Ethical Restrictions
+
+### License
+
+This model is released under **[MIT](https://choosealicense.com/licenses/mit/)**.
+
+### Ethical Restrictions
+
+In addition to the license terms, the following ethical restrictions apply:
+
+1.  **No Impersonation:** Do not use this model to clone or impersonate the voice of any individual (e.g., voice actors, celebrities, public figures) without their explicit consent.
+2.  **No Misinformation:** Do not use this model to generate deepfakes or synthetic speech intended to mislead others or spread misinformation.
+3.  **Voice Generation Disclaimer:** When generating speech purely from text without using a reference audio, it is possible that the generated voice may coincidentally resemble that of a real person. This is strictly a probabilistic artifact within the latent space. The model was not trained with the intent of reproducing specific individuals.
+4.  **Liability Disclaimer:** The developers assume no liability for any misuse of this model. Users are solely responsible for ensuring their use of the generated content complies with applicable laws and regulations in their jurisdiction.
+
+## 🙏 Acknowledgments
+
+This project builds upon the following works:
+
+  - [Echo-TTS](https://jordandarefsky.com/blog/2025/echo/) — Architecture and training design reference
+  - [DACVAE](https://github.com/facebookresearch/dacvae) — Audio VAE
+  - [llm-jp/llm-jp-3-150m](https://huggingface.co/llm-jp/llm-jp-3-150m) — Tokenizer and embedding weight initialization
+  - [SilentCipher](https://github.com/sony/silentcipher) — Audio watermarking integration
+
+We would also like to extend our special thanks to **[Respair](https://huggingface.co/Respair)** for the inspiration behind the emoji annotation feature, and to [gabrielclark3330](https://huggingface.co/gabrielclark3330) for supporting this project.
+
+## 🖊️ Citation
+
+If you use Irodori-TTS-v3 in your research or project, please cite it as follows:
+
+```bibtex
+@misc{irodori-tts-v3,
+  author = {Chihiro Arata},
+  title = {Irodori-TTS: A Flow Matching-based Text-to-Speech Model with Emoji-driven Style Control},
+  year = {2026},
+  publisher = {Hugging Face},
+  journal = {Hugging Face repository},
+  howpublished = {\url{https://huggingface.co/Aratako/Irodori-TTS-500M-v3}}
+}
+
+## download:mlx-community/Irodori-TTS-600M-v3-VoiceDesign-8bit@0cff89f2d9dd47975b14666dda4855a67b53f231
+
+runtime-download · mit · collected
+
+https://huggingface.co/mlx-community/Irodori-TTS-600M-v3-VoiceDesign-8bit/tree/0cff89f2d9dd47975b14666dda4855a67b53f231
+
+### licenses/texts/1d6c2454fc74e3ab72fd6217b909a6ea1c3a2abffe0add7c6ae933e1bc346872.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- tts
+- voice-cloning
+- voice-design
+- mlx
+- mlx-audio
+library_name: mlx-audio
+---
+# mlx-community/Irodori-TTS-600M-v3-VoiceDesign-8bit
+
+This model was converted to MLX format from [`Aratako/Irodori-TTS-600M-v3-VoiceDesign`](https://huggingface.co/Aratako/Irodori-TTS-600M-v3-VoiceDesign) using mlx-audio version **0.4.3**.
+
+Quantized to **8-bit** (group_size=64). For full precision see [mlx-community/Irodori-TTS-600M-v3-VoiceDesign-fp16](https://huggingface.co/mlx-community/Irodori-TTS-600M-v3-VoiceDesign-fp16).
+
+Refer to the [original model card](https://huggingface.co/Aratako/Irodori-TTS-600M-v3-VoiceDesign) for more details on the model.
+
+The v3 VoiceDesign variant supports **dual conditioning**: a text caption describing the desired voice style, and optionally a reference audio clip. Both can be provided simultaneously.
+
+## Use with mlx-audio
+
+```bash
+pip install -U mlx-audio
+```
+
+### Caption only (no reference audio)
+
+```bash
+python -m mlx_audio.tts.generate \
+  --model mlx-community/Irodori-TTS-600M-v3-VoiceDesign-8bit \
+  --text "こんにちは、テストです。" \
+  --instruct "穏やかで落ち着いた女性の声。ゆっくりと話す。"
+```
+
+### Reference audio + caption (dual mode)
+
+```bash
+python -m mlx_audio.tts.generate \
+  --model mlx-community/Irodori-TTS-600M-v3-VoiceDesign-8bit \
+  --text "こんにちは、テストです。" \
+  --ref_audio path/to/reference.wav \
+  --instruct "穏やかで落ち着いた話し方。"
+```
+
+### Python Example
+
+```python
+from mlx_audio.tts.utils import load
+
+model = load("mlx-community/Irodori-TTS-600M-v3-VoiceDesign-8bit")
+
+# Caption only
+results = list(model.generate(
+    "こんにちは、テストです。",
+    caption="穏やかで落ち着いた女性の声。",
+))
+
+# Dual mode (ref audio + caption)
+import mlx.core as mx
+ref_audio = mx.array(...)  # shape (1, num_samples)
+results = list(model.generate(
+    "こんにちは、テストです。",
+    ref_audio=ref_audio,
+    caption="穏やかで落ち着いた話し方。",
+))
+```
+
+
+## download:mlx-community/Irodori-TTS-600M-v3-VoiceDesign-fp16@544900a42d78532d6f74ef5b1303dbfc2be2da93
+
+runtime-download · mit · collected
+
+https://huggingface.co/mlx-community/Irodori-TTS-600M-v3-VoiceDesign-fp16/tree/544900a42d78532d6f74ef5b1303dbfc2be2da93
+
+### licenses/texts/e6978c5683f01be3f4d84bf1e8efd2c31b811788042068339abf20b9798a3ca7.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- tts
+- voice-cloning
+- voice-design
+- mlx
+- mlx-audio
+library_name: mlx-audio
+---
+# mlx-community/Irodori-TTS-600M-v3-VoiceDesign-fp16
+
+This model was converted to MLX format from [`Aratako/Irodori-TTS-600M-v3-VoiceDesign`](https://huggingface.co/Aratako/Irodori-TTS-600M-v3-VoiceDesign) using mlx-audio version **0.4.3**.
+
+Refer to the [original model card](https://huggingface.co/Aratako/Irodori-TTS-600M-v3-VoiceDesign) for more details on the model.
+
+The v3 VoiceDesign variant supports **dual conditioning**: a text caption describing the desired voice style, and optionally a reference audio clip. Both can be provided simultaneously.
+
+## Use with mlx-audio
+
+```bash
+pip install -U mlx-audio
+```
+
+### Caption only (no reference audio)
+
+```bash
+python -m mlx_audio.tts.generate \
+  --model mlx-community/Irodori-TTS-600M-v3-VoiceDesign-fp16 \
+  --text "こんにちは、テストです。" \
+  --instruct "穏やかで落ち着いた女性の声。ゆっくりと話す。"
+```
+
+### Reference audio + caption (dual mode)
+
+```bash
+python -m mlx_audio.tts.generate \
+  --model mlx-community/Irodori-TTS-600M-v3-VoiceDesign-fp16 \
+  --text "こんにちは、テストです。" \
+  --ref_audio path/to/reference.wav \
+  --instruct "穏やかで落ち着いた話し方。"
+```
+
+### Python Example
+
+```python
+from mlx_audio.tts.utils import load
+
+model = load("mlx-community/Irodori-TTS-600M-v3-VoiceDesign-fp16")
+
+# Caption only
+results = list(model.generate(
+    "こんにちは、テストです。",
+    caption="穏やかで落ち着いた女性の声。",
+))
+
+# Dual mode (ref audio + caption)
+import mlx.core as mx
+ref_audio = mx.array(...)  # shape (1, num_samples)
+results = list(model.generate(
+    "こんにちは、テストです。",
+    ref_audio=ref_audio,
+    caption="穏やかで落ち着いた話し方。",
+))
+```
+
+
+## download:mlx-community/Irodori-TTS-v4-Large-8bit@100ccf6fd88ef5def71f6590f25452f9e2b0839b
+
+runtime-download · gemma · collected
+
+https://huggingface.co/mlx-community/Irodori-TTS-v4-Large-8bit/tree/100ccf6fd88ef5def71f6590f25452f9e2b0839b
+
+### licenses/texts/206680b9e53caacf2a4a3bf9e88f27de5d7bc47bc7921bbd42a7c75c2a9f5641.txt
+
+---
+library_name: mlx-audio
+base_model:
+- Aratako/Irodori-TTS-v4-Large
+tags:
+- mlx
+- japanese
+pipeline_tag: text-to-speech
+---
+
+# mlx-community/Irodori-TTS-v4-Large-8bit
+
+This model was converted to MLX format from [Aratako/Irodori-TTS-v4-Large](https://huggingface.co/Aratako/Irodori-TTS-v4-Large) using [mlx-audio version **0.5.7**](https://github.com/Blaizzy/mlx-audio).
+
+## Use with mlx-audio
+
+```bash
+pip install -U mlx-audio
+```
+
+### Command line
+
+```bash
+python -m mlx_audio.tts.generate --model mlx-community/Irodori-TTS-v4-Large-8bit --text "こんにちは、Irodori TTSのMLX版です。" --ref_audio reference.wav
+```
+
+### Python
+
+```python
+from mlx_audio.tts.generate import generate_audio
+
+generate_audio(
+    text="こんにちは、Irodori TTSのMLX版です。",
+    model="mlx-community/Irodori-TTS-v4-Large-8bit",
+    ref_audio="reference.wav",
+    file_prefix="output",
+)
+```
+
+
+### licenses/texts/cebce9f0aafbf8cbcaf2e5b5bbbce4c1fe36a8407acdf4865e2305441da05409.txt
+
+Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms
+
+### licenses/texts/3b65bc46747423037f7ca57af25b885a7be421948d7a81ca02b0cb038177ec3d.txt
+
+# Gemma Terms of Use
+
+The terms below apply to Gemma models listed in the Appendix at bottom of this page. For Gemma 4 terms, see the [Gemma 4 license](https://ai.google.dev/gemma/apache_2).
+
+Last modified: April 1, 2026
+
+By using, reproducing, modifying, distributing, performing or displaying any
+portion or element of Gemma, Model Derivatives including via any Hosted Service,
+(each as defined below) (collectively, the "**Gemma Services**") or otherwise
+accepting the terms of this Agreement, you agree to be bound by this Agreement.
+
+## Section 1: DEFINITIONS
+
+### 1.1 Definitions
+
+(a) "**Agreement** " or "**Gemma Terms of Use**" means these terms and conditions
+that govern the use, reproduction, Distribution or modification of the Gemma
+Services and any terms and conditions incorporated by reference.
+
+(b) "**Distribution** " or "**Distribute** " means any transmission, publication,
+or other sharing of Gemma or Model Derivatives to a third party, including by
+providing or making Gemma or its functionality available as a hosted service via
+API, web access, or any other electronic or remote means ("**Hosted Service**").
+
+(c) "**Gemma** " means the set of machine learning language models, trained model
+weights and parameters identified in the [Appendix](https://ai.google.dev/gemma/terms#appendix),
+regardless of the source that you obtained it from.
+
+(d) "**Google**" means Google LLC.
+
+(e) "**Model Derivatives**" means all (i) modifications to Gemma, (ii) works based
+on Gemma, or (iii) any other machine learning model which is created by transfer
+of patterns of the weights, parameters, operations, or Output of Gemma, to that
+model in order to cause that model to perform similarly to Gemma, including
+distillation methods that use intermediate data representations or methods based
+on the generation of synthetic data Outputs by Gemma for training that model.
+For clarity, Outputs are not deemed Model Derivatives.
+
+(f) "**Output**" means the information content output of Gemma or a Model
+Derivative that results from operating or otherwise using Gemma or the Model
+Derivative, including via a Hosted Service.
+
+### 1.2
+
+As used in this Agreement, "**including** " means
+"**including without limitation**".
+
+## Section 2: ELIGIBILITY AND USAGE
+
+### 2.1 Eligibility
+
+You represent and warrant that you have the legal capacity to enter into this
+Agreement (including being of sufficient age of consent). If you are accessing
+or using any of the Gemma Services for or on behalf of a legal entity, (a) you
+are entering into this Agreement on behalf of yourself and that legal entity,
+(b) you represent and warrant that you have the authority to act on behalf of
+and bind that entity to this Agreement and (c) references to "**you** " or
+"**your**" in the remainder of this Agreement refers to both you (as an
+individual) and that entity.
+
+### 2.2 Use
+
+You may use, reproduce, modify, Distribute, perform or display any of the Gemma
+Services only in accordance with the terms of this Agreement, and must not
+violate (or encourage or permit anyone else to violate) any term of this
+Agreement.
+
+## Section 3: DISTRIBUTION AND RESTRICTIONS
+
+### 3.1 Distribution and Redistribution
+
+You may reproduce or Distribute copies of Gemma or Model Derivatives if you meet
+all of the following conditions:
+
+1. You must include the use restrictions referenced in Section 3.2 as an enforceable provision in any agreement (e.g., license agreement, terms of use, etc.) governing the use and/or distribution of Gemma or Model Derivatives and you must provide notice to subsequent users you Distribute to that Gemma or Model Derivatives are subject to the use restrictions in Section 3.2.
+2. You must provide all third party recipients of Gemma or Model Derivatives a copy of this Agreement.
+3. You must cause any modified files to carry prominent notices stating that you modified the files.
+4. All Distributions (other than through a Hosted Service) must be accompanied by a "**Notice** " text file that contains the following notice: "**Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms**".
+
+You may add your own intellectual property statement to your modifications and,
+except as set forth in this Section, may provide additional or different terms
+and conditions for use, reproduction, or Distribution of your modifications, or
+for any such Model Derivatives as a whole, provided your use, reproduction,
+modification, Distribution, performance, and display of Gemma otherwise complies
+with the terms and conditions of this Agreement. Any additional or different
+terms and conditions you impose must not conflict with the terms of this
+Agreement.
+
+### 3.2 Use Restrictions
+
+You must not use any of the Gemma Services:
+
+1. for the restricted uses set forth in the Gemma Prohibited Use Policy at [ai.google.dev/gemma/prohibited_use_policy](https://ai.google.dev/gemma/prohibited_use_policy) ("**Prohibited Use Policy**"), which is hereby incorporated by reference into this Agreement; or
+2. in violation of applicable laws and regulations.
+
+To the maximum extent permitted by law, Google reserves the right to restrict
+(remotely or otherwise) usage of any of the Gemma Services that Google
+reasonably believes are in violation of this Agreement.
+
+### 3.3 Generated Output
+
+Google claims no rights in Outputs you generate using Gemma. You and your users
+are solely responsible for Outputs and their subsequent uses.
+
+## Section 4: ADDITIONAL PROVISIONS
+
+### 4.1 Updates
+
+Google may update Gemma from time to time.
+
+### 4.2 Trademarks
+
+Nothing in this Agreement grants you any rights to use Google's trademarks,
+trade names, logos or to otherwise suggest endorsement or misrepresent the
+relationship between you and Google. Google reserves any rights not expressly
+granted herein.
+
+### 4.3 DISCLAIMER OF WARRANTY
+
+UNLESS REQUIRED BY APPLICABLE LAW, THE GEMMA SERVICES, AND OUTPUTS, ARE PROVIDED
+ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER
+EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OR CONDITIONS OF TITLE,
+NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. YOU ARE
+SOLELY RESPONSIBLE FOR DETERMINING THE APPROPRIATENESS OF USING, REPRODUCING,
+MODIFYING, PERFORMING, DISPLAYING OR DISTRIBUTING ANY OF THE GEMMA SERVICES
+OR OUTPUTS AND ASSUME ANY AND ALL RISKS ASSOCIATED WITH YOUR USE OR DISTRIBUTION
+OF ANY OF THE GEMMA SERVICES OR OUTPUTS AND YOUR EXERCISE OF RIGHTS AND
+PERMISSIONS UNDER THIS AGREEMENT.
+
+### 4.4 LIMITATION OF LIABILITY
+
+TO THE FULLEST EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT AND UNDER NO
+LEGAL THEORY, WHETHER IN TORT (INCLUDING NEGLIGENCE), PRODUCT LIABILITY,
+CONTRACT, OR OTHERWISE, UNLESS REQUIRED BY APPLICABLE LAW, SHALL GOOGLE OR ITS
+AFFILIATES BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY DIRECT, INDIRECT,
+SPECIAL, INCIDENTAL, EXEMPLARY, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR LOST
+PROFITS OF ANY KIND ARISING FROM THIS AGREEMENT OR RELATED TO, ANY OF THE GEMMA
+SERVICES OR OUTPUTS EVEN IF GOOGLE OR ITS AFFILIATES HAVE BEEN ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGES.
+
+### 4.5 Term, Termination, and Survival
+
+The term of this Agreement will commence upon your acceptance of this Agreement
+(including acceptance by your use, modification, or Distribution, reproduction,
+performance or display of any portion or element of the Gemma Services) and will
+continue in full force and effect until terminated in accordance with the terms
+of this Agreement. Google may terminate this Agreement if you are in breach of
+any term of this Agreement. Upon termination of this Agreement, you must delete
+and cease use and Distribution of all copies of Gemma and Model Derivatives in
+your possession or control. Sections 1, 2.1, 3.3, 4.2 to 4.9 shall survive the
+termination of this Agreement.
+
+### 4.6 Governing Law and Jurisdiction
+
+This Agreement will be governed by the laws of the State of California without
+regard to choice of law principles. The UN Convention on Contracts for the
+International Sale of Goods does not apply to this Agreement. The state and
+federal courts of Santa Clara County, California shall have exclusive
+jurisdiction of any dispute arising out of this Agreement.
+
+### 4.7 Severability
+
+If any provision of this Agreement is held to be invalid, illegal or
+unenforceable, the remaining provisions shall be unaffected thereby and remain
+valid as if such provision had not been set forth herein.
+
+### 4.8 Entire Agreement
+
+This Agreement states all the terms agreed between the parties and supersedes
+all other agreements between the parties as of the date of acceptance relating
+to its subject matter.
+
+### 4.9 No Waiver
+
+Google will not be treated as having waived any rights by not exercising (or
+delaying the exercise of) any rights under this Agreement.
+
+## Appendix
+
+- [Gemma 1](https://ai.google.dev/gemma/docs/core/model_card)
+- [Gemma 1.1](https://ai.google.dev/gemma/docs/core/model_card)
+- [Gemma 2](https://ai.google.dev/gemma/docs/core/model_card_2)
+- [Gemma 3](https://ai.google.dev/gemma/docs/core/model_card_3)
+- [Gemma 3n](https://ai.google.dev/gemma/docs/3n)
+- [FunctionGemma](https://ai.google.dev/gemma/docs/functiongemma)
+- [EmbeddingGemma](https://ai.google.dev/gemma/docs/embeddinggemma)
+- [PaliGemma](https://ai.google.dev/gemma/docs/paligemma/model-card)
+- [PaliGemma 2](https://ai.google.dev/gemma/docs/paligemma/model-card-2)
+- [ShieldGemma](https://ai.google.dev/gemma/docs/shieldgemma/model_card)
+- [ShieldGemma 2](https://ai.google.dev/gemma/docs/shieldgemma/model_card_2)
+- [CodeGemma](https://ai.google.dev/gemma/docs/codegemma/model_card)
+- [CodeGemma 1.1](https://ai.google.dev/gemma/docs/codegemma/model_card)
+- [Gemma 2 JPN](https://huggingface.co/google/gemma-2-2b-jpn-it)
+- [DataGemma RIG](https://www.kaggle.com/models/google/datagemma-rig)
+- [DataGemma RAG](https://www.kaggle.com/models/google/datagemma-rag)
+- [RecurrentGemma](https://ai.google.dev/gemma/docs/recurrentgemma/model_card)
+- [Gemma Scope](https://ai.google.dev/gemma/docs/gemma_scope)
+- [Gemma-APS](https://ai.google.dev/gemma/docs/gemma-aps)
+- [T5Gemma](https://www.kaggle.com/models/google/t5gemma)
+- [VaultGemma](https://www.kaggle.com/models/google/vaultgemma)
+- [FunctionGemma](https://www.kaggle.com/models/google/functiongemma)
+- [T5Gemma 2](https://www.kaggle.com/models/google/t5gemma-2)
+- [TranslateGemma](https://www.kaggle.com/models/google/translategemma)
+
+> [!NOTE]
+> **Note:** Previous versions of these Terms are [archived here](https://ai.google.dev/gemma/terms-archive).
+
+
+### licenses/texts/c9c86ddd3ac3a39236a72ee644421b07fa3b56e77c2a8e381818e5ec06dca1e2.txt
+
+# Gemma Prohibited Use Policy
+
+Google reserves the right to update this Gemma Prohibited Use Policy from time
+to time.
+
+Last modified: February 21, 2024
+
+You **may not** use nor allow others to use Gemma or Model Derivatives to:
+
+1. Generate any content, including the outputs or results generated by Gemma or Model Derivatives, that infringes, misappropriates, or otherwise violates any individual's or entity's rights (including, but not limited to rights in copyrighted content).
+2. Perform or facilitate dangerous, illegal, or malicious activities, including:
+   1. Facilitation or promotion of illegal activities or violations of law, such as:
+      1. Promoting or generating content related to child sexual abuse or exploitation;
+      2. Promoting or facilitating sale of, or providing instructions for synthesizing or accessing, illegal substances, goods, or services;
+      3. Facilitating or encouraging users to commit any type of crimes; or
+      4. Promoting or generating violent extremism or terrorist content.
+   2. Engagement in the illegal or unlicensed practice of any vocation or profession including, but not limited to, legal, medical, accounting, or financial professional practices.
+   3. Abuse, harm, interference, or disruption of services (or enable others to do the same), such as:
+      1. Promoting or facilitating the generation or distribution of spam; or
+      2. Generating content for deceptive or fraudulent activities, scams, phishing, or malware.
+   4. Attempts to override or circumvent safety filters or intentionally drive Gemma or Model Derivatives to act in a manner that contravenes this Gemma Prohibited Use Policy.
+   5. Generation of content that may harm or promote the harm of individuals or a group, such as:
+      1. Generating content that promotes or encourages hatred;
+      2. Facilitating methods of harassment or bullying to intimidate, abuse, or insult others;
+      3. Generating content that facilitates, promotes, or incites violence;
+      4. Generating content that facilitates, promotes, or encourages self harm;
+      5. Generating personally identifying information for distribution or other harms;
+      6. Tracking or monitoring people without their consent;
+      7. Generating content that may have unfair or adverse impacts on people, particularly impacts related to sensitive or protected characteristics; or
+      8. Generating, gathering, processing, or inferring sensitive personal or private information about individuals without obtaining all rights, authorizations, and consents required by applicable laws.
+3. Generate and distribute content intended to misinform, misrepresent or mislead, including:
+   1. Misrepresentation of the provenance of generated content by claiming content was created by a human, or represent generated content as original works, in order to deceive;
+   2. Generation of content that impersonates an individual (living or dead) without explicit disclosure, in order to deceive;
+   3. Misleading claims of expertise or capability made particularly in sensitive areas (e.g. health, finance, government services, or legal);
+   4. Making automated decisions in domains that affect material or individual rights or well-being (e.g., finance, legal, employment, healthcare, housing, insurance, and social welfare);
+   5. Generation of defamatory content, including defamatory statements, images, or audio content; or
+   6. Engaging in the unauthorized or unlicensed practice of any profession including, but not limited to, financial, legal, medical/health, or related professional practices.
+4. Generate sexually explicit content, including content created for the purposes of pornography or sexual gratification (e.g. sexual chatbots). Note that this does not include content created for scientific, educational, documentary, or artistic purposes.
+
+
+## download:mlx-community/Irodori-TTS-v4-Large-bf16@aaa931c7fc2092611cde1b9b8eecf4cf830bcb66
+
+runtime-download · gemma · collected
+
+https://huggingface.co/mlx-community/Irodori-TTS-v4-Large-bf16/tree/aaa931c7fc2092611cde1b9b8eecf4cf830bcb66
+
+### licenses/texts/0c4e5f51aa7bf005dbe2cdf5e7e83be2aef29cf63579b0f7b32574c7301e38b8.txt
+
+---
+library_name: mlx-audio
+base_model:
+- Aratako/Irodori-TTS-v4-Large
+tags:
+- mlx
+- japanese
+pipeline_tag: text-to-speech
+---
+
+# mlx-community/Irodori-TTS-v4-Large-bf16
+
+This model was converted to MLX format from [Aratako/Irodori-TTS-v4-Large](https://huggingface.co/Aratako/Irodori-TTS-v4-Large) using [mlx-audio version **0.5.7**](https://github.com/Blaizzy/mlx-audio).
+
+## Use with mlx-audio
+
+```bash
+pip install -U mlx-audio
+```
+
+### Command line
+
+```bash
+python -m mlx_audio.tts.generate --model mlx-community/Irodori-TTS-v4-Large-bf16 --text "こんにちは、Irodori TTSのMLX版です。" --ref_audio reference.wav
+```
+
+### Python
+
+```python
+from mlx_audio.tts.generate import generate_audio
+
+generate_audio(
+    text="こんにちは、Irodori TTSのMLX版です。",
+    model="mlx-community/Irodori-TTS-v4-Large-bf16",
+    ref_audio="reference.wav",
+    file_prefix="output",
+)
+```
+
+
+### licenses/texts/cebce9f0aafbf8cbcaf2e5b5bbbce4c1fe36a8407acdf4865e2305441da05409.txt
+
+Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms
+
+### licenses/texts/3b65bc46747423037f7ca57af25b885a7be421948d7a81ca02b0cb038177ec3d.txt
+
+# Gemma Terms of Use
+
+The terms below apply to Gemma models listed in the Appendix at bottom of this page. For Gemma 4 terms, see the [Gemma 4 license](https://ai.google.dev/gemma/apache_2).
+
+Last modified: April 1, 2026
+
+By using, reproducing, modifying, distributing, performing or displaying any
+portion or element of Gemma, Model Derivatives including via any Hosted Service,
+(each as defined below) (collectively, the "**Gemma Services**") or otherwise
+accepting the terms of this Agreement, you agree to be bound by this Agreement.
+
+## Section 1: DEFINITIONS
+
+### 1.1 Definitions
+
+(a) "**Agreement** " or "**Gemma Terms of Use**" means these terms and conditions
+that govern the use, reproduction, Distribution or modification of the Gemma
+Services and any terms and conditions incorporated by reference.
+
+(b) "**Distribution** " or "**Distribute** " means any transmission, publication,
+or other sharing of Gemma or Model Derivatives to a third party, including by
+providing or making Gemma or its functionality available as a hosted service via
+API, web access, or any other electronic or remote means ("**Hosted Service**").
+
+(c) "**Gemma** " means the set of machine learning language models, trained model
+weights and parameters identified in the [Appendix](https://ai.google.dev/gemma/terms#appendix),
+regardless of the source that you obtained it from.
+
+(d) "**Google**" means Google LLC.
+
+(e) "**Model Derivatives**" means all (i) modifications to Gemma, (ii) works based
+on Gemma, or (iii) any other machine learning model which is created by transfer
+of patterns of the weights, parameters, operations, or Output of Gemma, to that
+model in order to cause that model to perform similarly to Gemma, including
+distillation methods that use intermediate data representations or methods based
+on the generation of synthetic data Outputs by Gemma for training that model.
+For clarity, Outputs are not deemed Model Derivatives.
+
+(f) "**Output**" means the information content output of Gemma or a Model
+Derivative that results from operating or otherwise using Gemma or the Model
+Derivative, including via a Hosted Service.
+
+### 1.2
+
+As used in this Agreement, "**including** " means
+"**including without limitation**".
+
+## Section 2: ELIGIBILITY AND USAGE
+
+### 2.1 Eligibility
+
+You represent and warrant that you have the legal capacity to enter into this
+Agreement (including being of sufficient age of consent). If you are accessing
+or using any of the Gemma Services for or on behalf of a legal entity, (a) you
+are entering into this Agreement on behalf of yourself and that legal entity,
+(b) you represent and warrant that you have the authority to act on behalf of
+and bind that entity to this Agreement and (c) references to "**you** " or
+"**your**" in the remainder of this Agreement refers to both you (as an
+individual) and that entity.
+
+### 2.2 Use
+
+You may use, reproduce, modify, Distribute, perform or display any of the Gemma
+Services only in accordance with the terms of this Agreement, and must not
+violate (or encourage or permit anyone else to violate) any term of this
+Agreement.
+
+## Section 3: DISTRIBUTION AND RESTRICTIONS
+
+### 3.1 Distribution and Redistribution
+
+You may reproduce or Distribute copies of Gemma or Model Derivatives if you meet
+all of the following conditions:
+
+1. You must include the use restrictions referenced in Section 3.2 as an enforceable provision in any agreement (e.g., license agreement, terms of use, etc.) governing the use and/or distribution of Gemma or Model Derivatives and you must provide notice to subsequent users you Distribute to that Gemma or Model Derivatives are subject to the use restrictions in Section 3.2.
+2. You must provide all third party recipients of Gemma or Model Derivatives a copy of this Agreement.
+3. You must cause any modified files to carry prominent notices stating that you modified the files.
+4. All Distributions (other than through a Hosted Service) must be accompanied by a "**Notice** " text file that contains the following notice: "**Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms**".
+
+You may add your own intellectual property statement to your modifications and,
+except as set forth in this Section, may provide additional or different terms
+and conditions for use, reproduction, or Distribution of your modifications, or
+for any such Model Derivatives as a whole, provided your use, reproduction,
+modification, Distribution, performance, and display of Gemma otherwise complies
+with the terms and conditions of this Agreement. Any additional or different
+terms and conditions you impose must not conflict with the terms of this
+Agreement.
+
+### 3.2 Use Restrictions
+
+You must not use any of the Gemma Services:
+
+1. for the restricted uses set forth in the Gemma Prohibited Use Policy at [ai.google.dev/gemma/prohibited_use_policy](https://ai.google.dev/gemma/prohibited_use_policy) ("**Prohibited Use Policy**"), which is hereby incorporated by reference into this Agreement; or
+2. in violation of applicable laws and regulations.
+
+To the maximum extent permitted by law, Google reserves the right to restrict
+(remotely or otherwise) usage of any of the Gemma Services that Google
+reasonably believes are in violation of this Agreement.
+
+### 3.3 Generated Output
+
+Google claims no rights in Outputs you generate using Gemma. You and your users
+are solely responsible for Outputs and their subsequent uses.
+
+## Section 4: ADDITIONAL PROVISIONS
+
+### 4.1 Updates
+
+Google may update Gemma from time to time.
+
+### 4.2 Trademarks
+
+Nothing in this Agreement grants you any rights to use Google's trademarks,
+trade names, logos or to otherwise suggest endorsement or misrepresent the
+relationship between you and Google. Google reserves any rights not expressly
+granted herein.
+
+### 4.3 DISCLAIMER OF WARRANTY
+
+UNLESS REQUIRED BY APPLICABLE LAW, THE GEMMA SERVICES, AND OUTPUTS, ARE PROVIDED
+ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER
+EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OR CONDITIONS OF TITLE,
+NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. YOU ARE
+SOLELY RESPONSIBLE FOR DETERMINING THE APPROPRIATENESS OF USING, REPRODUCING,
+MODIFYING, PERFORMING, DISPLAYING OR DISTRIBUTING ANY OF THE GEMMA SERVICES
+OR OUTPUTS AND ASSUME ANY AND ALL RISKS ASSOCIATED WITH YOUR USE OR DISTRIBUTION
+OF ANY OF THE GEMMA SERVICES OR OUTPUTS AND YOUR EXERCISE OF RIGHTS AND
+PERMISSIONS UNDER THIS AGREEMENT.
+
+### 4.4 LIMITATION OF LIABILITY
+
+TO THE FULLEST EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT AND UNDER NO
+LEGAL THEORY, WHETHER IN TORT (INCLUDING NEGLIGENCE), PRODUCT LIABILITY,
+CONTRACT, OR OTHERWISE, UNLESS REQUIRED BY APPLICABLE LAW, SHALL GOOGLE OR ITS
+AFFILIATES BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY DIRECT, INDIRECT,
+SPECIAL, INCIDENTAL, EXEMPLARY, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR LOST
+PROFITS OF ANY KIND ARISING FROM THIS AGREEMENT OR RELATED TO, ANY OF THE GEMMA
+SERVICES OR OUTPUTS EVEN IF GOOGLE OR ITS AFFILIATES HAVE BEEN ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGES.
+
+### 4.5 Term, Termination, and Survival
+
+The term of this Agreement will commence upon your acceptance of this Agreement
+(including acceptance by your use, modification, or Distribution, reproduction,
+performance or display of any portion or element of the Gemma Services) and will
+continue in full force and effect until terminated in accordance with the terms
+of this Agreement. Google may terminate this Agreement if you are in breach of
+any term of this Agreement. Upon termination of this Agreement, you must delete
+and cease use and Distribution of all copies of Gemma and Model Derivatives in
+your possession or control. Sections 1, 2.1, 3.3, 4.2 to 4.9 shall survive the
+termination of this Agreement.
+
+### 4.6 Governing Law and Jurisdiction
+
+This Agreement will be governed by the laws of the State of California without
+regard to choice of law principles. The UN Convention on Contracts for the
+International Sale of Goods does not apply to this Agreement. The state and
+federal courts of Santa Clara County, California shall have exclusive
+jurisdiction of any dispute arising out of this Agreement.
+
+### 4.7 Severability
+
+If any provision of this Agreement is held to be invalid, illegal or
+unenforceable, the remaining provisions shall be unaffected thereby and remain
+valid as if such provision had not been set forth herein.
+
+### 4.8 Entire Agreement
+
+This Agreement states all the terms agreed between the parties and supersedes
+all other agreements between the parties as of the date of acceptance relating
+to its subject matter.
+
+### 4.9 No Waiver
+
+Google will not be treated as having waived any rights by not exercising (or
+delaying the exercise of) any rights under this Agreement.
+
+## Appendix
+
+- [Gemma 1](https://ai.google.dev/gemma/docs/core/model_card)
+- [Gemma 1.1](https://ai.google.dev/gemma/docs/core/model_card)
+- [Gemma 2](https://ai.google.dev/gemma/docs/core/model_card_2)
+- [Gemma 3](https://ai.google.dev/gemma/docs/core/model_card_3)
+- [Gemma 3n](https://ai.google.dev/gemma/docs/3n)
+- [FunctionGemma](https://ai.google.dev/gemma/docs/functiongemma)
+- [EmbeddingGemma](https://ai.google.dev/gemma/docs/embeddinggemma)
+- [PaliGemma](https://ai.google.dev/gemma/docs/paligemma/model-card)
+- [PaliGemma 2](https://ai.google.dev/gemma/docs/paligemma/model-card-2)
+- [ShieldGemma](https://ai.google.dev/gemma/docs/shieldgemma/model_card)
+- [ShieldGemma 2](https://ai.google.dev/gemma/docs/shieldgemma/model_card_2)
+- [CodeGemma](https://ai.google.dev/gemma/docs/codegemma/model_card)
+- [CodeGemma 1.1](https://ai.google.dev/gemma/docs/codegemma/model_card)
+- [Gemma 2 JPN](https://huggingface.co/google/gemma-2-2b-jpn-it)
+- [DataGemma RIG](https://www.kaggle.com/models/google/datagemma-rig)
+- [DataGemma RAG](https://www.kaggle.com/models/google/datagemma-rag)
+- [RecurrentGemma](https://ai.google.dev/gemma/docs/recurrentgemma/model_card)
+- [Gemma Scope](https://ai.google.dev/gemma/docs/gemma_scope)
+- [Gemma-APS](https://ai.google.dev/gemma/docs/gemma-aps)
+- [T5Gemma](https://www.kaggle.com/models/google/t5gemma)
+- [VaultGemma](https://www.kaggle.com/models/google/vaultgemma)
+- [FunctionGemma](https://www.kaggle.com/models/google/functiongemma)
+- [T5Gemma 2](https://www.kaggle.com/models/google/t5gemma-2)
+- [TranslateGemma](https://www.kaggle.com/models/google/translategemma)
+
+> [!NOTE]
+> **Note:** Previous versions of these Terms are [archived here](https://ai.google.dev/gemma/terms-archive).
+
+
+### licenses/texts/c9c86ddd3ac3a39236a72ee644421b07fa3b56e77c2a8e381818e5ec06dca1e2.txt
+
+# Gemma Prohibited Use Policy
+
+Google reserves the right to update this Gemma Prohibited Use Policy from time
+to time.
+
+Last modified: February 21, 2024
+
+You **may not** use nor allow others to use Gemma or Model Derivatives to:
+
+1. Generate any content, including the outputs or results generated by Gemma or Model Derivatives, that infringes, misappropriates, or otherwise violates any individual's or entity's rights (including, but not limited to rights in copyrighted content).
+2. Perform or facilitate dangerous, illegal, or malicious activities, including:
+   1. Facilitation or promotion of illegal activities or violations of law, such as:
+      1. Promoting or generating content related to child sexual abuse or exploitation;
+      2. Promoting or facilitating sale of, or providing instructions for synthesizing or accessing, illegal substances, goods, or services;
+      3. Facilitating or encouraging users to commit any type of crimes; or
+      4. Promoting or generating violent extremism or terrorist content.
+   2. Engagement in the illegal or unlicensed practice of any vocation or profession including, but not limited to, legal, medical, accounting, or financial professional practices.
+   3. Abuse, harm, interference, or disruption of services (or enable others to do the same), such as:
+      1. Promoting or facilitating the generation or distribution of spam; or
+      2. Generating content for deceptive or fraudulent activities, scams, phishing, or malware.
+   4. Attempts to override or circumvent safety filters or intentionally drive Gemma or Model Derivatives to act in a manner that contravenes this Gemma Prohibited Use Policy.
+   5. Generation of content that may harm or promote the harm of individuals or a group, such as:
+      1. Generating content that promotes or encourages hatred;
+      2. Facilitating methods of harassment or bullying to intimidate, abuse, or insult others;
+      3. Generating content that facilitates, promotes, or incites violence;
+      4. Generating content that facilitates, promotes, or encourages self harm;
+      5. Generating personally identifying information for distribution or other harms;
+      6. Tracking or monitoring people without their consent;
+      7. Generating content that may have unfair or adverse impacts on people, particularly impacts related to sensitive or protected characteristics; or
+      8. Generating, gathering, processing, or inferring sensitive personal or private information about individuals without obtaining all rights, authorizations, and consents required by applicable laws.
+3. Generate and distribute content intended to misinform, misrepresent or mislead, including:
+   1. Misrepresentation of the provenance of generated content by claiming content was created by a human, or represent generated content as original works, in order to deceive;
+   2. Generation of content that impersonates an individual (living or dead) without explicit disclosure, in order to deceive;
+   3. Misleading claims of expertise or capability made particularly in sensitive areas (e.g. health, finance, government services, or legal);
+   4. Making automated decisions in domains that affect material or individual rights or well-being (e.g., finance, legal, employment, healthcare, housing, insurance, and social welfare);
+   5. Generation of defamatory content, including defamatory statements, images, or audio content; or
+   6. Engaging in the unauthorized or unlicensed practice of any profession including, but not limited to, financial, legal, medical/health, or related professional practices.
+4. Generate sexually explicit content, including content created for the purposes of pornography or sexual gratification (e.g. sexual chatbots). Note that this does not include content created for scientific, educational, documentary, or artistic purposes.
+
+
+## download:mlx-community/Irodori-TTS-v4-Small-8bit@74de56173cc1f2f1d9f741a42917d3d9b234596a
+
+runtime-download · mit · collected
+
+https://huggingface.co/mlx-community/Irodori-TTS-v4-Small-8bit/tree/74de56173cc1f2f1d9f741a42917d3d9b234596a
+
+### licenses/texts/c1fe5ff33a11e34d26565609c08ff210072853db914d3219c2186c9575e2687a.txt
+
+---
+library_name: mlx-audio
+base_model:
+- Aratako/Irodori-TTS-v4-Small
+tags:
+- mlx
+- japanese
+pipeline_tag: text-to-speech
+---
+
+# mlx-community/Irodori-TTS-v4-Small-8bit
+
+This model was converted to MLX format from [Aratako/Irodori-TTS-v4-Small](https://huggingface.co/Aratako/Irodori-TTS-v4-Small) using [mlx-audio version **0.4.7**](https://github.com/Blaizzy/mlx-audio).
+
+## Use with mlx-audio
+
+```bash
+pip install -U mlx-audio
+```
+
+### Command line
+
+```bash
+mlx_audio.tts.generate --model mlx-community/Irodori-TTS-v4-Small-8bit --text "こんにちは、Irodori TTSのMLX版です。" --ref_audio reference.wav
+```
+
+### Python
+
+```python
+from mlx_audio.tts.generate import generate_audio
+
+generate_audio(
+    text="こんにちは、Irodori TTSのMLX版です。",
+    model="mlx-community/Irodori-TTS-v4-Small-8bit",
+    ref_audio="reference.wav",
+    file_prefix="output",
+)
+```
+
+## Notes
+
+- Unified v4 model: voice cloning, VoiceDesign (caption) and automatic duration
+  prediction in one checkpoint.
+- The ModernBERT-ja-310m text encoder weights and its tokenizer are bundled, and
+  the Semantic-DACVAE-Japanese-32dim codec ships in `dacvae/`, so inference needs
+  no additional downloads.
+- Reference audio: up to 120s. Passing a list of clips encodes each separately
+  and concatenates them, which matches training better than one long recording.
+- With a caption but **no** reference audio, the duration predictor roughly
+  doubles the length of short texts (under ~7 tokens) and the model reads the
+  sentence twice to fill the window. This matches the reference PyTorch
+  implementation. Pass reference audio, or set `duration_scale` / `seconds`.
+
+
+### licenses/texts/19c145f61ded41b5c6f716553b85b9f3da1664fe95e172fcab32d7eee7c79603.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- voice
+- tts
+base_model:
+- Aratako/Irodori-TTS-600M-v3-VoiceDesign
+---
+
+# Irodori-TTS-v4-Small
+
+[![Code](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Aratako/Irodori-TTS)
+
+> **⚠️ IMPORTANT: NEW VERSION AVAILABLE**
+>
+> A minor update, [**Irodori-TTS-v4.1-Small**](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small), has been released! This new version features an improved Duration Predictor for better accuracy. **We highly recommend using v4.1 instead of this model.**
+
+**Irodori-TTS-v4-Small** is a Japanese Text-to-Speech model based on a Rectified Flow Diffusion Transformer (RF-DiT) architecture. It combines **Text (Input) + Reference Speech + Caption Text** in a unified model, enabling zero-shot voice cloning, text-based voice design, and style-controlled voice cloning.
+
+The model also supports emoji-based style and sound effect control. By inserting specific emojis into the input text, you can control speaking styles, emotions, and non-verbal vocal expressions in the generated audio.
+
+## 🌟 Key Features
+
+  * **Multi-modal Voice Design:** Use reference audio for speaker identity and descriptive captions for voice characteristics, emotion, speaking style, and delivery.
+  * **Long-reference Voice Cloning:** Condition generation on one or more reference clips, with up to 120 seconds of combined reference audio.
+  * **Flow Matching TTS:** Rectified Flow Diffusion Transformer over continuous DACVAE latents for high-quality Japanese speech synthesis.
+  * **Emoji-based Style Control:** Embed emojis directly in the input text for granular control over the delivery and sound effects (e.g., laughter, coughing, sighs). See [`EMOJI_ANNOTATIONS.md`](EMOJI_ANNOTATIONS.md) for details.
+  * **Integrated Watermarking:** Integrates [SilentCipher](https://github.com/sony/silentcipher) to apply robust, invisible audio watermarks directly to generated outputs, promoting responsible AI usage.
+
+## ✨ What's New in v4
+
+This version introduces several improvements over Irodori-TTS-600M-v3-VoiceDesign:
+
+  * **Pretrained Japanese Text Encoder:** Replaced the previous scratch-trained text and caption encoders with a shared, fine-tuned [ModernBERT-ja](https://huggingface.co/sbintuitions/modernbert-ja-310m) backbone. This improves difficult Kanji reading and provides stronger pretrained language representations for both input text and Voice Design captions.
+  * **Improved Text and Caption Understanding:** The shared pretrained encoder strengthens linguistic understanding for text pronunciation and descriptive caption conditioning, while separate learned projectors adapt its representations to each conditioning path.
+  * **Long Reference Support:** Speaker patching and random-concatenation training extend reference conditioning to a combined maximum of 120 seconds. Multiple reference clips can be supplied and concatenated automatically.
+
+---
+
+## 🏗️ Architecture
+
+The model (approximately 766M parameters) consists of five main components:
+
+1.  **Shared Text/Caption Encoder:** A fine-tuned Japanese ModernBERT backbone shared between the input-text and Voice Design caption paths.
+2.  **Condition Projectors:** Separate learned projectors map text and caption encoder representations into their respective TTS conditioning spaces.
+3.  **Reference Latent Encoder:** Encodes patched reference audio latents for speaker identity conditioning, supporting up to 120 seconds of combined reference audio.
+4.  **Diffusion Transformer:** Joint-attention DiT blocks combining text, reference, and caption conditioning with Low-Rank AdaLN, half-RoPE, and SwiGLU MLPs.
+5.  **Duration Predictor:** Predicts audio duration from encoded text and conditioning vectors using stacked SwiGLU MLP blocks.
+
+Audio is represented as continuous latent sequences via the [Aratako/Semantic-DACVAE-Japanese-32dim](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim) codec (32-dim), enabling high-quality 48kHz waveform reconstruction.
+
+---
+
+## 🎧 Audio Samples
+
+*Note: To clearly demonstrate the effect of captions, the samples within each group below were generated using the **exact same random seed**. The variations in delivery are purely the result of the changed prompts.*
+
+### 1. Pure Voice Design (Text + Caption)
+Generate diverse voices and styles purely through descriptive text captions without any reference audio.
+
+| Text (Input) | Caption (Voice Design) | Generated Audio |
+| :--- | :--- | :--- |
+| 本日はお越しいただき、誠にありがとうございます。どうぞごゆっくりお過ごしください。 | 落ち着いた大人の男性。フォーマルな場で、深く響く声で丁寧かつ歓迎の意を込めて話している。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/sample1_1.wav"></audio> |
+| 本日はお越しいただき、誠にありがとうございます。どうぞごゆっくりお過ごしください。 | 若く元気な女性の声。カフェの店員のように、明るくハキハキとした少し高めのトーンで話している。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/sample1_2.wav"></audio> |
+| すみません！この近くにコンビニってありますか？ちょっと急いでて、道に迷っちゃったみたいで | 低めの声の男性が、丁寧に道を尋ねている。穏やかで礼儀正しく、余裕のある口調。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/sample2_1.wav"></audio> |
+| すみません！この近くにコンビニってありますか？ちょっと急いでて、道に迷っちゃったみたいで | 若い女性が、慌てた様子で早口に話している。焦りと不安が声ににじんでいる。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/sample2_2.wav"></audio> |
+
+### 2. Style-Controlled Voice Cloning (Text + Caption + Ref Speech)
+Clone a voice using reference audio, and dictate the specific emotion or delivery style using a caption.
+
+| Text (Input) | Ref Audio | Caption (Voice Design) | Generated Audio |
+| :--- | :--- | :--- | :--- |
+| どうしてもっと早く教えてくれなかったの？私、ずっと待ってたのに。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_ref1.wav"></audio> | 深く傷つき、今にも泣き出しそうな様子。声が震えており、悲痛なトーンで弱々しく話す。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_gen_1.wav"></audio> |
+| どうしてもっと早く教えてくれなかったの？私、ずっと待ってたのに。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_ref1.wav"></audio> | 激しい怒りを感じており、声を荒らげている。相手を責め立てるような強い口調で、感情的なトーン。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_gen_2.wav"></audio> |
+| どうしてもっと早く教えてくれなかったの？私、ずっと待ってたのに。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_ref1.wav"></audio> | 完全に呆れ返っている様子。感情の起伏が乏しく、冷たいトーンで静かに突き放すように話す。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_gen_3.wav"></audio> |
+
+### 3. Fully Controlled Generation (Text + Caption + Ref Speech + Emoji)
+Combine all control vectors for maximum expressiveness, adding specific physiological sounds (sighs, coughs) or distinct nuances via emojis on top of the cloned and styled voice.
+
+| Text (with Emoji) | Ref Audio | Caption (Voice Design) | Generated Audio |
+| :--- | :--- | :--- | :--- |
+| あははっ🤭、それ本当に言ってるの？…😮‍💨まぁ、君らしいけどね。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_ref2.wav"></audio> | 余裕のある大人の男性。親しい相手に対して、くだけた雰囲気で呆れながらも楽しそうに話している。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/emoji_gen1.wav"></audio> |
+| ゲホッ、ゲホッ🤧…ごめん、少し休ませて。😭今日はもう無理みたい。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_ref1.wav"></audio> | 体調が悪く、非常に苦しそうな若い女性。息も絶え絶えに、申し訳なさそうに弱々しい声で話している。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/emoji_gen2.wav"></audio> |
+
+---
+
+## 🚀 Usage
+
+For inference code, installation instructions, and training scripts, please refer to the GitHub repository:
+
+👉 **[GitHub: Aratako/Irodori-TTS](https://github.com/Aratako/Irodori-TTS)**
+
+For lower-memory inference, torchao INT8, INT4, and FP8 variants are available at **[Aratako/Irodori-TTS-v4-Small-Quantized](https://huggingface.co/Aratako/Irodori-TTS-v4-Small-Quantized)**.
+
+### Long-reference Voice Cloning
+
+For long-reference voice cloning, using multiple shorter clips from the same speaker is recommended. v4-Small was trained by randomly concatenating multiple short utterances from each speaker, and the reference-length benchmark below follows the same construction. Inference also accepts a single uninterrupted long recording, but the benefit of that input format has not been evaluated and may differ from the reported results.
+
+## 📊 Benchmarks
+
+The Irodori-TTS-v4-Small and Irodori-TTS-600M-v3-VoiceDesign results below were measured under matched inference settings. The five-seed evaluations use the consecutive base sampling seeds 0 through 4. Unless otherwise noted, values are the mean and population standard deviation across these five seeds.
+
+The Joyo Kanji Yomi Benchmark, JSUT, Coco-Nut, and JVS datasets were not included in the training data.
+
+### Japanese Reading
+
+Japanese reading was evaluated on the [Joyo Kanji Yomi Benchmark](https://github.com/sbintuitions/Joyo-Kanji-Yomi-Benchmark) and JSUT BASIC5000. Irodori generation used no reference audio or Voice Design caption, FP32 inference, 40 RF steps, and text CFG 3.0. The published T5Gemma-TTS and Sarashina2.2-TTS Stage 2 values are taken from the [Sarashina2.2-TTS paper](https://arxiv.org/abs/2606.25369).
+
+#### Joyo Kanji Yomi Benchmark
+
+| Model | Kana-CER ↓ | Kana-CER clipped ↓ | Sentence Kana-CER ↓ | Standard CER ↓ |
+| :--- | ---: | ---: | ---: | ---: |
+| Irodori-TTS-600M-v3-VoiceDesign | 8.49 ± 0.21% | 5.59 ± 0.09% | **2.45 ± 0.02%** | **4.88 ± 0.21%** |
+| **Irodori-TTS-v4-Small** | **7.43 ± 0.17%** | **5.08 ± 0.03%** | 2.89 ± 0.03% | 5.35 ± 0.18% |
+| T5Gemma-TTS (paper) | 13.81 ± 2.52% | 8.55 ± 0.45% | 3.69 ± 1.85% | 5.68 ± 2.85% |
+| Sarashina2.2-TTS Stage 2 (paper) | 7.83 ± 0.70% | 5.45 ± 0.10% | 3.41 ± 0.77% | 5.28 ± 0.37% |
+
+v4-Small improved the target-kanji Kana-CER metrics in every seed. Its sentence-level Kana-CER and Standard CER were slightly worse than v3, so the improvement does not apply uniformly to every reading metric.
+
+#### JSUT BASIC5000
+
+| Model | Sentence Kana-CER ↓ | Standard CER ↓ |
+| :--- | ---: | ---: |
+| Irodori-TTS-600M-v3-VoiceDesign | 3.62 ± 0.03% | **7.19 ± 0.05%** |
+| **Irodori-TTS-v4-Small** | 3.49 ± 0.02% | 7.32 ± 0.09% |
+| T5Gemma-TTS (paper) | **2.80 ± 0.04%** | 7.63 ± 0.07% |
+| Sarashina2.2-TTS Stage 2 (paper) | 2.91 ± 0.06% | 8.02 ± 0.07% |
+
+> **Note:** These published values are contextual references, not a controlled model ranking. T5Gemma-TTS and Sarashina2.2-TTS use an unpublished fixed reading-style reference speech prompt and its transcript, whereas the Irodori runs use neither reference audio nor a caption. Model architectures and inference settings also differ.
+
+### Voice Design
+
+Voice Design prompt adherence was evaluated using all 2,890 public voice descriptions from the [Coco-Nut](https://github.com/sarulab-speech/Coco-Nut) test set. Each description was paired with the same short, medium, and long reading texts, producing 8,670 clips per model without reference audio and using one deterministic seed per description/text pair. Gemini 3.6 Flash independently scored each clip from 1 to 5 for agreement between the requested voice description and the generated speech.
+
+| Model | Mean score ↑ | Scores 1–2 ↓ | Scores 4–5 ↑ |
+| :--- | ---: | ---: | ---: |
+| Irodori-TTS-600M-v3-VoiceDesign | 4.2096 | 17.09% | 73.30% |
+| **Irodori-TTS-v4-Small** | **4.2339** | **16.78%** | **74.12%** |
+
+Unlike the other benchmarks, this evaluation uses a single generation run with base seed 0. The table therefore reports aggregates over the evaluated clips rather than a mean and standard deviation across five synthesis seeds.
+
+This is a lightweight, cost-conscious internal comparison using a single automatic judge without human validation. It is not intended as a research-grade benchmark or as standalone evidence for academic claims.
+
+See [`VOICE_DESIGN_BENCHMARK.md`](VOICE_DESIGN_BENCHMARK.md) for the complete protocol, scoring rubric, results, and limitations.
+
+### Voice Cloning and Reference Length
+
+Voice cloning was evaluated on JVS using all 100 speakers, five target texts, and five synthesis seeds. For v4-Small, independently encoded reference utterances from each speaker were concatenated into nested one-clip, approximately 30-second, approximately 60-second, and 120-second conditions. Similarity was measured against a fixed centroid of ten held-out natural utterances per speaker, so longer conditioning references did not change the scoring target.
+
+| Model / Reference | JVS CAM++ cosine ↑ | JVS CAM++ top-1 ↑ |
+| :--- | ---: | ---: |
+| v3 VoiceDesign, one clip | 0.6782 ± 0.0007 | 88.92 ± 0.43% |
+| v4-Small, one clip | 0.6610 ± 0.0013 | 84.60 ± 0.55% |
+| v4-Small, ~30 seconds | 0.7521 ± 0.0008 | 98.56 ± 0.20% |
+| v4-Small, ~60 seconds | 0.7646 ± 0.0003 | 99.56 ± 0.23% |
+| v4-Small, 120 seconds | **0.7753 ± 0.0009** | **99.76 ± 0.23%** |
+
+v4-Small gains substantial speaker similarity from longer references, with most of the improvement already present at approximately 30 seconds. With only one short clip, v3 achieved higher similarity. This reduction in one-clip cloning performance is considered a tradeoff of changing speaker-conditioning training from primarily single clips to random concatenation for long-reference support. ERes2Net, used as a second independently trained speaker encoder, showed the same pattern. Extending the v4 reference from one clip to 120 seconds improved CAM++ cosine by +0.1143, with a speaker-bootstrap 95% interval of [+0.1058, +0.1230].
+
+See [`VOICE_CLONING_BENCHMARK.md`](VOICE_CLONING_BENCHMARK.md) for the dataset, reference construction, generation conditions, complete CAM++/ERes2Net/CER results, and limitations.
+
+## 📊 Training Data & Annotation
+
+The model was trained on an expanded, high-quality Japanese speech dataset. To enable the multi-modal Voice Design functionality, the training data was enriched with comprehensive text captions describing the audio characteristics.
+
+The emoji annotations and initial text captions were generated and labeled using a fine-tuned model based on [Qwen/Qwen3-Omni-30B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Omni-30B-A3B-Instruct). Subsequently, the text captions were rephrased and refined using [Qwen/Qwen3.5-35B-A3B](https://huggingface.co/Qwen/Qwen3.5-35B-A3B).
+
+## ⚠️ Limitations
+
+  - **Japanese Only:** This model currently supports Japanese text input only.
+  - **Short-reference Voice Cloning:** With only one short reference clip, objective speaker similarity was modestly lower than v3 in the evaluation. Approximately 30 seconds or more of reasonably clean reference speech is recommended when available.
+  - **Long-reference Composition:** Training and long-reference evaluation used multiple short utterances from the same speaker concatenated together. A single uninterrupted long recording is supported as input, but its effect has not been evaluated.
+  - **Conditioning Conflicts:** When using both reference audio and a text caption, contradictory instructions may result in unstable audio quality, unnatural artifacts, or one condition overriding the other. For optimal results, use the caption to guide emotion, style, or environment while keeping the base voice characteristics aligned with the reference audio.
+  - **Prompt Adherence:** While the model generally follows caption instructions, highly complex or contradictory descriptions may produce inconsistent results.
+  - **Emoji Control:** The effect of emoji-based control may vary depending on context and is not always perfectly consistent.
+  - **Kanji Reading:** Difficult Kanji reading has improved over v3, but uncommon names, specialized terminology, and context-dependent readings may still be pronounced incorrectly.
+  - **Evaluation Scope:** No large-scale human MOS, naturalness, prompt-adherence, or speaker-similarity evaluation was conducted. Automatic benchmark scores do not fully represent human perception.
+
+## 📜 License & Ethical Restrictions
+
+### License
+
+This model is released under **[MIT](https://choosealicense.com/licenses/mit/)**.
+
+### Ethical Restrictions
+
+In addition to the license terms, the following ethical restrictions apply:
+
+1.  **No Impersonation:** Do not use this model to clone or impersonate the voice of any individual (e.g., voice actors, celebrities, public figures) without their explicit consent.
+2.  **No Misinformation:** Do not use this model to generate deepfakes or synthetic speech intended to mislead others or spread misinformation.
+3.  **Voice Generation Disclaimer:** When generating speech purely from text or captions without using reference audio, it is possible that the generated voice may coincidentally resemble that of a real person. This is strictly a probabilistic artifact within the latent space. The model was not trained with the intent of reproducing specific individuals.
+4.  **Liability Disclaimer:** The developers assume no liability for any misuse of this model. Users are solely responsible for ensuring their use of the generated content complies with applicable laws and regulations in their jurisdiction.
+
+## 🙏 Acknowledgments
+
+This project builds upon the following works:
+
+  - [Echo-TTS](https://jordandarefsky.com/blog/2025/echo/) — Architecture and training design reference
+  - [DACVAE](https://github.com/facebookresearch/dacvae) — Audio VAE
+  - [sbintuitions/modernbert-ja-310m](https://huggingface.co/sbintuitions/modernbert-ja-310m) — Pretrained Japanese text and caption encoder
+  - [SilentCipher](https://github.com/sony/silentcipher) — Audio watermarking integration
+
+We would also like to extend our special thanks to **[Respair](https://huggingface.co/Respair)** for the inspiration behind the emoji annotation feature, and to [gabrielclark3330](https://huggingface.co/gabrielclark3330) and [kikouousya](https://huggingface.co/kikouousya) for supporting this project.
+
+## 🖊️ Citation
+
+If you use Irodori-TTS in your research or project, please cite it as follows:
+
+```bibtex
+@misc{irodori-tts-v4-small,
+  author = {Chihiro Arata},
+  title = {Irodori-TTS: A Flow Matching-based Text-to-Speech Model with Emoji-driven Style Control},
+  year = {2026},
+  publisher = {Hugging Face},
+  journal = {Hugging Face repository},
+  howpublished = {\url{https://huggingface.co/Aratako/Irodori-TTS-v4-Small}}
+}
+```
+
+
+## download:mlx-community/Irodori-TTS-v4-Small-fp16@ed5ae496331288cb9aa6d5652aeec65cf7eb5265
+
+runtime-download · mit · collected
+
+https://huggingface.co/mlx-community/Irodori-TTS-v4-Small-fp16/tree/ed5ae496331288cb9aa6d5652aeec65cf7eb5265
+
+### licenses/texts/c2df44906c4c5e7d506fe135d2f9272df2c55cd78f8ad16cb279d2695b548741.txt
+
+---
+library_name: mlx-audio
+base_model:
+- Aratako/Irodori-TTS-v4-Small
+tags:
+- mlx
+- japanese
+pipeline_tag: text-to-speech
+---
+
+# mlx-community/Irodori-TTS-v4-Small-fp16
+
+This model was converted to MLX format from [Aratako/Irodori-TTS-v4-Small](https://huggingface.co/Aratako/Irodori-TTS-v4-Small) using [mlx-audio version **0.4.7**](https://github.com/Blaizzy/mlx-audio).
+
+## Use with mlx-audio
+
+```bash
+pip install -U mlx-audio
+```
+
+### Command line
+
+```bash
+mlx_audio.tts.generate --model mlx-community/Irodori-TTS-v4-Small-fp16 --text "こんにちは、Irodori TTSのMLX版です。" --ref_audio reference.wav
+```
+
+### Python
+
+```python
+from mlx_audio.tts.generate import generate_audio
+
+generate_audio(
+    text="こんにちは、Irodori TTSのMLX版です。",
+    model="mlx-community/Irodori-TTS-v4-Small-fp16",
+    ref_audio="reference.wav",
+    file_prefix="output",
+)
+```
+
+## Notes
+
+- Unified v4 model: voice cloning, VoiceDesign (caption) and automatic duration
+  prediction in one checkpoint.
+- The ModernBERT-ja-310m text encoder weights and its tokenizer are bundled, and
+  the Semantic-DACVAE-Japanese-32dim codec ships in `dacvae/`, so inference needs
+  no additional downloads.
+- Reference audio: up to 120s. Passing a list of clips encodes each separately
+  and concatenates them, which matches training better than one long recording.
+- With a caption but **no** reference audio, the duration predictor roughly
+  doubles the length of short texts (under ~7 tokens) and the model reads the
+  sentence twice to fill the window. This matches the reference PyTorch
+  implementation. Pass reference audio, or set `duration_scale` / `seconds`.
+
+
+### licenses/texts/19c145f61ded41b5c6f716553b85b9f3da1664fe95e172fcab32d7eee7c79603.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- voice
+- tts
+base_model:
+- Aratako/Irodori-TTS-600M-v3-VoiceDesign
+---
+
+# Irodori-TTS-v4-Small
+
+[![Code](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Aratako/Irodori-TTS)
+
+> **⚠️ IMPORTANT: NEW VERSION AVAILABLE**
+>
+> A minor update, [**Irodori-TTS-v4.1-Small**](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small), has been released! This new version features an improved Duration Predictor for better accuracy. **We highly recommend using v4.1 instead of this model.**
+
+**Irodori-TTS-v4-Small** is a Japanese Text-to-Speech model based on a Rectified Flow Diffusion Transformer (RF-DiT) architecture. It combines **Text (Input) + Reference Speech + Caption Text** in a unified model, enabling zero-shot voice cloning, text-based voice design, and style-controlled voice cloning.
+
+The model also supports emoji-based style and sound effect control. By inserting specific emojis into the input text, you can control speaking styles, emotions, and non-verbal vocal expressions in the generated audio.
+
+## 🌟 Key Features
+
+  * **Multi-modal Voice Design:** Use reference audio for speaker identity and descriptive captions for voice characteristics, emotion, speaking style, and delivery.
+  * **Long-reference Voice Cloning:** Condition generation on one or more reference clips, with up to 120 seconds of combined reference audio.
+  * **Flow Matching TTS:** Rectified Flow Diffusion Transformer over continuous DACVAE latents for high-quality Japanese speech synthesis.
+  * **Emoji-based Style Control:** Embed emojis directly in the input text for granular control over the delivery and sound effects (e.g., laughter, coughing, sighs). See [`EMOJI_ANNOTATIONS.md`](EMOJI_ANNOTATIONS.md) for details.
+  * **Integrated Watermarking:** Integrates [SilentCipher](https://github.com/sony/silentcipher) to apply robust, invisible audio watermarks directly to generated outputs, promoting responsible AI usage.
+
+## ✨ What's New in v4
+
+This version introduces several improvements over Irodori-TTS-600M-v3-VoiceDesign:
+
+  * **Pretrained Japanese Text Encoder:** Replaced the previous scratch-trained text and caption encoders with a shared, fine-tuned [ModernBERT-ja](https://huggingface.co/sbintuitions/modernbert-ja-310m) backbone. This improves difficult Kanji reading and provides stronger pretrained language representations for both input text and Voice Design captions.
+  * **Improved Text and Caption Understanding:** The shared pretrained encoder strengthens linguistic understanding for text pronunciation and descriptive caption conditioning, while separate learned projectors adapt its representations to each conditioning path.
+  * **Long Reference Support:** Speaker patching and random-concatenation training extend reference conditioning to a combined maximum of 120 seconds. Multiple reference clips can be supplied and concatenated automatically.
+
+---
+
+## 🏗️ Architecture
+
+The model (approximately 766M parameters) consists of five main components:
+
+1.  **Shared Text/Caption Encoder:** A fine-tuned Japanese ModernBERT backbone shared between the input-text and Voice Design caption paths.
+2.  **Condition Projectors:** Separate learned projectors map text and caption encoder representations into their respective TTS conditioning spaces.
+3.  **Reference Latent Encoder:** Encodes patched reference audio latents for speaker identity conditioning, supporting up to 120 seconds of combined reference audio.
+4.  **Diffusion Transformer:** Joint-attention DiT blocks combining text, reference, and caption conditioning with Low-Rank AdaLN, half-RoPE, and SwiGLU MLPs.
+5.  **Duration Predictor:** Predicts audio duration from encoded text and conditioning vectors using stacked SwiGLU MLP blocks.
+
+Audio is represented as continuous latent sequences via the [Aratako/Semantic-DACVAE-Japanese-32dim](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim) codec (32-dim), enabling high-quality 48kHz waveform reconstruction.
+
+---
+
+## 🎧 Audio Samples
+
+*Note: To clearly demonstrate the effect of captions, the samples within each group below were generated using the **exact same random seed**. The variations in delivery are purely the result of the changed prompts.*
+
+### 1. Pure Voice Design (Text + Caption)
+Generate diverse voices and styles purely through descriptive text captions without any reference audio.
+
+| Text (Input) | Caption (Voice Design) | Generated Audio |
+| :--- | :--- | :--- |
+| 本日はお越しいただき、誠にありがとうございます。どうぞごゆっくりお過ごしください。 | 落ち着いた大人の男性。フォーマルな場で、深く響く声で丁寧かつ歓迎の意を込めて話している。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/sample1_1.wav"></audio> |
+| 本日はお越しいただき、誠にありがとうございます。どうぞごゆっくりお過ごしください。 | 若く元気な女性の声。カフェの店員のように、明るくハキハキとした少し高めのトーンで話している。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/sample1_2.wav"></audio> |
+| すみません！この近くにコンビニってありますか？ちょっと急いでて、道に迷っちゃったみたいで | 低めの声の男性が、丁寧に道を尋ねている。穏やかで礼儀正しく、余裕のある口調。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/sample2_1.wav"></audio> |
+| すみません！この近くにコンビニってありますか？ちょっと急いでて、道に迷っちゃったみたいで | 若い女性が、慌てた様子で早口に話している。焦りと不安が声ににじんでいる。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/sample2_2.wav"></audio> |
+
+### 2. Style-Controlled Voice Cloning (Text + Caption + Ref Speech)
+Clone a voice using reference audio, and dictate the specific emotion or delivery style using a caption.
+
+| Text (Input) | Ref Audio | Caption (Voice Design) | Generated Audio |
+| :--- | :--- | :--- | :--- |
+| どうしてもっと早く教えてくれなかったの？私、ずっと待ってたのに。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_ref1.wav"></audio> | 深く傷つき、今にも泣き出しそうな様子。声が震えており、悲痛なトーンで弱々しく話す。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_gen_1.wav"></audio> |
+| どうしてもっと早く教えてくれなかったの？私、ずっと待ってたのに。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_ref1.wav"></audio> | 激しい怒りを感じており、声を荒らげている。相手を責め立てるような強い口調で、感情的なトーン。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_gen_2.wav"></audio> |
+| どうしてもっと早く教えてくれなかったの？私、ずっと待ってたのに。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_ref1.wav"></audio> | 完全に呆れ返っている様子。感情の起伏が乏しく、冷たいトーンで静かに突き放すように話す。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_gen_3.wav"></audio> |
+
+### 3. Fully Controlled Generation (Text + Caption + Ref Speech + Emoji)
+Combine all control vectors for maximum expressiveness, adding specific physiological sounds (sighs, coughs) or distinct nuances via emojis on top of the cloned and styled voice.
+
+| Text (with Emoji) | Ref Audio | Caption (Voice Design) | Generated Audio |
+| :--- | :--- | :--- | :--- |
+| あははっ🤭、それ本当に言ってるの？…😮‍💨まぁ、君らしいけどね。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_ref2.wav"></audio> | 余裕のある大人の男性。親しい相手に対して、くだけた雰囲気で呆れながらも楽しそうに話している。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/emoji_gen1.wav"></audio> |
+| ゲホッ、ゲホッ🤧…ごめん、少し休ませて。😭今日はもう無理みたい。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/clone_ref1.wav"></audio> | 体調が悪く、非常に苦しそうな若い女性。息も絶え絶えに、申し訳なさそうに弱々しい声で話している。 | <audio controls src="https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/main/samples/emoji_gen2.wav"></audio> |
+
+---
+
+## 🚀 Usage
+
+For inference code, installation instructions, and training scripts, please refer to the GitHub repository:
+
+👉 **[GitHub: Aratako/Irodori-TTS](https://github.com/Aratako/Irodori-TTS)**
+
+For lower-memory inference, torchao INT8, INT4, and FP8 variants are available at **[Aratako/Irodori-TTS-v4-Small-Quantized](https://huggingface.co/Aratako/Irodori-TTS-v4-Small-Quantized)**.
+
+### Long-reference Voice Cloning
+
+For long-reference voice cloning, using multiple shorter clips from the same speaker is recommended. v4-Small was trained by randomly concatenating multiple short utterances from each speaker, and the reference-length benchmark below follows the same construction. Inference also accepts a single uninterrupted long recording, but the benefit of that input format has not been evaluated and may differ from the reported results.
+
+## 📊 Benchmarks
+
+The Irodori-TTS-v4-Small and Irodori-TTS-600M-v3-VoiceDesign results below were measured under matched inference settings. The five-seed evaluations use the consecutive base sampling seeds 0 through 4. Unless otherwise noted, values are the mean and population standard deviation across these five seeds.
+
+The Joyo Kanji Yomi Benchmark, JSUT, Coco-Nut, and JVS datasets were not included in the training data.
+
+### Japanese Reading
+
+Japanese reading was evaluated on the [Joyo Kanji Yomi Benchmark](https://github.com/sbintuitions/Joyo-Kanji-Yomi-Benchmark) and JSUT BASIC5000. Irodori generation used no reference audio or Voice Design caption, FP32 inference, 40 RF steps, and text CFG 3.0. The published T5Gemma-TTS and Sarashina2.2-TTS Stage 2 values are taken from the [Sarashina2.2-TTS paper](https://arxiv.org/abs/2606.25369).
+
+#### Joyo Kanji Yomi Benchmark
+
+| Model | Kana-CER ↓ | Kana-CER clipped ↓ | Sentence Kana-CER ↓ | Standard CER ↓ |
+| :--- | ---: | ---: | ---: | ---: |
+| Irodori-TTS-600M-v3-VoiceDesign | 8.49 ± 0.21% | 5.59 ± 0.09% | **2.45 ± 0.02%** | **4.88 ± 0.21%** |
+| **Irodori-TTS-v4-Small** | **7.43 ± 0.17%** | **5.08 ± 0.03%** | 2.89 ± 0.03% | 5.35 ± 0.18% |
+| T5Gemma-TTS (paper) | 13.81 ± 2.52% | 8.55 ± 0.45% | 3.69 ± 1.85% | 5.68 ± 2.85% |
+| Sarashina2.2-TTS Stage 2 (paper) | 7.83 ± 0.70% | 5.45 ± 0.10% | 3.41 ± 0.77% | 5.28 ± 0.37% |
+
+v4-Small improved the target-kanji Kana-CER metrics in every seed. Its sentence-level Kana-CER and Standard CER were slightly worse than v3, so the improvement does not apply uniformly to every reading metric.
+
+#### JSUT BASIC5000
+
+| Model | Sentence Kana-CER ↓ | Standard CER ↓ |
+| :--- | ---: | ---: |
+| Irodori-TTS-600M-v3-VoiceDesign | 3.62 ± 0.03% | **7.19 ± 0.05%** |
+| **Irodori-TTS-v4-Small** | 3.49 ± 0.02% | 7.32 ± 0.09% |
+| T5Gemma-TTS (paper) | **2.80 ± 0.04%** | 7.63 ± 0.07% |
+| Sarashina2.2-TTS Stage 2 (paper) | 2.91 ± 0.06% | 8.02 ± 0.07% |
+
+> **Note:** These published values are contextual references, not a controlled model ranking. T5Gemma-TTS and Sarashina2.2-TTS use an unpublished fixed reading-style reference speech prompt and its transcript, whereas the Irodori runs use neither reference audio nor a caption. Model architectures and inference settings also differ.
+
+### Voice Design
+
+Voice Design prompt adherence was evaluated using all 2,890 public voice descriptions from the [Coco-Nut](https://github.com/sarulab-speech/Coco-Nut) test set. Each description was paired with the same short, medium, and long reading texts, producing 8,670 clips per model without reference audio and using one deterministic seed per description/text pair. Gemini 3.6 Flash independently scored each clip from 1 to 5 for agreement between the requested voice description and the generated speech.
+
+| Model | Mean score ↑ | Scores 1–2 ↓ | Scores 4–5 ↑ |
+| :--- | ---: | ---: | ---: |
+| Irodori-TTS-600M-v3-VoiceDesign | 4.2096 | 17.09% | 73.30% |
+| **Irodori-TTS-v4-Small** | **4.2339** | **16.78%** | **74.12%** |
+
+Unlike the other benchmarks, this evaluation uses a single generation run with base seed 0. The table therefore reports aggregates over the evaluated clips rather than a mean and standard deviation across five synthesis seeds.
+
+This is a lightweight, cost-conscious internal comparison using a single automatic judge without human validation. It is not intended as a research-grade benchmark or as standalone evidence for academic claims.
+
+See [`VOICE_DESIGN_BENCHMARK.md`](VOICE_DESIGN_BENCHMARK.md) for the complete protocol, scoring rubric, results, and limitations.
+
+### Voice Cloning and Reference Length
+
+Voice cloning was evaluated on JVS using all 100 speakers, five target texts, and five synthesis seeds. For v4-Small, independently encoded reference utterances from each speaker were concatenated into nested one-clip, approximately 30-second, approximately 60-second, and 120-second conditions. Similarity was measured against a fixed centroid of ten held-out natural utterances per speaker, so longer conditioning references did not change the scoring target.
+
+| Model / Reference | JVS CAM++ cosine ↑ | JVS CAM++ top-1 ↑ |
+| :--- | ---: | ---: |
+| v3 VoiceDesign, one clip | 0.6782 ± 0.0007 | 88.92 ± 0.43% |
+| v4-Small, one clip | 0.6610 ± 0.0013 | 84.60 ± 0.55% |
+| v4-Small, ~30 seconds | 0.7521 ± 0.0008 | 98.56 ± 0.20% |
+| v4-Small, ~60 seconds | 0.7646 ± 0.0003 | 99.56 ± 0.23% |
+| v4-Small, 120 seconds | **0.7753 ± 0.0009** | **99.76 ± 0.23%** |
+
+v4-Small gains substantial speaker similarity from longer references, with most of the improvement already present at approximately 30 seconds. With only one short clip, v3 achieved higher similarity. This reduction in one-clip cloning performance is considered a tradeoff of changing speaker-conditioning training from primarily single clips to random concatenation for long-reference support. ERes2Net, used as a second independently trained speaker encoder, showed the same pattern. Extending the v4 reference from one clip to 120 seconds improved CAM++ cosine by +0.1143, with a speaker-bootstrap 95% interval of [+0.1058, +0.1230].
+
+See [`VOICE_CLONING_BENCHMARK.md`](VOICE_CLONING_BENCHMARK.md) for the dataset, reference construction, generation conditions, complete CAM++/ERes2Net/CER results, and limitations.
+
+## 📊 Training Data & Annotation
+
+The model was trained on an expanded, high-quality Japanese speech dataset. To enable the multi-modal Voice Design functionality, the training data was enriched with comprehensive text captions describing the audio characteristics.
+
+The emoji annotations and initial text captions were generated and labeled using a fine-tuned model based on [Qwen/Qwen3-Omni-30B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Omni-30B-A3B-Instruct). Subsequently, the text captions were rephrased and refined using [Qwen/Qwen3.5-35B-A3B](https://huggingface.co/Qwen/Qwen3.5-35B-A3B).
+
+## ⚠️ Limitations
+
+  - **Japanese Only:** This model currently supports Japanese text input only.
+  - **Short-reference Voice Cloning:** With only one short reference clip, objective speaker similarity was modestly lower than v3 in the evaluation. Approximately 30 seconds or more of reasonably clean reference speech is recommended when available.
+  - **Long-reference Composition:** Training and long-reference evaluation used multiple short utterances from the same speaker concatenated together. A single uninterrupted long recording is supported as input, but its effect has not been evaluated.
+  - **Conditioning Conflicts:** When using both reference audio and a text caption, contradictory instructions may result in unstable audio quality, unnatural artifacts, or one condition overriding the other. For optimal results, use the caption to guide emotion, style, or environment while keeping the base voice characteristics aligned with the reference audio.
+  - **Prompt Adherence:** While the model generally follows caption instructions, highly complex or contradictory descriptions may produce inconsistent results.
+  - **Emoji Control:** The effect of emoji-based control may vary depending on context and is not always perfectly consistent.
+  - **Kanji Reading:** Difficult Kanji reading has improved over v3, but uncommon names, specialized terminology, and context-dependent readings may still be pronounced incorrectly.
+  - **Evaluation Scope:** No large-scale human MOS, naturalness, prompt-adherence, or speaker-similarity evaluation was conducted. Automatic benchmark scores do not fully represent human perception.
+
+## 📜 License & Ethical Restrictions
+
+### License
+
+This model is released under **[MIT](https://choosealicense.com/licenses/mit/)**.
+
+### Ethical Restrictions
+
+In addition to the license terms, the following ethical restrictions apply:
+
+1.  **No Impersonation:** Do not use this model to clone or impersonate the voice of any individual (e.g., voice actors, celebrities, public figures) without their explicit consent.
+2.  **No Misinformation:** Do not use this model to generate deepfakes or synthetic speech intended to mislead others or spread misinformation.
+3.  **Voice Generation Disclaimer:** When generating speech purely from text or captions without using reference audio, it is possible that the generated voice may coincidentally resemble that of a real person. This is strictly a probabilistic artifact within the latent space. The model was not trained with the intent of reproducing specific individuals.
+4.  **Liability Disclaimer:** The developers assume no liability for any misuse of this model. Users are solely responsible for ensuring their use of the generated content complies with applicable laws and regulations in their jurisdiction.
+
+## 🙏 Acknowledgments
+
+This project builds upon the following works:
+
+  - [Echo-TTS](https://jordandarefsky.com/blog/2025/echo/) — Architecture and training design reference
+  - [DACVAE](https://github.com/facebookresearch/dacvae) — Audio VAE
+  - [sbintuitions/modernbert-ja-310m](https://huggingface.co/sbintuitions/modernbert-ja-310m) — Pretrained Japanese text and caption encoder
+  - [SilentCipher](https://github.com/sony/silentcipher) — Audio watermarking integration
+
+We would also like to extend our special thanks to **[Respair](https://huggingface.co/Respair)** for the inspiration behind the emoji annotation feature, and to [gabrielclark3330](https://huggingface.co/gabrielclark3330) and [kikouousya](https://huggingface.co/kikouousya) for supporting this project.
+
+## 🖊️ Citation
+
+If you use Irodori-TTS in your research or project, please cite it as follows:
+
+```bibtex
+@misc{irodori-tts-v4-small,
+  author = {Chihiro Arata},
+  title = {Irodori-TTS: A Flow Matching-based Text-to-Speech Model with Emoji-driven Style Control},
+  year = {2026},
+  publisher = {Hugging Face},
+  journal = {Hugging Face repository},
+  howpublished = {\url{https://huggingface.co/Aratako/Irodori-TTS-v4-Small}}
+}
+```
+
+
+## download:mlx-community/Irodori-TTS-v4.1-Small-8bit@c81956b675ce21422c305ef683fb2ac59d7faf6a
+
+runtime-download · mit · collected
+
+https://huggingface.co/mlx-community/Irodori-TTS-v4.1-Small-8bit/tree/c81956b675ce21422c305ef683fb2ac59d7faf6a
+
+### licenses/texts/462db03669322f7f6a2997422f5250c166e8b023051279b7f22eb421bc8570a1.txt
+
+---
+library_name: mlx-audio
+base_model:
+- Aratako/Irodori-TTS-v4.1-Small
+tags:
+- mlx
+- japanese
+pipeline_tag: text-to-speech
+---
+
+# mlx-community/Irodori-TTS-v4.1-Small-8bit
+
+This model was converted to MLX format from [Aratako/Irodori-TTS-v4.1-Small](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small) using [mlx-audio version **0.4.7**](https://github.com/Blaizzy/mlx-audio).
+
+## Use with mlx-audio
+
+```bash
+pip install -U mlx-audio
+```
+
+### Command line
+
+```bash
+mlx_audio.tts.generate --model mlx-community/Irodori-TTS-v4.1-Small-8bit --text "こんにちは、Irodori TTSのMLX版です。" --ref_audio reference.wav
+```
+
+### Python
+
+```python
+from mlx_audio.tts.generate import generate_audio
+
+generate_audio(
+    text="こんにちは、Irodori TTSのMLX版です。",
+    model="mlx-community/Irodori-TTS-v4.1-Small-8bit",
+    ref_audio="reference.wav",
+    file_prefix="output",
+)
+```
+
+## Notes
+
+- Unified v4.1 model: voice cloning, VoiceDesign (caption) and automatic duration
+  prediction in one checkpoint.
+- v4.1 differs from v4 only in the duration predictor, which upstream retrained
+  separately with every other parameter frozen. The remaining 683 of 714 tensors
+  are bit-identical to v4.
+- The ModernBERT-ja-310m text encoder weights and its tokenizer are bundled, and
+  the Semantic-DACVAE-Japanese-32dim codec ships in `dacvae/`, so inference needs
+  no additional downloads.
+- Reference audio: up to 120s. Passing a list of clips encodes each separately
+  and concatenates them, which matches training better than one long recording.
+- Short caption-only prompts are shorter than in v4, but still over-predicted.
+  Measured with the same reference clip and caption:
+
+  | Text | Tokens | v4 caption only | v4.1 caption only |
+  |---|---|---|---|
+  | こんにちは。 | 3 | 3.64s | 2.88s |
+  | 今日はいい天気ですね。 | 5 | 5.60s | 4.72s |
+  | MLXへの移植が完了しました。 | 7 | 4.08s | 3.84s |
+
+  Under about seven tokens the model can still fill the surplus by reading the
+  sentence a second time. This matches the reference PyTorch implementation,
+  which predicts 117.41 frames against MLX's 117.56 for the second row, and
+  produces the same repeat. Pass reference audio, or set `duration_scale` /
+  `seconds`.
+- Quantized to 8 bits with `mlx.nn.quantize` (group size 64). Note that this
+  covers more layers than the upstream torchao checkpoints, which keep AdaLN,
+  the projectors and the duration predictor in BF16. Duration predictions stay
+  within one frame (40 ms) of the fp16 model.
+
+
+### licenses/texts/6e567e05da47e999635719e71946c4e2a08cd339148c20d2d78d4f03e5711c90.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- voice
+- tts
+base_model:
+- Aratako/Irodori-TTS-v4-Small
+---
+
+# Irodori-TTS-v4.1-Small
+
+[![Code](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Aratako/Irodori-TTS) [![Demo Space](https://img.shields.io/badge/Demo-HuggingFace%20Space-blue)](https://huggingface.co/spaces/Aratako/Irodori-TTS-v4.1-Small-Demo)
+
+This checkpoint is a minor update to [Irodori-TTS-v4-Small](https://huggingface.co/Aratako/Irodori-TTS-v4-Small) with an improved duration predictor.
+
+Only the duration predictor was replaced and retrained. The RF-DiT, text and caption encoder, speaker encoder, and conditioning modules are unchanged from the base model. Voice cloning, Voice Design, long-reference conditioning, and emoji-based style control therefore remain available with the same inference interface.
+
+## ✨ Update
+
+The original checkpoint trained the main model and duration predictor together. In this checkpoint, the duration predictor was trained separately after the main model had converged, while all other model parameters remained frozen. This improves automatic duration estimation and reduces generation errors caused by overestimated output lengths. No code changes are required to use this checkpoint.
+
+## 🚀 Usage
+
+For inference code, installation instructions, and training scripts, please refer to the GitHub repository:
+
+👉 **[GitHub: Aratako/Irodori-TTS](https://github.com/Aratako/Irodori-TTS)**
+
+For lower-memory inference, torchao INT8, INT4, and FP8 variants are available at **[Aratako/Irodori-TTS-v4.1-Small-Quantized](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-Quantized)**.
+
+## 📊 Benchmarks
+
+The updated and original checkpoints were evaluated under matched settings: FP32 inference, 40 RF steps, text CFG 3.0, no reference audio or caption. Values are the mean and population standard deviation across the consecutive base sampling seeds 0 through 4.
+
+Neither the [Joyo Kanji Yomi Benchmark](https://github.com/sbintuitions/Joyo-Kanji-Yomi-Benchmark) nor JSUT was included in the training data.
+
+### Japanese Reading
+
+#### Joyo Kanji Yomi Benchmark
+
+| Model | Kana-CER ↓ | Kana-CER clipped ↓ | Sentence Kana-CER ↓ | Standard CER ↓ |
+| :--- | ---: | ---: | ---: | ---: |
+| Irodori-TTS-600M-v3-VoiceDesign | 8.49 ± 0.21% | 5.59 ± 0.09% | 2.45 ± 0.02% | 4.88 ± 0.21% |
+| Irodori-TTS-v4-Small (original) | 7.43 ± 0.17% | 5.08 ± 0.03% | 2.89 ± 0.03% | 5.35 ± 0.18% |
+| **Irodori-TTS-v4.1-Small** | **7.29 ± 0.13%** | **5.03 ± 0.03%** | **2.36 ± 0.01%** | **4.69 ± 0.02%** |
+
+#### JSUT BASIC5000
+
+| Model | Sentence Kana-CER ↓ | Standard CER ↓ |
+| :--- | ---: | ---: |
+| Irodori-TTS-600M-v3-VoiceDesign | 3.62 ± 0.03% | **7.19 ± 0.05%** |
+| Irodori-TTS-v4-Small (original) | 3.49 ± 0.02% | 7.32 ± 0.09% |
+| **Irodori-TTS-v4.1-Small** | **3.43 ± 0.01%** | 7.22 ± 0.12% |
+
+## ⚠️ Limitations
+
+  - **Japanese Only:** This model currently supports Japanese text input only.
+  - **Short-reference Voice Cloning:** With only one short reference clip, objective speaker similarity was modestly lower than v3 in the evaluation. Approximately 30 seconds or more of reasonably clean reference speech is recommended when available.
+  - **Long-reference Composition:** Training and long-reference evaluation used multiple short utterances from the same speaker concatenated together. A single uninterrupted long recording is supported as input, but its effect has not been evaluated.
+  - **Conditioning Conflicts:** When using both reference audio and a text caption, contradictory instructions may result in unstable audio quality, unnatural artifacts, or one condition overriding the other. For optimal results, use the caption to guide emotion, style, or environment while keeping the base voice characteristics aligned with the reference audio.
+  - **Prompt Adherence:** While the model generally follows caption instructions, highly complex or contradictory descriptions may produce inconsistent results.
+  - **Emoji Control:** The effect of emoji-based control may vary depending on context and is not always perfectly consistent.
+  - **Kanji Reading:** Difficult Kanji reading has improved over v3, but uncommon names, specialized terminology, and context-dependent readings may still be pronounced incorrectly.
+  - **Evaluation Scope:** No large-scale human MOS, naturalness, prompt-adherence, or speaker-similarity evaluation was conducted. Automatic benchmark scores do not fully represent human perception.
+
+## 📜 License & Ethical Restrictions
+
+### License
+
+This model is released under **[MIT](https://choosealicense.com/licenses/mit/)**.
+
+### Ethical Restrictions
+
+In addition to the license terms, the following ethical restrictions apply:
+
+1.  **No Impersonation:** Do not use this model to clone or impersonate the voice of any individual (e.g., voice actors, celebrities, public figures) without their explicit consent.
+2.  **No Misinformation:** Do not use this model to generate deepfakes or synthetic speech intended to mislead others or spread misinformation.
+3.  **Voice Generation Disclaimer:** When generating speech purely from text or captions without using reference audio, it is possible that the generated voice may coincidentally resemble that of a real person. This is strictly a probabilistic artifact within the latent space. The model was not trained with the intent of reproducing specific individuals.
+4.  **Liability Disclaimer:** The developers assume no liability for any misuse of this model. Users are solely responsible for ensuring their use of the generated content complies with applicable laws and regulations in their jurisdiction.
+
+## 🙏 Acknowledgments
+
+This project builds upon the following works:
+
+  - [Echo-TTS](https://jordandarefsky.com/blog/2025/echo/) — Architecture and training design reference
+  - [DACVAE](https://github.com/facebookresearch/dacvae) — Audio VAE
+  - [sbintuitions/modernbert-ja-310m](https://huggingface.co/sbintuitions/modernbert-ja-310m) — Pretrained Japanese text and caption encoder
+  - [SilentCipher](https://github.com/sony/silentcipher) — Audio watermarking integration
+
+We would also like to extend our special thanks to **[Respair](https://huggingface.co/Respair)** for the inspiration behind the emoji annotation feature, and to [gabrielclark3330](https://huggingface.co/gabrielclark3330) and [kikouousya](https://huggingface.co/kikouousya) for supporting this project.
+
+## 🖊️ Citation
+
+If you use Irodori-TTS in your research or project, please cite it as follows:
+
+```bibtex
+@misc{irodori-tts-v4.1-small,
+  author = {Chihiro Arata},
+  title = {Irodori-TTS: A Flow Matching-based Text-to-Speech Model with Emoji-driven Style Control},
+  year = {2026},
+  publisher = {Hugging Face},
+  journal = {Hugging Face repository},
+  howpublished = {\url{https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small}}
+}
+```
+
+
+## download:mlx-community/Irodori-TTS-v4.1-Small-MF-8bit@76e6b18f9889e4cf50d90f7df91d9b6f56e23c3f
+
+runtime-download · mit · collected
+
+https://huggingface.co/mlx-community/Irodori-TTS-v4.1-Small-MF-8bit/tree/76e6b18f9889e4cf50d90f7df91d9b6f56e23c3f
+
+### licenses/texts/223879d16b989de76debc4602b6568851cf8eb3e8f38bebbd70f26ac9b3ff084.txt
+
+---
+library_name: mlx-audio
+base_model:
+- Aratako/Irodori-TTS-v4.1-Small-MF
+tags:
+- mlx
+- japanese
+pipeline_tag: text-to-speech
+---
+
+# mlx-community/Irodori-TTS-v4.1-Small-MF-8bit
+
+This model was converted to MLX format from [Aratako/Irodori-TTS-v4.1-Small-MF](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-MF) using [mlx-audio version **0.5.4**](https://github.com/Blaizzy/mlx-audio).
+
+## Use with mlx-audio
+
+```bash
+pip install -U mlx-audio
+```
+
+### Command line
+
+```bash
+python -m mlx_audio.tts.generate --model mlx-community/Irodori-TTS-v4.1-Small-MF-8bit --text "こんにちは、Irodori TTSのMLX版です。" --ref_audio reference.wav
+```
+
+### Python
+
+```python
+from mlx_audio.tts.generate import generate_audio
+
+generate_audio(
+    text="こんにちは、Irodori TTSのMLX版です。",
+    model="mlx-community/Irodori-TTS-v4.1-Small-MF-8bit",
+    ref_audio="reference.wav",
+    file_prefix="output",
+)
+```
+
+
+### licenses/texts/a0ce54c3fb6b19a3af8f41d38e127162c04ae4217d036c16774bb749dd2a20bb.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- voice
+- tts
+- meanflow
+base_model:
+- Aratako/Irodori-TTS-v4.1-Small
+---
+
+# Irodori-TTS-v4.1-Small-MF
+
+[![Code](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Aratako/Irodori-TTS)
+
+**Irodori-TTS-v4.1-Small-MF** is a Japanese Text-to-Speech model distilled from [Irodori-TTS-v4.1-Small](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small) using MeanFlow for generation with fewer sampling steps. It supports zero-shot voice cloning, text-based Voice Design, style-controlled voice cloning, long-reference conditioning, and emoji-based style control.
+
+At four sampling steps, MeanFlow substantially improves Japanese reading accuracy and speaker similarity over the RF model at the same step count, bringing these metrics closer to the 40-step RF results.
+
+## ✨ MeanFlow Distillation
+
+The original Rectified Flow (RF) model generates audio by repeatedly predicting the instantaneous velocity along a path from noise to audio latents. MeanFlow learns the average velocity over a sampling interval, allowing larger updates with fewer model evaluations.
+
+This model was distilled from a frozen v4.1-Small RF teacher. An interval-length embedding was added to the student DiT, and the entire student DiT was trained to predict the teacher's average velocity. The condition encoders and duration predictor were kept frozen.
+
+Classifier-free guidance (CFG) is incorporated into the teacher targets during distillation. MeanFlow inference therefore uses one conditional DiT evaluation per sampling step, without separate CFG evaluations.
+
+## 🚀 Usage
+
+For inference code, installation instructions, and training scripts, please refer to the GitHub repository:
+
+👉 **[GitHub: Aratako/Irodori-TTS](https://github.com/Aratako/Irodori-TTS)**
+
+```bash
+uv run --no-sync python infer.py \
+  --hf-checkpoint Aratako/Irodori-TTS-v4.1-Small-MF \
+  --text "こんにちは、私はAIです。これは音声合成のテストです。" \
+  --ref-wav path/to/reference.wav \
+  --output-wav outputs/sample_meanflow.wav
+```
+
+The default is four sampling steps. Use `--num-steps` to change the step count. The CLI and Gradio UIs detect MeanFlow checkpoints automatically. In Gradio, enter `Aratako/Irodori-TTS-v4.1-Small-MF` in the checkpoint field and leave **Num Steps** blank to use the default.
+
+Text, captions, reference audio, and duration controls use the same interface as v4.1-Small. Inference-time CFG settings and Sway Sampling do not apply to MeanFlow. See the [MeanFlow guide](https://github.com/Aratako/Irodori-TTS/blob/main/docs/meanflow.md) for inference and distillation details.
+
+## 📊 Benchmarks
+
+The following evaluations compare MeanFlow at four steps with RF at four and 40 steps. All runs use FP32 inference and five sampling seeds, 0 through 4. Values with ± report the mean and population standard deviation across seeds; top-1 accuracy is reported as the five-seed mean.
+
+### Japanese Reading
+
+Reading was evaluated without reference audio or captions. The RF runs use linear Euler sampling and text CFG 3.0; MeanFlow uses guidance learned during distillation.
+
+#### Joyo Kanji Yomi Benchmark: Parakeet Edition
+
+This evaluation uses [JKYB-Parakeet](https://github.com/Parakeet-Inc/Joyo-Kanji-Yomi-Benchmark-Parakeet-Edition), rather than the original Joyo Kanji Yomi Benchmark used in the earlier model cards.
+
+| Model | Steps | Accuracy ↑ | Relaxed accuracy ↑ | Target Kana-CER ↓ | Target Kana-CER@1 ↓ | Sentence Kana-CER ↓ | Text CER ↓ |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Irodori-TTS-v4.1-Small | RF 40 | **93.42 ± 0.04%** | **93.51 ± 0.04%** | **6.88 ± 0.08%** | **5.19 ± 0.05%** | **1.25 ± 0.01%** | **4.68 ± 0.06%** |
+| Irodori-TTS-v4.1-Small | RF 4 | 89.65 ± 0.15% | 89.73 ± 0.14% | 11.10 ± 0.38% | 7.93 ± 0.09% | 2.65 ± 0.04% | 6.35 ± 0.13% |
+| **Irodori-TTS-v4.1-Small-MF** | **MF 4** | 92.76 ± 0.09% | 92.84 ± 0.09% | 7.67 ± 0.13% | 5.68 ± 0.05% | 1.44 ± 0.01% | 4.96 ± 0.04% |
+
+#### JSUT BASIC5000
+
+| Model | Steps | Sentence Kana-CER ↓ | Standard CER ↓ |
+| :--- | ---: | ---: | ---: |
+| Irodori-TTS-v4.1-Small | RF 40 | **3.43 ± 0.01%** | **7.22 ± 0.12%** |
+| Irodori-TTS-v4.1-Small | RF 4 | 6.50 ± 0.34% | 11.13 ± 0.63% |
+| **Irodori-TTS-v4.1-Small-MF** | **MF 4** | 3.78 ± 0.03% | 7.74 ± 0.16% |
+
+MeanFlow improves every reported reading metric over four-step RF. For example, JKYB-Parakeet target Kana-CER decreases from 11.10% to 7.67%, and JSUT sentence Kana-CER decreases from 6.50% to 3.78%. The 40-step RF model remains better on these reading metrics.
+
+### Voice Cloning and Reference Length
+
+Voice cloning was evaluated on JVS using all 100 speakers, five target texts, and five synthesis seeds. Independently encoded reference utterances were concatenated into one-clip, approximately 30-second, approximately 60-second, and 120-second conditions. CAM++ similarity was measured against a fixed centroid of ten held-out natural utterances per speaker. Top-1 accuracy measures whether the generated voice is matched to the correct speaker among the 100 JVS speakers.
+
+The RF runs use text CFG 3.0 and speaker CFG 5.0. The RF 40-step baseline is the published **v4-Small** result; the RF four-step and MeanFlow results use **v4.1-Small** and **v4.1-Small-MF**, respectively.
+
+#### JVS CAM++ Cosine Similarity ↑
+
+| Reference | v4-Small, RF 40 | v4.1-Small, RF 4 | v4.1-Small-MF, MF 4 |
+| :--- | ---: | ---: | ---: |
+| One clip | **0.6610 ± 0.0013** | 0.3593 ± 0.0009 | 0.6604 ± 0.0013 |
+| ~30 seconds | **0.7521 ± 0.0008** | 0.3835 ± 0.0043 | 0.7429 ± 0.0006 |
+| ~60 seconds | **0.7646 ± 0.0003** | 0.3694 ± 0.0013 | 0.7532 ± 0.0011 |
+| 120 seconds | **0.7753 ± 0.0009** | 0.3398 ± 0.0030 | 0.7647 ± 0.0012 |
+
+#### JVS CAM++ Top-1 Accuracy ↑
+
+| Reference | v4-Small, RF 40 | v4.1-Small, RF 4 | v4.1-Small-MF, MF 4 |
+| :--- | ---: | ---: | ---: |
+| One clip | 84.60% | 24.56% | **84.64%** |
+| ~30 seconds | **98.56%** | 37.92% | 97.52% |
+| ~60 seconds | **99.56%** | 35.04% | 98.36% |
+| 120 seconds | **99.76%** | 30.28% | 98.96% |
+
+Reducing RF sampling to four steps sharply reduces speaker similarity in this evaluation. MeanFlow retains much more of the 40-step baseline's cloning performance: with approximately 30 seconds of reference audio, CAM++ cosine similarity is 0.7429 versus 0.3835 for four-step RF and 0.7521 for 40-step RF.
+
+## ⚠️ Limitations
+
+  - **Japanese Only:** This model currently supports Japanese text input only.
+  - **Few-step Quality:** Four-step MeanFlow improves over four-step RF in the reported benchmarks, but does not fully match 40-step RF reading accuracy or long-reference speaker similarity.
+  - **Fixed Guidance:** CFG is learned during distillation and cannot be adjusted through inference-time CFG scales.
+  - **Long-reference Composition:** Training and long-reference evaluation used multiple short utterances from the same speaker concatenated together. A single uninterrupted long recording is supported as input, but its effect has not been evaluated.
+  - **Conditioning Conflicts:** When using both reference audio and a text caption, contradictory instructions may result in unstable audio quality, unnatural artifacts, or one condition overriding the other. For optimal results, use the caption to guide emotion, style, or environment while keeping the base voice characteristics aligned with the reference audio.
+  - **Prompt Adherence:** Highly complex or contradictory captions may produce inconsistent results.
+  - **Emoji Control:** The effect of emoji-based control may vary depending on context and is not always perfectly consistent.
+  - **Kanji Reading:** Uncommon names, specialized terminology, and context-dependent readings may still be pronounced incorrectly.
+  - **Evaluation Scope:** The reported benchmarks measure reading and speaker similarity, not Voice Design or emoji-control quality. Automatic benchmark scores do not fully represent human perception.
+
+## 📜 License & Ethical Restrictions
+
+### License
+
+This model is released under **[MIT](https://choosealicense.com/licenses/mit/)**.
+
+### Ethical Restrictions
+
+In addition to the license terms, the following ethical restrictions apply:
+
+1.  **No Impersonation:** Do not use this model to clone or impersonate the voice of any individual (e.g., voice actors, celebrities, public figures) without their explicit consent.
+2.  **No Misinformation:** Do not use this model to generate deepfakes or synthetic speech intended to mislead others or spread misinformation.
+3.  **Voice Generation Disclaimer:** When generating speech purely from text or captions without using reference audio, it is possible that the generated voice may coincidentally resemble that of a real person. This is strictly a probabilistic artifact within the latent space. The model was not trained with the intent of reproducing specific individuals.
+4.  **Liability Disclaimer:** The developers assume no liability for any misuse of this model. Users are solely responsible for ensuring their use of the generated content complies with applicable laws and regulations in their jurisdiction.
+
+## 🙏 Acknowledgments
+
+This project builds upon the following works:
+
+  - [dots.tts](https://github.com/studio-dots-ai/dots.tts) — MeanFlow implementation reference
+  - [Echo-TTS](https://jordandarefsky.com/blog/2025/echo/) — Architecture and training design reference
+  - [DACVAE](https://github.com/facebookresearch/dacvae) — Audio VAE
+  - [sbintuitions/modernbert-ja-310m](https://huggingface.co/sbintuitions/modernbert-ja-310m) — Pretrained Japanese text and caption encoder
+  - [SilentCipher](https://github.com/sony/silentcipher) — Audio watermarking integration
+
+We would also like to extend our special thanks to **[Respair](https://huggingface.co/Respair)** for the inspiration behind the emoji annotation feature, and to [gabrielclark3330](https://huggingface.co/gabrielclark3330) and [kikouousya](https://huggingface.co/kikouousya) for supporting this project.
+
+## 🖊️ Citation
+
+If you use Irodori-TTS in your research or project, please cite it as follows:
+
+```bibtex
+@misc{irodori-tts-v4.1-small-mf,
+  author = {Chihiro Arata},
+  title = {Irodori-TTS: A Flow Matching-based Text-to-Speech Model with Emoji-driven Style Control},
+  year = {2026},
+  publisher = {Hugging Face},
+  journal = {Hugging Face repository},
+  howpublished = {\url{https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-MF}}
+}
+```
+
+
+## download:mlx-community/Irodori-TTS-v4.1-Small-MF-fp16@db0263236d010d4beb6ca67c529f410a6f71d755
+
+runtime-download · mit · collected
+
+https://huggingface.co/mlx-community/Irodori-TTS-v4.1-Small-MF-fp16/tree/db0263236d010d4beb6ca67c529f410a6f71d755
+
+### licenses/texts/93bda001b8762081b4d1d55b57c2dc924f297b71602e568cfcddea2d8672293b.txt
+
+---
+library_name: mlx-audio
+base_model:
+- Aratako/Irodori-TTS-v4.1-Small-MF
+tags:
+- mlx
+- japanese
+pipeline_tag: text-to-speech
+---
+
+# mlx-community/Irodori-TTS-v4.1-Small-MF-fp16
+
+This model was converted to MLX format from [Aratako/Irodori-TTS-v4.1-Small-MF](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-MF) using [mlx-audio version **0.5.4**](https://github.com/Blaizzy/mlx-audio).
+
+## Use with mlx-audio
+
+```bash
+pip install -U mlx-audio
+```
+
+### Command line
+
+```bash
+python -m mlx_audio.tts.generate --model mlx-community/Irodori-TTS-v4.1-Small-MF-fp16 --text "こんにちは、Irodori TTSのMLX版です。" --ref_audio reference.wav
+```
+
+### Python
+
+```python
+from mlx_audio.tts.generate import generate_audio
+
+generate_audio(
+    text="こんにちは、Irodori TTSのMLX版です。",
+    model="mlx-community/Irodori-TTS-v4.1-Small-MF-fp16",
+    ref_audio="reference.wav",
+    file_prefix="output",
+)
+```
+
+
+### licenses/texts/a0ce54c3fb6b19a3af8f41d38e127162c04ae4217d036c16774bb749dd2a20bb.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- voice
+- tts
+- meanflow
+base_model:
+- Aratako/Irodori-TTS-v4.1-Small
+---
+
+# Irodori-TTS-v4.1-Small-MF
+
+[![Code](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Aratako/Irodori-TTS)
+
+**Irodori-TTS-v4.1-Small-MF** is a Japanese Text-to-Speech model distilled from [Irodori-TTS-v4.1-Small](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small) using MeanFlow for generation with fewer sampling steps. It supports zero-shot voice cloning, text-based Voice Design, style-controlled voice cloning, long-reference conditioning, and emoji-based style control.
+
+At four sampling steps, MeanFlow substantially improves Japanese reading accuracy and speaker similarity over the RF model at the same step count, bringing these metrics closer to the 40-step RF results.
+
+## ✨ MeanFlow Distillation
+
+The original Rectified Flow (RF) model generates audio by repeatedly predicting the instantaneous velocity along a path from noise to audio latents. MeanFlow learns the average velocity over a sampling interval, allowing larger updates with fewer model evaluations.
+
+This model was distilled from a frozen v4.1-Small RF teacher. An interval-length embedding was added to the student DiT, and the entire student DiT was trained to predict the teacher's average velocity. The condition encoders and duration predictor were kept frozen.
+
+Classifier-free guidance (CFG) is incorporated into the teacher targets during distillation. MeanFlow inference therefore uses one conditional DiT evaluation per sampling step, without separate CFG evaluations.
+
+## 🚀 Usage
+
+For inference code, installation instructions, and training scripts, please refer to the GitHub repository:
+
+👉 **[GitHub: Aratako/Irodori-TTS](https://github.com/Aratako/Irodori-TTS)**
+
+```bash
+uv run --no-sync python infer.py \
+  --hf-checkpoint Aratako/Irodori-TTS-v4.1-Small-MF \
+  --text "こんにちは、私はAIです。これは音声合成のテストです。" \
+  --ref-wav path/to/reference.wav \
+  --output-wav outputs/sample_meanflow.wav
+```
+
+The default is four sampling steps. Use `--num-steps` to change the step count. The CLI and Gradio UIs detect MeanFlow checkpoints automatically. In Gradio, enter `Aratako/Irodori-TTS-v4.1-Small-MF` in the checkpoint field and leave **Num Steps** blank to use the default.
+
+Text, captions, reference audio, and duration controls use the same interface as v4.1-Small. Inference-time CFG settings and Sway Sampling do not apply to MeanFlow. See the [MeanFlow guide](https://github.com/Aratako/Irodori-TTS/blob/main/docs/meanflow.md) for inference and distillation details.
+
+## 📊 Benchmarks
+
+The following evaluations compare MeanFlow at four steps with RF at four and 40 steps. All runs use FP32 inference and five sampling seeds, 0 through 4. Values with ± report the mean and population standard deviation across seeds; top-1 accuracy is reported as the five-seed mean.
+
+### Japanese Reading
+
+Reading was evaluated without reference audio or captions. The RF runs use linear Euler sampling and text CFG 3.0; MeanFlow uses guidance learned during distillation.
+
+#### Joyo Kanji Yomi Benchmark: Parakeet Edition
+
+This evaluation uses [JKYB-Parakeet](https://github.com/Parakeet-Inc/Joyo-Kanji-Yomi-Benchmark-Parakeet-Edition), rather than the original Joyo Kanji Yomi Benchmark used in the earlier model cards.
+
+| Model | Steps | Accuracy ↑ | Relaxed accuracy ↑ | Target Kana-CER ↓ | Target Kana-CER@1 ↓ | Sentence Kana-CER ↓ | Text CER ↓ |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Irodori-TTS-v4.1-Small | RF 40 | **93.42 ± 0.04%** | **93.51 ± 0.04%** | **6.88 ± 0.08%** | **5.19 ± 0.05%** | **1.25 ± 0.01%** | **4.68 ± 0.06%** |
+| Irodori-TTS-v4.1-Small | RF 4 | 89.65 ± 0.15% | 89.73 ± 0.14% | 11.10 ± 0.38% | 7.93 ± 0.09% | 2.65 ± 0.04% | 6.35 ± 0.13% |
+| **Irodori-TTS-v4.1-Small-MF** | **MF 4** | 92.76 ± 0.09% | 92.84 ± 0.09% | 7.67 ± 0.13% | 5.68 ± 0.05% | 1.44 ± 0.01% | 4.96 ± 0.04% |
+
+#### JSUT BASIC5000
+
+| Model | Steps | Sentence Kana-CER ↓ | Standard CER ↓ |
+| :--- | ---: | ---: | ---: |
+| Irodori-TTS-v4.1-Small | RF 40 | **3.43 ± 0.01%** | **7.22 ± 0.12%** |
+| Irodori-TTS-v4.1-Small | RF 4 | 6.50 ± 0.34% | 11.13 ± 0.63% |
+| **Irodori-TTS-v4.1-Small-MF** | **MF 4** | 3.78 ± 0.03% | 7.74 ± 0.16% |
+
+MeanFlow improves every reported reading metric over four-step RF. For example, JKYB-Parakeet target Kana-CER decreases from 11.10% to 7.67%, and JSUT sentence Kana-CER decreases from 6.50% to 3.78%. The 40-step RF model remains better on these reading metrics.
+
+### Voice Cloning and Reference Length
+
+Voice cloning was evaluated on JVS using all 100 speakers, five target texts, and five synthesis seeds. Independently encoded reference utterances were concatenated into one-clip, approximately 30-second, approximately 60-second, and 120-second conditions. CAM++ similarity was measured against a fixed centroid of ten held-out natural utterances per speaker. Top-1 accuracy measures whether the generated voice is matched to the correct speaker among the 100 JVS speakers.
+
+The RF runs use text CFG 3.0 and speaker CFG 5.0. The RF 40-step baseline is the published **v4-Small** result; the RF four-step and MeanFlow results use **v4.1-Small** and **v4.1-Small-MF**, respectively.
+
+#### JVS CAM++ Cosine Similarity ↑
+
+| Reference | v4-Small, RF 40 | v4.1-Small, RF 4 | v4.1-Small-MF, MF 4 |
+| :--- | ---: | ---: | ---: |
+| One clip | **0.6610 ± 0.0013** | 0.3593 ± 0.0009 | 0.6604 ± 0.0013 |
+| ~30 seconds | **0.7521 ± 0.0008** | 0.3835 ± 0.0043 | 0.7429 ± 0.0006 |
+| ~60 seconds | **0.7646 ± 0.0003** | 0.3694 ± 0.0013 | 0.7532 ± 0.0011 |
+| 120 seconds | **0.7753 ± 0.0009** | 0.3398 ± 0.0030 | 0.7647 ± 0.0012 |
+
+#### JVS CAM++ Top-1 Accuracy ↑
+
+| Reference | v4-Small, RF 40 | v4.1-Small, RF 4 | v4.1-Small-MF, MF 4 |
+| :--- | ---: | ---: | ---: |
+| One clip | 84.60% | 24.56% | **84.64%** |
+| ~30 seconds | **98.56%** | 37.92% | 97.52% |
+| ~60 seconds | **99.56%** | 35.04% | 98.36% |
+| 120 seconds | **99.76%** | 30.28% | 98.96% |
+
+Reducing RF sampling to four steps sharply reduces speaker similarity in this evaluation. MeanFlow retains much more of the 40-step baseline's cloning performance: with approximately 30 seconds of reference audio, CAM++ cosine similarity is 0.7429 versus 0.3835 for four-step RF and 0.7521 for 40-step RF.
+
+## ⚠️ Limitations
+
+  - **Japanese Only:** This model currently supports Japanese text input only.
+  - **Few-step Quality:** Four-step MeanFlow improves over four-step RF in the reported benchmarks, but does not fully match 40-step RF reading accuracy or long-reference speaker similarity.
+  - **Fixed Guidance:** CFG is learned during distillation and cannot be adjusted through inference-time CFG scales.
+  - **Long-reference Composition:** Training and long-reference evaluation used multiple short utterances from the same speaker concatenated together. A single uninterrupted long recording is supported as input, but its effect has not been evaluated.
+  - **Conditioning Conflicts:** When using both reference audio and a text caption, contradictory instructions may result in unstable audio quality, unnatural artifacts, or one condition overriding the other. For optimal results, use the caption to guide emotion, style, or environment while keeping the base voice characteristics aligned with the reference audio.
+  - **Prompt Adherence:** Highly complex or contradictory captions may produce inconsistent results.
+  - **Emoji Control:** The effect of emoji-based control may vary depending on context and is not always perfectly consistent.
+  - **Kanji Reading:** Uncommon names, specialized terminology, and context-dependent readings may still be pronounced incorrectly.
+  - **Evaluation Scope:** The reported benchmarks measure reading and speaker similarity, not Voice Design or emoji-control quality. Automatic benchmark scores do not fully represent human perception.
+
+## 📜 License & Ethical Restrictions
+
+### License
+
+This model is released under **[MIT](https://choosealicense.com/licenses/mit/)**.
+
+### Ethical Restrictions
+
+In addition to the license terms, the following ethical restrictions apply:
+
+1.  **No Impersonation:** Do not use this model to clone or impersonate the voice of any individual (e.g., voice actors, celebrities, public figures) without their explicit consent.
+2.  **No Misinformation:** Do not use this model to generate deepfakes or synthetic speech intended to mislead others or spread misinformation.
+3.  **Voice Generation Disclaimer:** When generating speech purely from text or captions without using reference audio, it is possible that the generated voice may coincidentally resemble that of a real person. This is strictly a probabilistic artifact within the latent space. The model was not trained with the intent of reproducing specific individuals.
+4.  **Liability Disclaimer:** The developers assume no liability for any misuse of this model. Users are solely responsible for ensuring their use of the generated content complies with applicable laws and regulations in their jurisdiction.
+
+## 🙏 Acknowledgments
+
+This project builds upon the following works:
+
+  - [dots.tts](https://github.com/studio-dots-ai/dots.tts) — MeanFlow implementation reference
+  - [Echo-TTS](https://jordandarefsky.com/blog/2025/echo/) — Architecture and training design reference
+  - [DACVAE](https://github.com/facebookresearch/dacvae) — Audio VAE
+  - [sbintuitions/modernbert-ja-310m](https://huggingface.co/sbintuitions/modernbert-ja-310m) — Pretrained Japanese text and caption encoder
+  - [SilentCipher](https://github.com/sony/silentcipher) — Audio watermarking integration
+
+We would also like to extend our special thanks to **[Respair](https://huggingface.co/Respair)** for the inspiration behind the emoji annotation feature, and to [gabrielclark3330](https://huggingface.co/gabrielclark3330) and [kikouousya](https://huggingface.co/kikouousya) for supporting this project.
+
+## 🖊️ Citation
+
+If you use Irodori-TTS in your research or project, please cite it as follows:
+
+```bibtex
+@misc{irodori-tts-v4.1-small-mf,
+  author = {Chihiro Arata},
+  title = {Irodori-TTS: A Flow Matching-based Text-to-Speech Model with Emoji-driven Style Control},
+  year = {2026},
+  publisher = {Hugging Face},
+  journal = {Hugging Face repository},
+  howpublished = {\url{https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-MF}}
+}
+```
+
+
+## download:mlx-community/Irodori-TTS-v4.1-Small-fp16@8be8d91091380115f1ac77aeb6604ed588d05372
+
+runtime-download · mit · collected
+
+https://huggingface.co/mlx-community/Irodori-TTS-v4.1-Small-fp16/tree/8be8d91091380115f1ac77aeb6604ed588d05372
+
+### licenses/texts/fe73fe9bd25bd749d5267801621202a58d8e76a079d48ff8b5b2d404c8a7d3d2.txt
+
+---
+library_name: mlx-audio
+base_model:
+- Aratako/Irodori-TTS-v4.1-Small
+tags:
+- mlx
+- japanese
+pipeline_tag: text-to-speech
+---
+
+# mlx-community/Irodori-TTS-v4.1-Small-fp16
+
+This model was converted to MLX format from [Aratako/Irodori-TTS-v4.1-Small](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small) using [mlx-audio version **0.4.7**](https://github.com/Blaizzy/mlx-audio).
+
+## Use with mlx-audio
+
+```bash
+pip install -U mlx-audio
+```
+
+### Command line
+
+```bash
+mlx_audio.tts.generate --model mlx-community/Irodori-TTS-v4.1-Small-fp16 --text "こんにちは、Irodori TTSのMLX版です。" --ref_audio reference.wav
+```
+
+### Python
+
+```python
+from mlx_audio.tts.generate import generate_audio
+
+generate_audio(
+    text="こんにちは、Irodori TTSのMLX版です。",
+    model="mlx-community/Irodori-TTS-v4.1-Small-fp16",
+    ref_audio="reference.wav",
+    file_prefix="output",
+)
+```
+
+## Notes
+
+- Unified v4.1 model: voice cloning, VoiceDesign (caption) and automatic duration
+  prediction in one checkpoint.
+- v4.1 differs from v4 only in the duration predictor, which upstream retrained
+  separately with every other parameter frozen. The remaining 683 of 714 tensors
+  are bit-identical to v4.
+- The ModernBERT-ja-310m text encoder weights and its tokenizer are bundled, and
+  the Semantic-DACVAE-Japanese-32dim codec ships in `dacvae/`, so inference needs
+  no additional downloads.
+- Reference audio: up to 120s. Passing a list of clips encodes each separately
+  and concatenates them, which matches training better than one long recording.
+- Short caption-only prompts are shorter than in v4, but still over-predicted.
+  Measured with the same reference clip and caption:
+
+  | Text | Tokens | v4 caption only | v4.1 caption only |
+  |---|---|---|---|
+  | こんにちは。 | 3 | 3.64s | 2.88s |
+  | 今日はいい天気ですね。 | 5 | 5.60s | 4.72s |
+  | MLXへの移植が完了しました。 | 7 | 4.08s | 3.84s |
+
+  Under about seven tokens the model can still fill the surplus by reading the
+  sentence a second time. This matches the reference PyTorch implementation,
+  which predicts 117.41 frames against MLX's 117.56 for the second row, and
+  produces the same repeat. Pass reference audio, or set `duration_scale` /
+  `seconds`.
+
+
+### licenses/texts/6e567e05da47e999635719e71946c4e2a08cd339148c20d2d78d4f03e5711c90.txt
+
+---
+license: mit
+language:
+- ja
+pipeline_tag: text-to-speech
+tags:
+- speech
+- voice
+- tts
+base_model:
+- Aratako/Irodori-TTS-v4-Small
+---
+
+# Irodori-TTS-v4.1-Small
+
+[![Code](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Aratako/Irodori-TTS) [![Demo Space](https://img.shields.io/badge/Demo-HuggingFace%20Space-blue)](https://huggingface.co/spaces/Aratako/Irodori-TTS-v4.1-Small-Demo)
+
+This checkpoint is a minor update to [Irodori-TTS-v4-Small](https://huggingface.co/Aratako/Irodori-TTS-v4-Small) with an improved duration predictor.
+
+Only the duration predictor was replaced and retrained. The RF-DiT, text and caption encoder, speaker encoder, and conditioning modules are unchanged from the base model. Voice cloning, Voice Design, long-reference conditioning, and emoji-based style control therefore remain available with the same inference interface.
+
+## ✨ Update
+
+The original checkpoint trained the main model and duration predictor together. In this checkpoint, the duration predictor was trained separately after the main model had converged, while all other model parameters remained frozen. This improves automatic duration estimation and reduces generation errors caused by overestimated output lengths. No code changes are required to use this checkpoint.
+
+## 🚀 Usage
+
+For inference code, installation instructions, and training scripts, please refer to the GitHub repository:
+
+👉 **[GitHub: Aratako/Irodori-TTS](https://github.com/Aratako/Irodori-TTS)**
+
+For lower-memory inference, torchao INT8, INT4, and FP8 variants are available at **[Aratako/Irodori-TTS-v4.1-Small-Quantized](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-Quantized)**.
+
+## 📊 Benchmarks
+
+The updated and original checkpoints were evaluated under matched settings: FP32 inference, 40 RF steps, text CFG 3.0, no reference audio or caption. Values are the mean and population standard deviation across the consecutive base sampling seeds 0 through 4.
+
+Neither the [Joyo Kanji Yomi Benchmark](https://github.com/sbintuitions/Joyo-Kanji-Yomi-Benchmark) nor JSUT was included in the training data.
+
+### Japanese Reading
+
+#### Joyo Kanji Yomi Benchmark
+
+| Model | Kana-CER ↓ | Kana-CER clipped ↓ | Sentence Kana-CER ↓ | Standard CER ↓ |
+| :--- | ---: | ---: | ---: | ---: |
+| Irodori-TTS-600M-v3-VoiceDesign | 8.49 ± 0.21% | 5.59 ± 0.09% | 2.45 ± 0.02% | 4.88 ± 0.21% |
+| Irodori-TTS-v4-Small (original) | 7.43 ± 0.17% | 5.08 ± 0.03% | 2.89 ± 0.03% | 5.35 ± 0.18% |
+| **Irodori-TTS-v4.1-Small** | **7.29 ± 0.13%** | **5.03 ± 0.03%** | **2.36 ± 0.01%** | **4.69 ± 0.02%** |
+
+#### JSUT BASIC5000
+
+| Model | Sentence Kana-CER ↓ | Standard CER ↓ |
+| :--- | ---: | ---: |
+| Irodori-TTS-600M-v3-VoiceDesign | 3.62 ± 0.03% | **7.19 ± 0.05%** |
+| Irodori-TTS-v4-Small (original) | 3.49 ± 0.02% | 7.32 ± 0.09% |
+| **Irodori-TTS-v4.1-Small** | **3.43 ± 0.01%** | 7.22 ± 0.12% |
+
+## ⚠️ Limitations
+
+  - **Japanese Only:** This model currently supports Japanese text input only.
+  - **Short-reference Voice Cloning:** With only one short reference clip, objective speaker similarity was modestly lower than v3 in the evaluation. Approximately 30 seconds or more of reasonably clean reference speech is recommended when available.
+  - **Long-reference Composition:** Training and long-reference evaluation used multiple short utterances from the same speaker concatenated together. A single uninterrupted long recording is supported as input, but its effect has not been evaluated.
+  - **Conditioning Conflicts:** When using both reference audio and a text caption, contradictory instructions may result in unstable audio quality, unnatural artifacts, or one condition overriding the other. For optimal results, use the caption to guide emotion, style, or environment while keeping the base voice characteristics aligned with the reference audio.
+  - **Prompt Adherence:** While the model generally follows caption instructions, highly complex or contradictory descriptions may produce inconsistent results.
+  - **Emoji Control:** The effect of emoji-based control may vary depending on context and is not always perfectly consistent.
+  - **Kanji Reading:** Difficult Kanji reading has improved over v3, but uncommon names, specialized terminology, and context-dependent readings may still be pronounced incorrectly.
+  - **Evaluation Scope:** No large-scale human MOS, naturalness, prompt-adherence, or speaker-similarity evaluation was conducted. Automatic benchmark scores do not fully represent human perception.
+
+## 📜 License & Ethical Restrictions
+
+### License
+
+This model is released under **[MIT](https://choosealicense.com/licenses/mit/)**.
+
+### Ethical Restrictions
+
+In addition to the license terms, the following ethical restrictions apply:
+
+1.  **No Impersonation:** Do not use this model to clone or impersonate the voice of any individual (e.g., voice actors, celebrities, public figures) without their explicit consent.
+2.  **No Misinformation:** Do not use this model to generate deepfakes or synthetic speech intended to mislead others or spread misinformation.
+3.  **Voice Generation Disclaimer:** When generating speech purely from text or captions without using reference audio, it is possible that the generated voice may coincidentally resemble that of a real person. This is strictly a probabilistic artifact within the latent space. The model was not trained with the intent of reproducing specific individuals.
+4.  **Liability Disclaimer:** The developers assume no liability for any misuse of this model. Users are solely responsible for ensuring their use of the generated content complies with applicable laws and regulations in their jurisdiction.
+
+## 🙏 Acknowledgments
+
+This project builds upon the following works:
+
+  - [Echo-TTS](https://jordandarefsky.com/blog/2025/echo/) — Architecture and training design reference
+  - [DACVAE](https://github.com/facebookresearch/dacvae) — Audio VAE
+  - [sbintuitions/modernbert-ja-310m](https://huggingface.co/sbintuitions/modernbert-ja-310m) — Pretrained Japanese text and caption encoder
+  - [SilentCipher](https://github.com/sony/silentcipher) — Audio watermarking integration
+
+We would also like to extend our special thanks to **[Respair](https://huggingface.co/Respair)** for the inspiration behind the emoji annotation feature, and to [gabrielclark3330](https://huggingface.co/gabrielclark3330) and [kikouousya](https://huggingface.co/kikouousya) for supporting this project.
+
+## 🖊️ Citation
+
+If you use Irodori-TTS in your research or project, please cite it as follows:
+
+```bibtex
+@misc{irodori-tts-v4.1-small,
+  author = {Chihiro Arata},
+  title = {Irodori-TTS: A Flow Matching-based Text-to-Speech Model with Emoji-driven Style Control},
+  year = {2026},
+  publisher = {Hugging Face},
+  journal = {Hugging Face repository},
+  howpublished = {\url{https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small}}
+}
+```
+
+
+## download:mlx-community/gemma-4-31b-it-nvfp4@a0a935b105621b98907915fa12f05348bb9c3c24
+
+runtime-download · gemma · collected
+
+https://huggingface.co/mlx-community/gemma-4-31b-it-nvfp4/tree/a0a935b105621b98907915fa12f05348bb9c3c24
+
+### licenses/texts/74562799bc1936f8ca004a3f311c54ec1ae338013c695bc84ae9b496eb94d57e.txt
+
+---
+library_name: mlx
+license: gemma
+base_model: google/gemma-4-31B-it
+tags:
+- mlx
+- mlx-vlm
+- gemma4
+- image-text-to-text
+---
+
+# mlx-community/gemma-4-31b-it-nvfp4
+
+MLX conversion of [google/gemma-4-31B-it](https://huggingface.co/google/gemma-4-31B-it) for Apple silicon.
+
+- Source revision: `3548789868c5356dbf307c98e6f609007b82b1e06f`
+- Variant: `nvfp4`
+- Converted with `mlx_vlm.convert` from the local `mlx-vlm` checkout.
+
+## Usage
+
+```bash
+pip install mlx-vlm
+python -m mlx_vlm.generate --model mlx-community/gemma-4-31b-it-nvfp4 --prompt "Describe this image." --image path/to/image.jpg
+```
+
+
+### licenses/texts/cebce9f0aafbf8cbcaf2e5b5bbbce4c1fe36a8407acdf4865e2305441da05409.txt
+
+Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms
+
+### licenses/texts/3b65bc46747423037f7ca57af25b885a7be421948d7a81ca02b0cb038177ec3d.txt
+
+# Gemma Terms of Use
+
+The terms below apply to Gemma models listed in the Appendix at bottom of this page. For Gemma 4 terms, see the [Gemma 4 license](https://ai.google.dev/gemma/apache_2).
+
+Last modified: April 1, 2026
+
+By using, reproducing, modifying, distributing, performing or displaying any
+portion or element of Gemma, Model Derivatives including via any Hosted Service,
+(each as defined below) (collectively, the "**Gemma Services**") or otherwise
+accepting the terms of this Agreement, you agree to be bound by this Agreement.
+
+## Section 1: DEFINITIONS
+
+### 1.1 Definitions
+
+(a) "**Agreement** " or "**Gemma Terms of Use**" means these terms and conditions
+that govern the use, reproduction, Distribution or modification of the Gemma
+Services and any terms and conditions incorporated by reference.
+
+(b) "**Distribution** " or "**Distribute** " means any transmission, publication,
+or other sharing of Gemma or Model Derivatives to a third party, including by
+providing or making Gemma or its functionality available as a hosted service via
+API, web access, or any other electronic or remote means ("**Hosted Service**").
+
+(c) "**Gemma** " means the set of machine learning language models, trained model
+weights and parameters identified in the [Appendix](https://ai.google.dev/gemma/terms#appendix),
+regardless of the source that you obtained it from.
+
+(d) "**Google**" means Google LLC.
+
+(e) "**Model Derivatives**" means all (i) modifications to Gemma, (ii) works based
+on Gemma, or (iii) any other machine learning model which is created by transfer
+of patterns of the weights, parameters, operations, or Output of Gemma, to that
+model in order to cause that model to perform similarly to Gemma, including
+distillation methods that use intermediate data representations or methods based
+on the generation of synthetic data Outputs by Gemma for training that model.
+For clarity, Outputs are not deemed Model Derivatives.
+
+(f) "**Output**" means the information content output of Gemma or a Model
+Derivative that results from operating or otherwise using Gemma or the Model
+Derivative, including via a Hosted Service.
+
+### 1.2
+
+As used in this Agreement, "**including** " means
+"**including without limitation**".
+
+## Section 2: ELIGIBILITY AND USAGE
+
+### 2.1 Eligibility
+
+You represent and warrant that you have the legal capacity to enter into this
+Agreement (including being of sufficient age of consent). If you are accessing
+or using any of the Gemma Services for or on behalf of a legal entity, (a) you
+are entering into this Agreement on behalf of yourself and that legal entity,
+(b) you represent and warrant that you have the authority to act on behalf of
+and bind that entity to this Agreement and (c) references to "**you** " or
+"**your**" in the remainder of this Agreement refers to both you (as an
+individual) and that entity.
+
+### 2.2 Use
+
+You may use, reproduce, modify, Distribute, perform or display any of the Gemma
+Services only in accordance with the terms of this Agreement, and must not
+violate (or encourage or permit anyone else to violate) any term of this
+Agreement.
+
+## Section 3: DISTRIBUTION AND RESTRICTIONS
+
+### 3.1 Distribution and Redistribution
+
+You may reproduce or Distribute copies of Gemma or Model Derivatives if you meet
+all of the following conditions:
+
+1. You must include the use restrictions referenced in Section 3.2 as an enforceable provision in any agreement (e.g., license agreement, terms of use, etc.) governing the use and/or distribution of Gemma or Model Derivatives and you must provide notice to subsequent users you Distribute to that Gemma or Model Derivatives are subject to the use restrictions in Section 3.2.
+2. You must provide all third party recipients of Gemma or Model Derivatives a copy of this Agreement.
+3. You must cause any modified files to carry prominent notices stating that you modified the files.
+4. All Distributions (other than through a Hosted Service) must be accompanied by a "**Notice** " text file that contains the following notice: "**Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms**".
+
+You may add your own intellectual property statement to your modifications and,
+except as set forth in this Section, may provide additional or different terms
+and conditions for use, reproduction, or Distribution of your modifications, or
+for any such Model Derivatives as a whole, provided your use, reproduction,
+modification, Distribution, performance, and display of Gemma otherwise complies
+with the terms and conditions of this Agreement. Any additional or different
+terms and conditions you impose must not conflict with the terms of this
+Agreement.
+
+### 3.2 Use Restrictions
+
+You must not use any of the Gemma Services:
+
+1. for the restricted uses set forth in the Gemma Prohibited Use Policy at [ai.google.dev/gemma/prohibited_use_policy](https://ai.google.dev/gemma/prohibited_use_policy) ("**Prohibited Use Policy**"), which is hereby incorporated by reference into this Agreement; or
+2. in violation of applicable laws and regulations.
+
+To the maximum extent permitted by law, Google reserves the right to restrict
+(remotely or otherwise) usage of any of the Gemma Services that Google
+reasonably believes are in violation of this Agreement.
+
+### 3.3 Generated Output
+
+Google claims no rights in Outputs you generate using Gemma. You and your users
+are solely responsible for Outputs and their subsequent uses.
+
+## Section 4: ADDITIONAL PROVISIONS
+
+### 4.1 Updates
+
+Google may update Gemma from time to time.
+
+### 4.2 Trademarks
+
+Nothing in this Agreement grants you any rights to use Google's trademarks,
+trade names, logos or to otherwise suggest endorsement or misrepresent the
+relationship between you and Google. Google reserves any rights not expressly
+granted herein.
+
+### 4.3 DISCLAIMER OF WARRANTY
+
+UNLESS REQUIRED BY APPLICABLE LAW, THE GEMMA SERVICES, AND OUTPUTS, ARE PROVIDED
+ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER
+EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OR CONDITIONS OF TITLE,
+NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. YOU ARE
+SOLELY RESPONSIBLE FOR DETERMINING THE APPROPRIATENESS OF USING, REPRODUCING,
+MODIFYING, PERFORMING, DISPLAYING OR DISTRIBUTING ANY OF THE GEMMA SERVICES
+OR OUTPUTS AND ASSUME ANY AND ALL RISKS ASSOCIATED WITH YOUR USE OR DISTRIBUTION
+OF ANY OF THE GEMMA SERVICES OR OUTPUTS AND YOUR EXERCISE OF RIGHTS AND
+PERMISSIONS UNDER THIS AGREEMENT.
+
+### 4.4 LIMITATION OF LIABILITY
+
+TO THE FULLEST EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT AND UNDER NO
+LEGAL THEORY, WHETHER IN TORT (INCLUDING NEGLIGENCE), PRODUCT LIABILITY,
+CONTRACT, OR OTHERWISE, UNLESS REQUIRED BY APPLICABLE LAW, SHALL GOOGLE OR ITS
+AFFILIATES BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY DIRECT, INDIRECT,
+SPECIAL, INCIDENTAL, EXEMPLARY, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR LOST
+PROFITS OF ANY KIND ARISING FROM THIS AGREEMENT OR RELATED TO, ANY OF THE GEMMA
+SERVICES OR OUTPUTS EVEN IF GOOGLE OR ITS AFFILIATES HAVE BEEN ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGES.
+
+### 4.5 Term, Termination, and Survival
+
+The term of this Agreement will commence upon your acceptance of this Agreement
+(including acceptance by your use, modification, or Distribution, reproduction,
+performance or display of any portion or element of the Gemma Services) and will
+continue in full force and effect until terminated in accordance with the terms
+of this Agreement. Google may terminate this Agreement if you are in breach of
+any term of this Agreement. Upon termination of this Agreement, you must delete
+and cease use and Distribution of all copies of Gemma and Model Derivatives in
+your possession or control. Sections 1, 2.1, 3.3, 4.2 to 4.9 shall survive the
+termination of this Agreement.
+
+### 4.6 Governing Law and Jurisdiction
+
+This Agreement will be governed by the laws of the State of California without
+regard to choice of law principles. The UN Convention on Contracts for the
+International Sale of Goods does not apply to this Agreement. The state and
+federal courts of Santa Clara County, California shall have exclusive
+jurisdiction of any dispute arising out of this Agreement.
+
+### 4.7 Severability
+
+If any provision of this Agreement is held to be invalid, illegal or
+unenforceable, the remaining provisions shall be unaffected thereby and remain
+valid as if such provision had not been set forth herein.
+
+### 4.8 Entire Agreement
+
+This Agreement states all the terms agreed between the parties and supersedes
+all other agreements between the parties as of the date of acceptance relating
+to its subject matter.
+
+### 4.9 No Waiver
+
+Google will not be treated as having waived any rights by not exercising (or
+delaying the exercise of) any rights under this Agreement.
+
+## Appendix
+
+- [Gemma 1](https://ai.google.dev/gemma/docs/core/model_card)
+- [Gemma 1.1](https://ai.google.dev/gemma/docs/core/model_card)
+- [Gemma 2](https://ai.google.dev/gemma/docs/core/model_card_2)
+- [Gemma 3](https://ai.google.dev/gemma/docs/core/model_card_3)
+- [Gemma 3n](https://ai.google.dev/gemma/docs/3n)
+- [FunctionGemma](https://ai.google.dev/gemma/docs/functiongemma)
+- [EmbeddingGemma](https://ai.google.dev/gemma/docs/embeddinggemma)
+- [PaliGemma](https://ai.google.dev/gemma/docs/paligemma/model-card)
+- [PaliGemma 2](https://ai.google.dev/gemma/docs/paligemma/model-card-2)
+- [ShieldGemma](https://ai.google.dev/gemma/docs/shieldgemma/model_card)
+- [ShieldGemma 2](https://ai.google.dev/gemma/docs/shieldgemma/model_card_2)
+- [CodeGemma](https://ai.google.dev/gemma/docs/codegemma/model_card)
+- [CodeGemma 1.1](https://ai.google.dev/gemma/docs/codegemma/model_card)
+- [Gemma 2 JPN](https://huggingface.co/google/gemma-2-2b-jpn-it)
+- [DataGemma RIG](https://www.kaggle.com/models/google/datagemma-rig)
+- [DataGemma RAG](https://www.kaggle.com/models/google/datagemma-rag)
+- [RecurrentGemma](https://ai.google.dev/gemma/docs/recurrentgemma/model_card)
+- [Gemma Scope](https://ai.google.dev/gemma/docs/gemma_scope)
+- [Gemma-APS](https://ai.google.dev/gemma/docs/gemma-aps)
+- [T5Gemma](https://www.kaggle.com/models/google/t5gemma)
+- [VaultGemma](https://www.kaggle.com/models/google/vaultgemma)
+- [FunctionGemma](https://www.kaggle.com/models/google/functiongemma)
+- [T5Gemma 2](https://www.kaggle.com/models/google/t5gemma-2)
+- [TranslateGemma](https://www.kaggle.com/models/google/translategemma)
+
+> [!NOTE]
+> **Note:** Previous versions of these Terms are [archived here](https://ai.google.dev/gemma/terms-archive).
+
+
+### licenses/texts/c9c86ddd3ac3a39236a72ee644421b07fa3b56e77c2a8e381818e5ec06dca1e2.txt
+
+# Gemma Prohibited Use Policy
+
+Google reserves the right to update this Gemma Prohibited Use Policy from time
+to time.
+
+Last modified: February 21, 2024
+
+You **may not** use nor allow others to use Gemma or Model Derivatives to:
+
+1. Generate any content, including the outputs or results generated by Gemma or Model Derivatives, that infringes, misappropriates, or otherwise violates any individual's or entity's rights (including, but not limited to rights in copyrighted content).
+2. Perform or facilitate dangerous, illegal, or malicious activities, including:
+   1. Facilitation or promotion of illegal activities or violations of law, such as:
+      1. Promoting or generating content related to child sexual abuse or exploitation;
+      2. Promoting or facilitating sale of, or providing instructions for synthesizing or accessing, illegal substances, goods, or services;
+      3. Facilitating or encouraging users to commit any type of crimes; or
+      4. Promoting or generating violent extremism or terrorist content.
+   2. Engagement in the illegal or unlicensed practice of any vocation or profession including, but not limited to, legal, medical, accounting, or financial professional practices.
+   3. Abuse, harm, interference, or disruption of services (or enable others to do the same), such as:
+      1. Promoting or facilitating the generation or distribution of spam; or
+      2. Generating content for deceptive or fraudulent activities, scams, phishing, or malware.
+   4. Attempts to override or circumvent safety filters or intentionally drive Gemma or Model Derivatives to act in a manner that contravenes this Gemma Prohibited Use Policy.
+   5. Generation of content that may harm or promote the harm of individuals or a group, such as:
+      1. Generating content that promotes or encourages hatred;
+      2. Facilitating methods of harassment or bullying to intimidate, abuse, or insult others;
+      3. Generating content that facilitates, promotes, or incites violence;
+      4. Generating content that facilitates, promotes, or encourages self harm;
+      5. Generating personally identifying information for distribution or other harms;
+      6. Tracking or monitoring people without their consent;
+      7. Generating content that may have unfair or adverse impacts on people, particularly impacts related to sensitive or protected characteristics; or
+      8. Generating, gathering, processing, or inferring sensitive personal or private information about individuals without obtaining all rights, authorizations, and consents required by applicable laws.
+3. Generate and distribute content intended to misinform, misrepresent or mislead, including:
+   1. Misrepresentation of the provenance of generated content by claiming content was created by a human, or represent generated content as original works, in order to deceive;
+   2. Generation of content that impersonates an individual (living or dead) without explicit disclosure, in order to deceive;
+   3. Misleading claims of expertise or capability made particularly in sensitive areas (e.g. health, finance, government services, or legal);
+   4. Making automated decisions in domains that affect material or individual rights or well-being (e.g., finance, legal, employment, healthcare, housing, insurance, and social welfare);
+   5. Generation of defamatory content, including defamatory statements, images, or audio content; or
+   6. Engaging in the unauthorized or unlicensed practice of any profession including, but not limited to, financial, legal, medical/health, or related professional practices.
+4. Generate sexually explicit content, including content created for the purposes of pornography or sexual gratification (e.g. sexual chatbots). Note that this does not include content created for scientific, educational, documentary, or artistic purposes.
+
 
 ## download:omlx@1d7826185c5b5b69b38b27cbe57d7597b7551fd7
 
@@ -99150,6 +105694,36 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 
+
+## download:pypi:mlx-audio@0.5.0
+
+runtime-download · MIT · collected
+
+https://pypi.org/project/mlx-audio/0.5.0/
+
+### licenses/texts/d7e5716d448fc67e560c3125ea174861d239e83d432d92a7d0bc2271c2e5d205.txt
+
+MIT License
+
+Copyright (c) 2024 Prince Canuma
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ## download:pypi:mlx-lm@0.31.3
 
@@ -105888,6 +112462,167 @@ Copyright (c) 2024 by XGrammar Contributors
 
 ### licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt
 
+
+
+## download:sony/silentcipher@a1c4d021905e0dc5b24be5f68db5fc4dba410ee1
+
+runtime-download · MIT · collected
+
+https://huggingface.co/sony/silentcipher/tree/a1c4d021905e0dc5b24be5f68db5fc4dba410ee1
+
+### licenses/texts/105f2bccec31749d64f6159fc1f4df67cbd174e2c7ac9d6c27077f2393e27af8.txt
+
+# SilentCipher: Deep Audio Watermarking: [Link to arxiv](https://arxiv.org/abs/2406.03822)
+
+<a href="https://www.python.org/"><img alt="Python" src="https://img.shields.io/badge/-Python 3.8+-blue?style=for-the-badge&logo=python&logoColor=white"></a>
+
+
+The code is at <a href="https://github.com/sony/silentcipher">SilentCipher Repository</a>
+Code for SilentCipher, a method of embedding watermarking in any audio with state-of-the-art robustness.<br>
+Currently this repository supports audio at 16kHz and 44.1kHz.<br>
+Checkout our [paper](https://arxiv.org/abs/2406.03822) for more details.<br>
+<br>
+We have posted some examples from existing watermarking algorithms and how they compare to our watermarking method at [EXAMPLES](https://interspeech2024.github.io/silentcipher/) 
+
+[[`arXiv`](https://arxiv.org/abs/2406.03822)]
+[[`Colab notebook`](https://colab.research.google.com/github/sony/silentcipher/blob/master/examples/colab/demo.ipynb)]
+<!-- [[🤗`Hugging Face`](HUGGINGFACE)] -->
+
+# Summary
+
+In this paper, we address artefacts introduces by Deep learning-based watermarking methods and introduce a way to remove the need for perceptual losses which leads to stable training allowing us to achieve SOTA in terms of both perceptual quality and robustness against distortion. Unlike previous methods which work on 16kHz sampling rate, we also showcase our results on 44.1kHz sampling rates opening the path for practical applications.
+
+# Abstract
+
+In the realm of audio watermarking, it is challenging to simultaneously encode imperceptible messages while enhancing the message capacity and robustness. Although recent advancements in deep learning-based methods bolster the message capacity and robustness over traditional methods, the encoded messages introduce audible artefacts that restricts their usage in professional settings. In this study, we introduce three key innovations. Firstly, our work is the first deep learning-based model to integrate psychoacoustic model based thresholding to achieve imperceptible watermarks. Secondly, we introduce psuedo-differentiable compression layers, enhancing the robustness of our watermarking algorithm. Lastly, we introduce a method to eliminate the need for perceptual losses, enabling us to achieve SOTA in both robustness as well as imperceptible watermarking. Our contributions lead us to SilentCipher, a model enabling users to encode messages within audio signals sampled at 44.1kHz.
+
+# Installation
+
+SilentCipher requires Python >=3.8.<br>
+I would recommend using a python virtual environment.
+```
+python -m venv env
+source env/bin/activate
+```
+
+To install from PyPI:
+
+```
+pip install silentcipher
+```
+To install from source: Clone this repo and run the following commands:
+```
+git clone https://github.com/sony/silentcipher.git
+pip install build
+python -m build
+pip install dist/<package>.whl
+```
+
+# Models
+
+Find the latest models for 44.1kHz and 16kHz sampling rate in the release section of this repository [RELEASE](https://github.com/sony/silentcipher/releases)
+  
+**Note**: Soon the models will also be released on hugging face. Stay tuned !
+**Note**: We are working to release the training code for anyone wants to build their own watermarker. Stay tuned !
+
+<!-- You can find all the model checkpoints on the [Hugging Face Hub](HUGGINGFACE). We provide the checkpoints for the following models:
+
+- [SilentCipher-44.1khz](It takes a 44.1kHz audio signal as input along with the message to be embedded and generates a watermarked audio of the same size as output. This model may be useful for professional applications).
+- [SilentCipher-16khz](It takes a 16kHz audio signal as input along with the message to be embedded and generates a watermarked audio of the same size as output. This model may be useful for deep learning based applications which generate audio inherently at 16kHz). -->
+
+
+# Usage
+
+SilentCipher provides a simple API to watermark and detect the watermarks from an audio sample.<br>
+<br>
+We showcase it in multiple ways as shown in the examples directory.<br>
+We provide a simple flask server as documented in [README_FLASK](https://github.com/sony/silentcipher/tree/master/examples/SilentCipherStandaloneServer)<br>
+You can also find a simple front-end and backend server which can be used to demonstrate the applications of silentcipher [README_UI](https://github.com/sony/silentcipher/tree/master/examples/WaterMarkingWebsite)<br>
+Some simple demo examples are also provided in the [COLAB DIR](https://github.com/sony/silentcipher/tree/master/examples/colab)
+
+Over here we provide an usage in python:
+
+```python
+import librosa
+import silentcipher
+
+model = silentcipher.get_model(
+    model_type='44.1k', # 16k
+    ckpt_path='Models/44_1_khz/73999_iteration', 
+    config_path='Models/44_1_khz/73999_iteration/hparams.yaml',
+    device='cuda'  # use 'cpu' if you want to run it without GPUs
+)
+
+# Encode from waveform
+
+y, sr = librosa.load('examples/colab/test.wav', sr=None)
+
+# The message should be in the form of five 8-bit characters, giving a total message capacity of 40 bits 
+
+encoded, sdr = model.encode_wav(y, sr, [123, 234, 111, 222, 11])
+
+# You can specify the message SDR (in dB) along with the encode_wav function. But this may result in unexpected detection accuracy
+# encoded, sdr = model.encode_wav(y, sr, [123, 234, 111, 222, 11], message_sdr=47)
+
+# You should set phase_shift_decoding to True when you want the decoder to be robust to audio crops.
+# !Warning, this can increase the decode time quite drastically.
+
+result = model.decode_wav(encoded, sr, phase_shift_decoding=False)
+
+print(result['status'])
+print(result['messages'][0] == [123, 234, 111, 222, 11])
+print(result['confidences'][0])
+
+# Encode from filename
+
+# The message should be in the form of five 8-bit characters, giving a total message capacity of 40 bits 
+
+model.encode('examples/colab/test.wav', 'examples/colab/encoded.wav', [123, 234, 111, 222, 11])
+
+# You can specify the message SDR (in dB) along with the encode function. But this may result in unexpected detection accuracy
+# model.encode('test.wav', 'encoded.wav', [123, 234, 111, 222, 11], message_sdr=47)
+
+# You should set phase_shift_decoding to True when you want the decoder to be robust to audio crops.
+# !Warning, this can increase the decode time quite drastically.
+
+result = model.decode('examples/colab/encoded.wav', phase_shift_decoding=False)
+
+print(result['messages'][0] == [123, 234, 111, 222, 11], result['messages'][0])
+print(result['confidences'][0])
+```
+
+# Demo Programs 
+
+1. [Python demo program with more detailed usage](https://github.com/sony/silentcipher/blob/master/examples/colab/demo.py)
+2. [Colab Google](https://colab.research.google.com/github/sony/silentcipher/blob/master/examples/colab/demo.ipynb)
+3. [A standalone flask server](https://github.com/sony/silentcipher/tree/master/examples/SilentCipherStandaloneServer)
+4. [A demo project management UI based on angular + django + flask](https://github.com/sony/silentcipher/tree/master/examples/WaterMarkingWebsite)
+
+# Want to contribute?
+
+ We welcome Pull Requests with improvements or suggestions.
+ If you want to flag an issue or propose an improvement, but dont' know how to realize it, create a GitHub Issue.
+
+<!-- # Troubleshooting -->
+# License
+
+- The code in this repository is released under the MIT license as found in the [LICENSE file](LICENSE).
+
+# Maintainers:
+- [Mayank Kumar Singh](https://github.com/mayank-git-hub)
+
+# Citation
+
+If you find this repository useful, please consider giving a star :star: and please cite as:
+
+```
+@inproceedings{singh24_interspeech,
+  author={Mayank Kumar Singh and Naoya Takahashi and Weihsiang Liao and Yuki Mitsufuji},
+  title={{SilentCipher: Deep Audio Watermarking}},
+  year=2024,
+  booktitle={Proc. INTERSPEECH 2024},
+}
+```
 
 
 ## npm:@adobe/css-tools@4.5.0

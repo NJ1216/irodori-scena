@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import os
 import sys
 import tempfile
@@ -14,14 +13,7 @@ sys.path.insert(0, str(ROOT))
 
 from server.app import deps  # noqa: E402
 from server.modules import project_container  # noqa: E402
-
-
-def digest(path: Path) -> str:
-    value = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(project_container.CHUNK_SIZE):
-            value.update(chunk)
-    return value.hexdigest()
+from tools.baseline_utils import sha256  # noqa: E402
 
 
 def inventory(root: Path) -> tuple[dict[str, str], int, int]:
@@ -45,7 +37,7 @@ def inventory(root: Path) -> tuple[dict[str, str], int, int]:
             if path.is_symlink():
                 raise ValueError(f"symbolic link is not supported: {relative}")
             if project_container._included(relative):
-                included[relative.as_posix()] = digest(path)
+                included[relative.as_posix()] = sha256(path)
             else:
                 excluded_count += 1
                 excluded_size += path.stat().st_size

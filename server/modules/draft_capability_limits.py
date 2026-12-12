@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 import json
+from server.modules.value_checks import is_int
 
 
 def target_context_for_memory(memory_gib: float | None) -> int:
@@ -18,7 +19,7 @@ def target_context_for_memory(memory_gib: float | None) -> int:
 def configured_model_limit(selected: dict[str, Any]) -> int | None:
     values: list[int] = []
     setting = (selected.get("settings") or {}).get("contextLimit")
-    if isinstance(setting, int) and not isinstance(setting, bool):
+    if is_int(setting):
         values.append(setting)
     path = (selected.get("localMetadata") or {}).get("path")
     if path:
@@ -32,7 +33,7 @@ def configured_model_limit(selected: dict[str, Any]) -> int | None:
             values.extend(
                 value
                 for value in candidates
-                if isinstance(value, int) and not isinstance(value, bool) and value >= 4096
+                if is_int(value, 4096)
             )
         except (OSError, ValueError, TypeError):
             pass

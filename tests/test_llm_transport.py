@@ -73,6 +73,44 @@ class LlmTransportTests(unittest.TestCase):
         self.assertEqual(context.category, "context_limit")
         self.assertNotIn("secret", str(llm_transport.classify_http_failure(503, "secret")))
 
+    def test_anthropic_prompt_too_long_is_a_context_overflow(self) -> None:
+        body = '{"type":"error","error":{"type":"invalid_request_error","message":"prompt is too long: 215000 tokens > 200000 maximum"}}'
+        failure = llm_transport.classify_http_failure(400, body)
+        self.assertEqual(failure.category, "context_limit")
+        self.assertEqual(str(failure), "モデルのContext上限を超えました。設定を確認してください。")
+
+    def test_a_schema_over_the_provider_limit_is_classified_as_an_unsupported_parameter(self) -> None:
+        for message in ("Schema is too complex for compilation.", "Too many parameters with union types: 17"):
+            body = '{"type":"error","error":{"type":"invalid_request_error","message":"' + message + '"}}'
+            with self.subTest(message=message):
+                self.assertEqual(llm_transport.classify_http_failure(400, body).category, "unsupported_parameter")
+        for status in (429, 503, 401):
+            self.assertNotEqual(llm_transport.classify_http_failure(status, "Schema is too complex").category,
+                                "unsupported_parameter")
+
+    def test_an_unclassified_failure_keeps_a_short_secret_free_reason_in_the_log_only(self) -> None:
+        body = ('{"type":"error","error":{"type":"invalid_request_error","message":"output_config.format.schema: '
+                "Invalid schema: Enum value 'A' does not match declared type for sk-ant-api03-abcdefghijkl" + "x" * 400
+                + '"}}')
+        with self.assertLogs(llm_transport.LOGGER, level="WARNING") as logs:
+            failure = llm_transport.classify_http_failure(400, body)
+        self.assertEqual(failure.category, "invalid_response")
+        self.assertEqual(str(failure), "LLMから不正な応答を受信しました。")
+        line = logs.output[0]
+        self.assertIn("HTTP 400", line)
+        self.assertIn("Enum value 'A' does not match declared type", line)
+        self.assertNotIn("abcdefghijkl", line)
+        self.assertLess(len(line), 420)
+        for body in ('{"error": {"message": "bad request api_key=abc123secret"}}',
+                     '{"error": {"message": "echo {\\"api_key\\": \\"abc123secret\\"}"}}',
+                     'x-api-key: abc123secret rejected', 'token=abc123secret; retry'):
+            with self.subTest(body=body), self.assertLogs(llm_transport.LOGGER, level="WARNING") as logs:
+                llm_transport.classify_http_failure(400, body)
+            self.assertNotIn("abc123secret", logs.output[0])
+            self.assertIn("[redacted]", logs.output[0])
+        with self.assertNoLogs(llm_transport.LOGGER, level="WARNING"):
+            llm_transport.classify_http_failure(429, body)
+
 
 if __name__ == "__main__":
     unittest.main()

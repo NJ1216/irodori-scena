@@ -6,6 +6,7 @@ import { isMeanFlowSelection } from "../shared/ttsSampling";
 import { ScriptCfgControls } from "./ScriptCfgControls";
 import { SpeakerCard } from "./SpeakerCard";
 import type { ScriptViewProps } from "./ScriptViewTypes";
+import { clamp } from "../shared/number";
 
 function lineActiveCastIds(line: DialogueLine): string[] {
   const current = selectedTake(line);
@@ -88,12 +89,12 @@ export function ScriptSpeakerRail({
   }, [project]);
   const commitLineGap = (raw: string) => {
     const value = Number(raw.replace(/秒/g, "").trim());
-    if (Number.isFinite(value)) onSettings({ lineGap: Math.max(0, Math.min(9999, value)) });
+    if (Number.isFinite(value)) onSettings({ lineGap: clamp(value, 0, 9999) });
     setEditingLineGap(false);
   };
   const commitSpeechRate = (raw: string) => {
     const value = Number(raw.replace(/倍/g, "").trim());
-    if (Number.isFinite(value)) onSettings({ speechRate: Math.max(0.5, Math.min(2.0, value)) });
+    if (Number.isFinite(value)) onSettings({ speechRate: clamp(value, 0.5, 2.0) });
     setEditingSpeechRate(false);
   };
   return (

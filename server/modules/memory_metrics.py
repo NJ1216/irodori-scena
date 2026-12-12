@@ -229,7 +229,7 @@ def memory_snapshot() -> dict[str, Any]:
     gpu_used = gpu_memory[0] if gpu_memory else topology.get("dedicatedUsedBytes")
     common = {
         "gpuUtilizationPercent": gpu_utilization if gpu_utilization is not None else topology.get("gpuUtilizationPercent"),
-        "sampledAt": int(time.time() * 1000),
+        "sampledAt": deps.now_ms(),
     }
     if topology["kind"] == "dedicated":
         vram_total = topology["dedicatedBytes"]

@@ -1,3 +1,4 @@
+import { clamp } from "./number";
 export const MASTER_VOLUME_KEY = "scena-master-volume-db";
 export const MASTER_MIN_DB = -60;
 export const MASTER_MAX_DB = 6;
@@ -6,7 +7,7 @@ export type StereoLevel = { left: number; right: number; leftSamplePeak: number;
 
 const silentLevel: StereoLevel = { left: -60, right: -60, leftSamplePeak: -60, rightSamplePeak: -60, leftPeak: -60, rightPeak: -60, active: false };
 export function dbToGain(db: MasterVolumeDb) {
-  return db === null ? 0 : 10 ** (Math.max(MASTER_MIN_DB, Math.min(MASTER_MAX_DB, db)) / 20);
+  return db === null ? 0 : 10 ** (clamp(db, MASTER_MIN_DB, MASTER_MAX_DB) / 20);
 }
 
 export function restoreMasterVolume(storage: Pick<Storage, "getItem"> = localStorage): MasterVolumeDb {
@@ -20,12 +21,12 @@ export function restoreMasterVolume(storage: Pick<Storage, "getItem"> = localSto
 export function rmsDb(samples: Float32Array) {
   if (!samples.length) return -60;
   const sum = samples.reduce((total, sample) => total + sample * sample, 0);
-  return Math.max(MASTER_MIN_DB, Math.min(MASTER_MAX_DB, 20 * Math.log10(Math.sqrt(sum / samples.length) || 0.001)));
+  return clamp(20 * Math.log10(Math.sqrt(sum / samples.length) || 0.001), MASTER_MIN_DB, MASTER_MAX_DB);
 }
 
 export function samplePeakDb(samples: Float32Array) {
   const peak = samples.reduce((maximum, sample) => Math.max(maximum, Math.abs(sample)), 0);
-  return Math.max(MASTER_MIN_DB, Math.min(MASTER_MAX_DB, 20 * Math.log10(peak || 0.001)));
+  return clamp(20 * Math.log10(peak || 0.001), MASTER_MIN_DB, MASTER_MAX_DB);
 }
 
 export class AudioEngine {
@@ -105,7 +106,7 @@ export class AudioEngine {
   }
 
   setVolume(value: MasterVolumeDb) {
-    this.volume = value === null ? null : Math.max(MASTER_MIN_DB, Math.min(MASTER_MAX_DB, value));
+    this.volume = value === null ? null : clamp(value, MASTER_MIN_DB, MASTER_MAX_DB);
     if (this.master) this.master.gain.value = dbToGain(this.volume);
     localStorage.setItem(MASTER_VOLUME_KEY, this.volume === null ? "-Infinity" : String(this.volume));
     this.volumeListeners.forEach((listener) => listener(this.volume));

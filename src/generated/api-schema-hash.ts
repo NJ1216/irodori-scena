@@ -1,1 +1,1 @@
-export const API_SCHEMA_HASH = "12ba0d277d48035901d647df192ac4f3aa685690a4c3bc5186cc14dc39e958a6" as const;
+export const API_SCHEMA_HASH = "8562bd13857941161f94442b6c7b8aa6c3f20e884f63535f5aa74d0913cda881" as const;

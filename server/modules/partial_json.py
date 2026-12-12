@@ -36,8 +36,10 @@ class JsonNode:
 
 
 class JsonScanner:
-    def __init__(self, content: str):
+    def __init__(self, content: str, *, key_before_colon: bool = False):
         self.content = content
+        # opt-in: a string value followed by ":" is the next key, so the member before it has no value
+        self.key_before_colon = key_before_colon
         self.index = 0
         self.nodes = 0
         self.decoder = json.JSONDecoder()
@@ -130,12 +132,16 @@ class JsonScanner:
             return
         self.index += 1
         child = self.value(depth + 1)
+        if self.key_before_colon and child.kind == "scalar" and isinstance(child.value, str):
+            self.whitespace()
+            if self.index < len(self.content) and self.content[self.index] == ":":
+                child = JsonNode("invalid")  # a string followed by a colon is the next key: this member's value never came
         if key.closed and isinstance(key.value, str):
             node.members.append((key.value, child))
 
 
-def scan_json_object(content: str) -> JsonNode:
-    scanner = JsonScanner(content)
+def scan_json_object(content: str, *, key_before_colon: bool = False) -> JsonNode:
+    scanner = JsonScanner(content, key_before_colon=key_before_colon)
     # Permit prose/fences surrounding a root object, but never a quoted lookalike.
     while scanner.index < len(content):
         if content[scanner.index] == '"':
@@ -154,26 +160,39 @@ def extract_partial_records(content: str) -> tuple[list[dict[str, Any]], bool]:
     return rows, not root.closed or not records.closed
 
 
+def _development_entries(root: JsonNode) -> list[tuple[str, JsonNode]]:
+    """(development ID, development) pairs of either dialogue shape: the `developments` array sent as one schema for
+    every packet, or the older object keyed by development ID. An array entry whose `id` is missing or unfinished has
+    no owner, so it is skipped."""
+    developments = root.fields().get("developments")
+    if developments is None or developments.kind != "array":
+        return list(root.members)
+    entries = []
+    for item in developments.items:
+        identity = item.fields().get("id") if item.kind == "object" else None
+        if identity is not None and identity.closed and isinstance(identity.value, str):
+            entries.append((identity.value.strip(), item))
+    return entries
+
+
 def extract_source_lines(content: str, source_ids: list[str]) -> tuple[list[dict[str, Any]], bool]:
+    """Each requested development's lines in the order written, repetitions included. A repeated line is not merged
+    into its first occurrence: merging made the following line follow the wrong speaker (two lines of one cast in a
+    row) and hid an exchange loop from the loop detector. A loop is cut where it starts instead
+    (draft_stream_recovery.cut_repeated_exchange)."""
     if not content.strip():
         return [], False
     root = scan_json_object(content)
     records, completed, seen_sources = [], set(), set()
-    for source, value in root.members:
+    for source, value in _development_entries(root):
         if source not in source_ids or value.kind != "object" or source in seen_sources:
             continue
         lines = value.fields().get("lines", JsonNode("invalid"))
         accepted = []
-        seen = set()
         for line in lines.items:
             row = line.materialize() if line.kind == "object" else {}
-            if not isinstance(row.get("text"), str):
-                continue
-            identity = (str(row.get("speaker", "")), row["text"])
-            if identity in seen:
-                continue
-            seen.add(identity)
-            accepted.append({**row, "source": source})
+            if isinstance(row.get("text"), str):
+                accepted.append({**row, "source": source})
         if accepted:
             seen_sources.add(source)
         state = value.fields().get("complete")

@@ -532,3 +532,42 @@
   max-width: 100%;
   transform: none;
 }
+.styleguide-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--scena-space-3);
+}
+/* The scope name tag and its menu are fixed to the viewport in the app; the catalog draws them in the page flow. */
+.styleguide-static-overlay {
+  display: grid;
+  gap: var(--scena-space-2);
+  justify-items: start;
+}
+.styleguide-static-overlay .scope-name,
+.styleguide-static-overlay .line-context-menu {
+  position: static;
+}
+.styleguide-line-sample {
+  max-width: var(--scena-expression-panel-width);
+}
+.styleguide-expression-palette {
+  box-sizing: border-box;
+  width: var(--scena-expression-panel-width);
+  max-width: 100%;
+  height: var(--scena-expression-panel-height-expression);
+}
+
+.styleguide-base-delivery-samples {
+  display: flex;
+  flex-direction: column;
+  gap: var(--scena-space-2);
+  max-width: var(--scena-expression-panel-width);
+}
+
+/* The empty label has zero width until the row is hovered; the catalog shows it as on hover. */
+.styleguide-base-delivery-samples .base-delivery-label.is-empty {
+  max-width: var(--scena-base-delivery-empty-width);
+}
+/* The variant bubble in the page flow instead of fixed to the viewport. */
+.styleguide-static-bubble {
+  position: static;
+}

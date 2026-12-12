@@ -4,6 +4,7 @@ import { isWindows } from "../shared/platform";
 import { additionFinished } from "./modelAddition";
 import { HfModelSearch } from "./HfModelSearch";
 import { useBuiltInLlmDialogModel, type Download } from "./useBuiltInLlmDialogModel";
+import { RecommendedLlmBox } from "./RecommendedLlmBox";
 
 const tagLabels: Record<HfFilterKind, string> = {
   publisher: "提供元",
@@ -107,7 +108,7 @@ function BuiltInFooter({
         <button type="button" className="secondary" disabled={busy} onClick={onClose}>
           {status && additionFinished(status) ? "閉じる" : "キャンセル"}
         </button>
-        {route === "hf" && <HfAdditionAction status={status} starting={startingDownload} selected={selected} needsToken={needsToken} token={token} onDownload={onDownload} onCancel={onCancel} />}
+        {(route === "hf" || (route === "start" && (startingDownload || !!status))) && <HfAdditionAction status={status} starting={startingDownload} selected={selected} needsToken={needsToken} token={token} onDownload={onDownload} onCancel={onCancel} />}
         {route === "local" && (
           <button type="button" className="primary" disabled={!selected} onClick={onRegister}>
             このモデルを登録
@@ -120,25 +121,34 @@ function BuiltInFooter({
 
 type DialogModel = ReturnType<typeof useBuiltInLlmDialogModel>;
 
-function BuiltInRouteBody({ model: m }: { model: DialogModel }) {
+function BuiltInRouteBody({ model: m, onOpenExternal }: { model: DialogModel; onOpenExternal?: () => void }) {
   if (m.route === "start") {
     return (
-      <div className="llm-route-cards">
-        <button type="button" onClick={() => m.setRoute("hf")}>
-          <strong>Hugging Faceから探す</strong>
-          <span>対応するモデルを検索して取得</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            m.setRoute("local");
-            void m.local.choose();
-          }}
-        >
-          <strong>{isWindows() ? "PC" : "Mac"}内のフォルダから選ぶ</strong>
-          <span>元ファイルは移動・複製しません</span>
-        </button>
-      </div>
+      <>
+        <RecommendedLlmBox state={m.recommendation} busy={m.busy} onDownload={m.downloadRecommended} onOpenExternal={onOpenExternal} />
+        <div className="llm-route-cards">
+          <button type="button" disabled={m.busy} onClick={() => m.setRoute("hf")}>
+            <strong>Hugging Faceから探す</strong>
+            <span>対応するモデルを検索して取得</span>
+          </button>
+          <button
+            type="button"
+            disabled={m.busy}
+            onClick={() => {
+              m.setRoute("local");
+              void m.local.choose();
+            }}
+          >
+            <strong>{isWindows() ? "PC" : "Mac"}内のフォルダから選ぶ</strong>
+            <span>元ファイルは移動・複製しません</span>
+          </button>
+        </div>
+        {m.search.message && (
+          <p className="subtle" role="status">
+            {m.search.message}
+          </p>
+        )}
+      </>
     );
   }
   return (
@@ -221,14 +231,14 @@ function BuiltInRouteBody({ model: m }: { model: DialogModel }) {
   );
 }
 
-export function BuiltInLlmDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (name: string) => Promise<void> }) {
+export function BuiltInLlmDialog({ onClose, onAdded, onOpenExternal }: { onClose: () => void; onAdded: (name: string) => Promise<void>; onOpenExternal?: () => void }) {
   const m = useBuiltInLlmDialogModel(onAdded);
   const selected = m.route === "hf" ? m.search.selected : m.local.selected;
   return (
     <ModalBackdrop onClose={onClose} disabled={m.busy}>
       <section className="modal llm-setting-dialog" role="dialog" aria-modal="true" aria-labelledby="built-in-title">
         <DialogHeader title="SCENA内蔵LLMにモデルを追加" titleId="built-in-title" />
-        <BuiltInRouteBody model={m} />
+        <BuiltInRouteBody model={m} onOpenExternal={onOpenExternal} />
         <BuiltInFooter
           key={m.route}
           route={m.route}

@@ -1,12 +1,19 @@
-import { primaryModifier } from "../shared/platform";
-/* eslint-disable react-hooks/immutability -- This component synchronizes controlled drafts, imperative media, or stable lifecycle owners at explicit boundaries. */
-import { Fragment, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { LinePronunciation } from "../../types";
+import { useModelCapabilities } from "../shared/useModelCapabilities";
+import { AnnotatedText } from "./AnnotatedText";
 import { codePoints, normalizeLinePronunciations } from "./linePronunciations";
-import { editorText, selectionOffsets } from "./editorSelection";
+import { tagAlreadyAt, wrapScope } from "../expression/expressionInsert";
+import { editorText, placeEditorSelection, selectedEditorText, selectionOffsets, widenToRubyBases } from "./editorSelection";
+import { clearKeptRange, keepRangeSelectedAfterEdit } from "./selectionAfterEdit";
+import { groupHistoryRecords } from "./lineTextLocalHistory";
+import { handleLineEditorKey } from "./lineEditorKeys";
+import { useChipEditing } from "./useChipEditing";
 import { useEmojiHover } from "./useEmojiHover";
 import { useLineTextEditing } from "./useLineTextEditing";
+import { ScopeName } from "./ScopeName";
+import { useScopeName } from "./useScopeName";
 import { useRubyEditing, type EditorSelection, type RubyPopoverState } from "./useRubyEditing";
 
 export type LineTextEditorElement = HTMLDivElement;
@@ -17,66 +24,6 @@ function revealSelectionAtPointer(root: HTMLElement, value: string, clientX: num
   const { left, right, top, bottom } = selected.rect;
   if (clientX < left || clientX > right || clientY < top || clientY > bottom + 10) return;
   show({ ...selected, text: codePoints(value).slice(selected.start, selected.end).join("") });
-}
-
-function selectedEditorText(root: HTMLElement) {
-  const selection = window.getSelection();
-  if (!selection?.rangeCount || !root.contains(selection.anchorNode) || !root.contains(selection.focusNode)) return null;
-  const fragment = selection.getRangeAt(0).cloneContents();
-  const container = document.createElement("div");
-  container.append(fragment);
-  return editorText(container);
-}
-
-function commitsLineOnEnter(event: ReactKeyboardEvent<HTMLDivElement>, composing: boolean) {
-  return event.key === "Enter" && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey && !composing && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229;
-}
-
-function RubyToken({ item, base, onEdit }: { item: LinePronunciation; base: string; onEdit: (item: LinePronunciation, target: HTMLElement) => void }) {
-  const naturalCapacity = Math.max(1, codePoints(base).length * 2);
-  const readingLength = Math.max(1, codePoints(item.reading).length);
-  const scale = Math.max(2 / 3, Math.min(1, naturalCapacity / readingLength));
-  const readingStyle = {
-    "--ruby-scale": scale,
-    "--ruby-layout-width": `${readingLength * scale}em`,
-  } as React.CSSProperties;
-  return (
-    <ruby
-      data-pronunciation-id={item.id}
-      onClick={(event) => {
-        event.stopPropagation();
-        onEdit(item, event.currentTarget);
-      }}
-    >
-      <span className="ruby-base">{base}</span>
-      <rt contentEditable={false}>
-        <span className="ruby-reading" style={readingStyle}>
-          {item.reading}
-        </span>
-      </rt>
-    </ruby>
-  );
-}
-
-function RubyText({ text, values, onEdit }: { text: string; values: LinePronunciation[]; onEdit: (item: LinePronunciation, target: HTMLElement) => void }) {
-  const points = codePoints(text);
-  let cursor = 0;
-  return (
-    <>
-      {values.map((item) => {
-        const plain = points.slice(cursor, item.start).join("");
-        const base = points.slice(item.start, item.end).join("");
-        cursor = item.end;
-        return (
-          <Fragment key={item.id}>
-            {plain}
-            <RubyToken item={item} base={base} onEdit={onEdit} />
-          </Fragment>
-        );
-      })}
-      {points.slice(cursor).join("")}
-    </>
-  );
 }
 
 function RubyPopover({ popover, reading, onReading, onSave, onClose, onDelete }: { popover: RubyPopoverState; reading: string; onReading: (value: string) => void; onSave: () => void; onClose: () => void; onDelete: () => void }) {
@@ -115,6 +62,7 @@ export function EmojiTextArea({
   onCommit,
   onTextFocus,
   onNotice,
+  lead,
 }: {
   value: string;
   pronunciations?: LinePronunciation[];
@@ -122,15 +70,22 @@ export function EmojiTextArea({
   onCommit: () => void;
   onTextFocus: (element: LineTextEditorElement) => void;
   onNotice?: (message: string) => void;
+  /** Drawn inline before the first character but outside the editable element, so it never enters the raw-text mapping. */
+  lead?: ReactNode;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const normalized = useMemo(() => normalizeLinePronunciations(value, pronunciations), [pronunciations, value]);
-  const { editor, composing, changeLocally, restoreLocalHistory, input, onCompositionStart, onCompositionEnd, onBeforeInput } = useLineTextEditing(value, normalized, onChange);
+  const { expressionControl } = useModelCapabilities();
+  const { editor, composing, endComposition, deleteRange, replaceRange, changeLocally, restoreLocalHistory, input, onCompositionStart, onCompositionEnd, onBeforeInput } = useLineTextEditing(value, normalized, onChange);
   const ruby = useRubyEditing({ value, normalized, editor, wrap, composing, changeLocally, onCommit, onNotice });
   const emoji = useEmojiHover();
-  const renderKey = value + "\\u0000" + normalized.map((item) => item.id + ":" + item.start + ":" + item.end + ":" + item.reading).join("|");
+  const renderKey = expressionControl + ":" + value + "\\u0000" + normalized.map((item) => item.id + ":" + item.start + ":" + item.end + ":" + item.reading).join("|");
+  const chipEditing = useChipEditing(editor, composing, replaceRange);
+  const scopeName = useScopeName(editor, composing, expressionControl, renderKey, replaceRange);
+  const keyActions = { composing, deleteRange, restoreLocalHistory, ruby };
   return (
     <div ref={wrap} className="line-text-editor-wrap">
+      {lead}
       <div
         key={renderKey}
         ref={editor}
@@ -141,38 +96,26 @@ export function EmojiTextArea({
         aria-multiline="true"
         data-placeholder="台詞を入力…"
         onFocus={(event) => onTextFocus(event.currentTarget)}
+        onMouseDown={endComposition}
         onMouseUp={ruby.rememberSelection}
         onKeyUp={(event) => {
           if (event.shiftKey) ruby.rememberSelection();
         }}
-        onKeyDown={(event) => {
-          if (commitsLineOnEnter(event, composing.current)) {
-            event.preventDefault();
-            event.currentTarget.blur();
-            return;
-          }
-          if (primaryModifier(event) && !event.altKey && event.code === "KeyZ" && !composing.current) {
-            event.preventDefault();
-            ruby.clearSelection();
-            ruby.setPopover(null);
-            restoreLocalHistory(event.shiftKey ? "redo" : "undo");
-            return;
-          }
-          if (primaryModifier(event) && !event.altKey && !event.shiftKey && event.code === "KeyR") {
-            event.preventDefault();
-            ruby.openKeyboardSelection();
-          }
-        }}
+        onKeyDown={(event) => handleLineEditorKey(event, keyActions)}
         onMouseMove={(event) => {
           emoji.showEmojiAtPointer(event);
           revealSelectionAtPointer(event.currentTarget, value, event.clientX, event.clientY, ruby.showPointerSelection);
         }}
         onMouseLeave={emoji.hideEmoji}
         onCompositionStart={onCompositionStart}
-        onCompositionEnd={onCompositionEnd}
+        onCompositionEnd={(event) => {
+          if (chipEditing.finishComposition(event.data)) endComposition();
+          else onCompositionEnd();
+        }}
         onInput={input}
         onBeforeInput={(event) => onBeforeInput(event.currentTarget)}
         onBlur={() => {
+          endComposition();
           if (!ruby.popover) onCommit();
         }}
         onCopy={(event) => {
@@ -182,12 +125,10 @@ export function EmojiTextArea({
             event.clipboardData.setData("text/plain", selected);
           }
         }}
-        onPaste={(event) => {
-          event.preventDefault();
-          document.execCommand("insertText", false, event.clipboardData.getData("text/plain"));
-        }}
+        onCut={chipEditing.onCut}
+        onPaste={chipEditing.onPaste}
       >
-        <RubyText text={value} values={normalized} onEdit={ruby.edit} />
+        <AnnotatedText text={value} values={normalized} expressionControl={expressionControl} onEditRuby={ruby.edit} />
       </div>
       {ruby.selection &&
         ruby.showSelectionAction &&
@@ -200,6 +141,7 @@ export function EmojiTextArea({
           document.body,
         )}
       {ruby.popover && <RubyPopover popover={ruby.popover} reading={ruby.reading} onReading={ruby.setReading} onSave={ruby.save} onClose={() => ruby.setPopover(null)} onDelete={ruby.remove} />}
+      {scopeName && <ScopeName {...scopeName} />}
       {emoji.emojiTooltip}
     </div>
   );
@@ -208,6 +150,12 @@ export function EmojiTextArea({
 // eslint-disable-next-line react-refresh/only-export-components
 export function insertIntoLineEditor(element: LineTextEditorElement, text: string) {
   element.focus();
+  // A caret inside a ruby word moves to the word's end first: inserting inside the base would drop the reading.
+  const selected = selectionOffsets(element);
+  if (selected && selected.start === selected.end) {
+    const widened = widenToRubyBases(element, selected.start, selected.end);
+    if (widened.start !== selected.start) placeEditorSelection(element, widened.start);
+  }
   document.execCommand("insertText", false, text);
 }
 
@@ -218,4 +166,74 @@ export function insertIntoLineEditorAtRange(element: LineTextEditorElement, text
   selection?.removeAllRanges();
   selection?.addRange(range);
   document.execCommand("insertText", false, text);
+}
+
+/** The editor remounts when its text changes, so after an edit the live element is the focused one. */
+function liveLineEditor(element: LineTextEditorElement): LineTextEditorElement {
+  if (element.isConnected) return element;
+  const active = document.activeElement;
+  return (active instanceof HTMLElement ? active.closest<LineTextEditorElement>(".line-text-editor") : null) ?? element;
+}
+
+/**
+ * Wraps the current selection (or a caret) in <scope>…</scope> by two insertions, so ruby readings inside the selection survive.
+ * Both insertions are one undo step. The selection widens to whole ruby bases. Returns "refused" and leaves the text untouched when the same scope
+ * would be nested or when the edit cannot be completed (a half-done wrap is rolled back).
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function wrapSelectionInLineEditor(element: LineTextEditorElement, scope: string): "wrapped" | "refused" {
+  const open = `<${scope}>`;
+  const close = `</${scope}>`;
+  const text = editorText(element);
+  const points = codePoints(text);
+  const selected = selectionOffsets(element) ?? { start: points.length, end: points.length };
+  const { start, end } = widenToRubyBases(element, selected.start, selected.end);
+  const toUnits = (offset: number) => points.slice(0, offset).join("").length;
+  const result = wrapScope(text, toUnits(start), toUnits(end), scope);
+  if ("refused" in result) return "refused";
+  const startPoint = codePoints(text.slice(0, result.selStart - open.length)).length;
+  const endPoint = codePoints(text.slice(0, result.selEnd - open.length)).length;
+  element.focus({ preventScroll: true });
+  // Keep the wrapped text selected (after the editor is rebuilt) so the next palette tag applies to the same range; asked for only once the wrap can no longer be refused.
+  const keepRange = () => {
+    if (endPoint > startPoint) keepRangeSelectedAfterEdit(result.text, startPoint + codePoints(open).length, endPoint + codePoints(open).length);
+  };
+  return groupHistoryRecords(() => {
+    if (!placeEditorSelection(element, endPoint)) return "refused";
+    document.execCommand("insertText", false, close);
+    const editor = liveLineEditor(element);
+    if (placeEditorSelection(editor, startPoint)) {
+      keepRange();
+      document.execCommand("insertText", false, open);
+      return "wrapped";
+    }
+    clearKeptRange();
+    // Roll back the closing tag so no orphan is left behind.
+    const closeLength = codePoints(close).length;
+    if (placeEditorSelection(editor, endPoint, endPoint + closeLength)) document.execCommand("delete");
+    return "refused";
+  });
+}
+
+/**
+ * Inserts a square-bracket tag from the palette. With a caret it goes in at the caret. With a selected range it goes in at the start of the range and the same
+ * text stays selected after it (the selection is never replaced), so several tags can be applied to one range in a row. A tag already in the run of tags at that
+ * position is not added again: "duplicate" is returned and nothing, selection included, is touched.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function insertTagInLineEditor(element: LineTextEditorElement, tagText: string): "inserted" | "duplicate" | "refused" {
+  const text = editorText(element);
+  const points = codePoints(text);
+  const selected = selectionOffsets(element) ?? { start: points.length, end: points.length };
+  // A start inside a ruby word moves to the word's edge (before it for a range, after it for a caret), so the reading survives.
+  const { start } = widenToRubyBases(element, selected.start, selected.end);
+  const end = selected.start === selected.end ? start : selected.end;
+  const at = points.slice(0, start).join("").length;
+  if (tagAlreadyAt(text, at, tagText)) return "duplicate";
+  const length = codePoints(tagText).length;
+  element.focus({ preventScroll: true });
+  if (!placeEditorSelection(element, start)) return "refused";
+  if (start !== end) keepRangeSelectedAfterEdit(text.slice(0, at) + tagText + text.slice(at), start + length, end + length);
+  document.execCommand("insertText", false, tagText);
+  return "inserted";
 }

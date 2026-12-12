@@ -1,7 +1,10 @@
 from __future__ import annotations
 
-from server.app_deps import Any, Callable, http, json, time, urllib, urlsplit
+from typing import NoReturn
+
+from server.app_deps import Any, Callable, http, json, urllib, urlsplit
 from server.registry import deps
+from server.modules.value_checks import is_int
 from server.modules.windows_external_memory import windows_accelerator_handoff
 
 
@@ -17,8 +20,9 @@ def lmstudio_api_root(base_url: str) -> str:
 
 
 def _native_error(detail: str = "") -> RuntimeError:
-    suffix = f" ({detail[-500:]})" if detail else ""
-    return RuntimeError(f"{NATIVE_API_REQUIRED}{suffix}")
+    if detail:  # the cause is for the server log; the screen only gets the fixed instruction
+        deps.log_failure_detail("LM Studio native v1 API unavailable", detail)
+    return RuntimeError(NATIVE_API_REQUIRED)
 
 
 def _native_json_request(url: str, *, headers: dict[str, str]) -> dict[str, Any]:
@@ -32,9 +36,9 @@ def _native_json_request(url: str, *, headers: dict[str, str]) -> dict[str, Any]
         detail = error.read().decode("utf-8", errors="replace")
         if error.code in {404, 405}:
             raise _native_error(detail) from error
-        raise RuntimeError(f"LM Studio native v1 API error {error.code}: {detail[-600:]}") from error
+        raise deps.classify_http_failure(error.code, detail, stage="model list") from error
     except (OSError, ValueError) as error:
-        raise RuntimeError(f"LM Studio native v1 API に接続できません: {error}") from error
+        raise deps.connection_failure(error) from error
     if not isinstance(payload, dict):
         raise _native_error("モデル一覧の応答形式を確認できません。")
     return payload
@@ -55,7 +59,7 @@ def _is_llm(item: dict[str, Any]) -> bool:
 
 
 def _positive_context(value: Any) -> int | None:
-    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 4096 else None
+    return value if is_int(value, 4096) else None
 
 
 def _loaded_context(item: dict[str, Any]) -> int | None:
@@ -90,6 +94,10 @@ def list_lmstudio_models(request: Any) -> list[str]:
 def lmstudio_context_length(request: Any, *, system: str = "", user: dict[str, Any] | None = None,
                             max_tokens: int = 0) -> int:
     profile = deps.active_draft_capability_profile()
+    if request.provider == "lmstudio" and isinstance(profile, dict) and isinstance(profile.get("contextCeiling"), int):
+        # Inside a job every call sends the job's ceiling: LM Studio reloads the model when context_length changes
+        # between calls (unverified here), which would drop the loaded prefix. A one-off call keeps its own tier.
+        return int(profile["contextCeiling"])
     if profile is None and user is not None:
         profile = deps.select_call_context(request, system=system, user=user, max_tokens=max_tokens)
     if request.provider == "lmstudio" and isinstance(profile, dict) and isinstance(profile.get("effectiveContext"), int):
@@ -100,6 +108,26 @@ def lmstudio_context_length(request: Any, *, system: str = "", user: dict[str, A
     requested = deps.target_context_for_memory(deps.local_memory_gib())
     effective = min(requested, model_limit) if model_limit else requested
     return min(effective, running_limit) if running_limit else effective
+
+
+def _raise_native_http_error(status: int, detail: str) -> NoReturn:
+    """Turn a failed native chat response into the error a user acts on, shrinking the context when it overflowed."""
+    if status in {404, 405}:
+        raise _native_error(detail)
+    deps.reduce_ollama_context(deps.active_draft_capability_profile(), detail)
+    raise deps.classify_http_failure(status, detail)
+
+
+def retry_after_context_change(call: Callable[[], Any]) -> Any:
+    """Run one native call; when it fails after the capability profile's effective context changed, run it once more."""
+    profile = deps.active_draft_capability_profile()
+    before = profile.get("effectiveContext") if profile else None
+    try:
+        return call()
+    except RuntimeError:
+        if not profile or profile.get("effectiveContext") == before:
+            raise
+        return call()
 
 
 def _native_payload(request: Any, *, system: str, user: dict[str, Any], max_tokens: int, sampling: dict[str, Any], stream: bool) -> dict[str, Any]:
@@ -124,7 +152,7 @@ def _native_usage(payload: Any) -> int | None:
         return None
     input_tokens = stats.get("input_tokens")
     output_tokens = stats.get("total_output_tokens")
-    if all(isinstance(value, int) and not isinstance(value, bool) and value >= 0 for value in (input_tokens, output_tokens)):
+    if is_int(input_tokens, 0) and is_int(output_tokens, 0):
         return int(input_tokens) + int(output_tokens)
     return None
 
@@ -164,11 +192,7 @@ def lmstudio_json_completion(request: Any, *, system: str, user: dict[str, Any],
         response_body = response.read()
         deps._raise_if_draft_cancelled(should_cancel)
         if response.status >= 400:
-            detail = response_body.decode("utf-8", errors="replace")
-            if response.status in {404, 405}:
-                raise _native_error(detail)
-            deps.reduce_ollama_context(deps.active_draft_capability_profile(), detail)
-            raise RuntimeError(f"LM Studio native v1 API error {response.status}: {detail[-1000:]}")
+            _raise_native_http_error(response.status, response_body.decode("utf-8", errors="replace"))
         payload = json.loads(response_body.decode("utf-8"))
         return _native_content(payload), _remember_native_usage(payload)
     except deps.GenerationCancelled:
@@ -176,7 +200,7 @@ def lmstudio_json_completion(request: Any, *, system: str, user: dict[str, Any],
     except (OSError, ValueError, http.client.HTTPException) as error:
         if should_cancel and should_cancel():
             raise deps.GenerationCancelled("台本生成をキャンセルしました。") from error
-        raise RuntimeError(f"LM Studio native v1 API に接続できません: {error}") from error
+        raise deps.connection_failure(error) from error
     finally:
         if connection is not None:
             deps.close_openai_http_post(connection)
@@ -205,16 +229,11 @@ def lmstudio_stream_text_completion(request: Any, *, system: str, user: dict[str
     content = ""
     usage: int | None = None
     event_name = ""
-    last_reported_length = 0
-    last_reported_at = 0.0
+    publisher = deps.StreamPublisher(on_progress, loop_detector)
     try:
         connection, response = deps.openai_http_post(f"{lmstudio_api_root(request.base_url)}/chat", body=body, headers=deps.request_headers(request.api_key), should_cancel=should_cancel)
         if response.status >= 400:
-            detail = response.read().decode("utf-8", errors="replace")
-            if response.status in {404, 405}:
-                raise _native_error(detail)
-            deps.reduce_ollama_context(deps.active_draft_capability_profile(), detail)
-            raise RuntimeError(f"LM Studio native v1 API error {response.status}: {detail[-1000:]}")
+            _raise_native_http_error(response.status, response.read().decode("utf-8", errors="replace"))
         if "text/event-stream" not in str(response.headers.get("content-type", "")).lower():
             payload = json.loads(response.read().decode("utf-8"))
             content = _native_content(payload)
@@ -236,14 +255,7 @@ def lmstudio_stream_text_completion(request: Any, *, system: str, user: dict[str
             if not delta:
                 continue
             content += delta
-            now = time.monotonic()
-            if on_progress and (len(content) - last_reported_length >= 256 or now - last_reported_at >= 0.25):
-                on_progress(content)
-                last_reported_length, last_reported_at = len(content), now
-            if loop_detector:
-                reason = loop_detector(content)
-                if reason:
-                    raise deps.DraftStreamLoopError(reason, content)
+            publisher.push(content)
         if not content.strip():
             raise _native_error("ストリーミング応答の message.delta を確認できません。")
         return content, usage
@@ -254,5 +266,5 @@ def lmstudio_stream_text_completion(request: Any, *, system: str, user: dict[str
 
 deps.register(__name__, [
     "NATIVE_API_REQUIRED", "list_lmstudio_models", "lmstudio_context_length", "lmstudio_json_completion",
-    "lmstudio_runtime_details", "lmstudio_stream_text_completion", "lmstudio_api_root",
+    "lmstudio_runtime_details", "lmstudio_stream_text_completion", "lmstudio_api_root", "retry_after_context_change",
 ])

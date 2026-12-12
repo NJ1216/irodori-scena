@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from server.app_deps import threading, Any, Header, HTTPException, StreamingResponse
+from server.app_deps import threading, Any, Header, HTTPException
 from server.registry import deps
 from server.modules.job_publication import public_job
+from server.modules.progress_events import sse_response
 
 
 def _public(job: dict[str, Any]) -> dict[str, Any]:
@@ -64,7 +65,7 @@ def _run(job_id: str, request) -> None:
             })
         _publish(job_id)
     except Exception as error:
-        detail = error.detail if isinstance(error, HTTPException) else str(error)
+        detail = deps.user_facing_message(RuntimeError(str(error.detail)) if isinstance(error, HTTPException) else error)
         with deps.PROFILE_SUGGESTION_JOBS_LOCK:
             job = deps.PROFILE_SUGGESTION_JOBS[job_id]
             job.update({"status": "failed", "phase": "failed", "message": "キャスト設定を提案できませんでした。",
@@ -112,10 +113,7 @@ def cancel_profile_suggestion_job(job_id: str) -> dict[str, Any]:
 
 @deps.app.get("/api/characters/profile-suggestion/jobs/{job_id}/events")
 def stream_profile_suggestion_job(job_id: str, last_event_id: str | None = Header(default=None, alias="Last-Event-ID")):
-    _snapshot(job_id)
-    sequence = int(last_event_id) if last_event_id and last_event_id.isdigit() else 0
-    return StreamingResponse(deps.stream_progress(_snapshot, job_id, sequence), media_type="text/event-stream",
-                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+    return sse_response(_snapshot, job_id, last_event_id)
 
 
 deps.register(__name__, ["cancel_profile_suggestion_job", "get_profile_suggestion_job", "start_profile_suggestion_job"])

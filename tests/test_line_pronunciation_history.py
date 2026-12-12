@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import scena_test_isolation  # noqa: F401
+from scena_test_isolation import patched_project_roots
+import hashlib
 import json
 import tempfile
 import unittest
@@ -9,27 +11,13 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 
+from pronunciation_history_case import PronunciationHistoryCase
 from server.app import app as _app  # noqa: F401
 from server.modules import constants
 from server.modules import history
 
 
-class LinePronunciationHistoryTests(unittest.TestCase):
-    def _change(self, project_file: Path, pronunciations: list[dict[str, str]]) -> None:
-        before = history.capture_history_before("script")
-        self._write(project_file, pronunciations)
-        history.commit_history("script", before)
-
-    @staticmethod
-    def _write(project_file: Path, pronunciations: list[dict[str, str]]) -> None:
-        project_file.write_text(
-            json.dumps({"scenes": [{"lines": [{"pronunciations": pronunciations}]}]}), encoding="utf-8"
-        )
-
-    @staticmethod
-    def _read(project_file: Path) -> list[dict[str, str]]:
-        return json.loads(project_file.read_text(encoding="utf-8"))["scenes"][0]["lines"][0]["pronunciations"]
-
+class LinePronunciationHistoryTests(PronunciationHistoryCase):
     def test_cast_undo_preserves_audio_generated_after_cast_deletion(self) -> None:
         self.addCleanup(history.begin_history_session)
         with tempfile.TemporaryDirectory() as directory:
@@ -43,12 +31,13 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             global_file.write_text("[]", encoding="utf-8")
             project_file.write_text(json.dumps({"revision": 1, "characters": [{"id": "cast"}], "scenes": []}), encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
-                patch.object(constants, "GLOBAL_MEDIA_ROOT", global_media_root),
-                patch.object(constants, "GLOBAL_CHARACTERS_FILE", global_file),
+                patched_project_roots(
+                    root,
+                    project_file,
+                    media_root,
+                    GLOBAL_MEDIA_ROOT=global_media_root,
+                    GLOBAL_CHARACTERS_FILE=global_file,
+                ),
             ):
                 history.begin_history_session()
                 before = history.capture_history_before("characters")
@@ -78,10 +67,7 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             for take in takes:
                 take.write_bytes(b"old")
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
+                patched_project_roots(root, project_file, media_root),
             ):
                 history.begin_history_session()
                 project_file.write_text(json.dumps({"revision": 1, "rates": [1, 1, 1]}), encoding="utf-8")
@@ -110,10 +96,7 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             media_root = root / "media"
             media_root.mkdir()
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
+                patched_project_roots(root, project_file, media_root),
             ):
                 history.begin_history_session()
                 project_file.write_text('{"revision":1}', encoding="utf-8")
@@ -159,7 +142,7 @@ class LinePronunciationHistoryTests(unittest.TestCase):
                 snapshot = history.capture_history_before("pronunciation")
 
                 self.assertEqual(
-                    snapshot["files"]["project.json"], history.hashlib.sha256(project_file.read_bytes()).hexdigest()
+                    snapshot["files"]["project.json"], hashlib.sha256(project_file.read_bytes()).hexdigest()
                 )
 
     def test_script_history_preserves_global_casts_dictionary_and_media(self) -> None:
@@ -178,12 +161,13 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             global_characters_file.write_text('[{"id":"global-cast","name":"保存済み"}]', encoding="utf-8")
             dictionary_file.write_text('{"entries":[{"term":"色彩","reading":"しきさい"}]}', encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
-                patch.object(constants, "GLOBAL_MEDIA_ROOT", global_media_root),
-                patch.object(constants, "GLOBAL_CHARACTERS_FILE", global_characters_file),
+                patched_project_roots(
+                    root,
+                    project_file,
+                    media_root,
+                    GLOBAL_MEDIA_ROOT=global_media_root,
+                    GLOBAL_CHARACTERS_FILE=global_characters_file,
+                ),
             ):
                 history.begin_history_session()
                 project_file.write_text('{"title":"before"}', encoding="utf-8")
@@ -218,12 +202,13 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             global_media_root.mkdir()
             take.write_bytes(b"take")
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
-                patch.object(constants, "GLOBAL_MEDIA_ROOT", global_media_root),
-                patch.object(constants, "GLOBAL_CHARACTERS_FILE", root / "global.json"),
+                patched_project_roots(
+                    root,
+                    project_file,
+                    media_root,
+                    GLOBAL_MEDIA_ROOT=global_media_root,
+                    GLOBAL_CHARACTERS_FILE=root / "global.json",
+                ),
             ):
                 history.begin_history_session()
                 project_file.write_text('{"scenes":[{"lines":[{"id":"line-1"}]}]}', encoding="utf-8")
@@ -244,12 +229,13 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             media_root.mkdir()
             global_media_root.mkdir()
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
-                patch.object(constants, "GLOBAL_MEDIA_ROOT", global_media_root),
-                patch.object(constants, "GLOBAL_CHARACTERS_FILE", root / "global.json"),
+                patched_project_roots(
+                    root,
+                    project_file,
+                    media_root,
+                    GLOBAL_MEDIA_ROOT=global_media_root,
+                    GLOBAL_CHARACTERS_FILE=root / "global.json",
+                ),
             ):
                 history.begin_history_session()
                 project_file.write_text('{"title":"before"}', encoding="utf-8")

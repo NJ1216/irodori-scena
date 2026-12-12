@@ -12,6 +12,8 @@ import time
 import uuid
 from fastapi import HTTPException
 from server.modules.lora_assets import import_adapter
+from server.registry import deps
+import server.modules.common  # noqa: F401  (registers now_ms, which this module reads through deps)
 from server.modules.lora_continuation import freeze_adapter
 from server.modules.lora_inputs import freeze_rows
 from server.modules.lora_runtime import PRESETS, training_runtime
@@ -44,7 +46,7 @@ def _settings(mode: str, supplied: dict) -> dict:
 def _update(identifier: str, **changes) -> dict:
     with _LOCK:
         record = read_record("jobs", identifier)
-        record.update(changes, updatedAt=int(time.time() * 1000))
+        record.update(changes, updatedAt=deps.now_ms())
         write_json(owned_path("jobs", identifier) / "record.json", record)
         return record
 
@@ -85,7 +87,7 @@ def start_job(request: dict) -> dict:
         record = {"id": identifier, "name": request["name"], "memo": request.get("memo", ""),
                   "sourceAdapterId": request.get("sourceAdapterId"),
                   "status": "queued", "stage": "queued", "step": 0, "totalSteps": settings["maxSteps"],
-                  "error": None, "adapterId": None, "createdAt": int(time.time() * 1000),
+                  "error": None, "adapterId": None, "createdAt": deps.now_ms(),
                   "ownerPid": os.getpid(), "startedMonotonic": started, "durationMode": duration_mode, "mode": request.get("mode", "check"), "settings": settings}
         write_json(directory / "record.json", record)
         thread = threading.Thread(target=_run, args=(identifier, runtime), daemon=True, name=f"lora-{identifier[:8]}")

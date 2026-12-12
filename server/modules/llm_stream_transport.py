@@ -21,11 +21,38 @@ def openai_stream_data(response, should_cancel):
             yield data
 
 
+class StreamPublisher:
+    """Throttled progress publication and loop detection for one streamed completion text.
+
+    Progress is published at most every 256 characters or 0.25 s; the loop detector runs once the text has grown
+    by loop_check_every characters since its last check (1 checks every non-empty delta)."""
+
+    def __init__(self, on_progress: Callable[[str], None] | None,
+                 loop_detector: Callable[[str], str | None] | None, *, loop_check_every: int = 1) -> None:
+        self.on_progress = on_progress
+        self.loop_detector = loop_detector
+        self.loop_check_every = loop_check_every
+        self._reported_length = 0
+        self._reported_at = 0.0
+        self._checked_length = 0
+
+    def push(self, content: str) -> None:
+        now = time.monotonic()
+        if self.on_progress and (len(content) - self._reported_length >= 256 or now - self._reported_at >= 0.25):
+            self.on_progress(content)
+            self._reported_length, self._reported_at = len(content), now
+        if self.loop_detector and len(content) - self._checked_length >= self.loop_check_every:
+            self._checked_length = len(content)
+            reason = self.loop_detector(content)
+            if reason:
+                raise deps.DraftStreamLoopError(reason, content)
+
+
 def write_llm_stream_diagnostic(response_path: Path | None, event: str, *, details: dict[str, Any] | None = None) -> None:
     """Append secret-free lifecycle evidence beside one raw LLM response."""
     if response_path is None or not deps.LLM_DEBUG_ENABLED:
         return
-    payload: dict[str, Any] = {"atMs": int(time.time() * 1000), "event": event}
+    payload: dict[str, Any] = {"atMs": deps.now_ms(), "event": event}
     if details:
         payload.update(details)
     diagnostic_path = response_path.with_suffix(".events.jsonl")
@@ -33,25 +60,6 @@ def write_llm_stream_diagnostic(response_path: Path | None, event: str, *, detai
     with diagnostic_path.open("a", encoding="utf-8") as output:
         output.write(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
         output.write("\n")
-
-
-def notify_llm_acceptance(
-    hook: Callable[[dict[str, Any]], None] | None, *, attempt: int, received_characters: int,
-    accepted_records: int, missing_targets: int, provider_tokens: int | None, accepted_characters: int,
-) -> None:
-    """Publish secret-free logical-attempt metrics for a future progress surface."""
-    if hook is None:
-        return
-    hook({
-        "attempt": attempt,
-        "receivedCharacters": received_characters,
-        "acceptedRecords": accepted_records,
-        "missingTargets": missing_targets,
-        "providerTokens": provider_tokens,
-        "acceptedCharactersPerToken": (
-            accepted_characters / provider_tokens if provider_tokens and provider_tokens > 0 else None
-        ),
-    })
 
 
 def openai_stream_response(request: Any, *, endpoint: str, payload: dict[str, Any], debug_response_path: Path | None,
@@ -133,4 +141,4 @@ def openai_stream_response(request: Any, *, endpoint: str, payload: dict[str, An
     raise RuntimeError("The LLM endpoint failed after four attempts.")
 
 
-deps.register(__name__, ["notify_llm_acceptance", "openai_stream_data", "openai_stream_response", "write_llm_stream_diagnostic"])
+deps.register(__name__, ["StreamPublisher", "openai_stream_data", "openai_stream_response", "write_llm_stream_diagnostic"])

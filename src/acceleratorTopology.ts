@@ -1,4 +1,5 @@
 import type { MemorySnapshot } from "./types";
+import { clamp } from "./features/shared/number";
 
 export type AcceleratorTopology = {
   kind: "unified" | "dedicated" | "system-only";
@@ -30,7 +31,7 @@ const empty = (totalBytes: number | null = null) => ({
 
 export function memorySnapshotForTopology(topology: AcceleratorTopology): MemorySnapshot {
   if (topology.kind === "dedicated" && topology.dedicatedBytes != null) {
-    const used = topology.dedicatedUsedBytes == null ? null : Math.max(0, Math.min(topology.dedicatedUsedBytes, topology.dedicatedBytes));
+    const used = topology.dedicatedUsedBytes == null ? null : clamp(topology.dedicatedUsedBytes, 0, topology.dedicatedBytes);
     return {
       kind: "split",
       ram: empty(),

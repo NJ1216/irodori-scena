@@ -12,6 +12,7 @@ from server.modules.image_prompt_suggestions import (
     TAG_VALUES,
     build_image_prompt,
     convert_custom_fields,
+    custom_field_contract,
     custom_fields,
     parse_custom_tags,
     suggest_character_image_prompt,
@@ -278,6 +279,42 @@ class ImagePromptSuggestionTests(unittest.TestCase):
         self.assertLess(prompt.index("long hime cut"), prompt.index("sky blue eyes"))
         self.assertLess(prompt.index("military uniform"), prompt.index("starry sky"))
         self.assertEqual(result["ignoredCustomFields"], [])
+
+
+class ImagePromptContractSchemaTests(unittest.TestCase):
+    CUSTOM = {"accessory": "ティアラ"}
+
+    def type_lists(self, node, found=None):
+        found = [] if found is None else found
+        if isinstance(node, dict):
+            if isinstance(node.get("type"), list):
+                found.append(node["type"])
+            for value in node.values():
+                self.type_lists(value, found)
+        elif isinstance(node, list):
+            for value in node:
+                self.type_lists(value, found)
+        return found
+
+    def test_strict_transport_sends_tags_as_an_any_of_without_a_two_type_list(self) -> None:
+        schema = custom_field_contract(self.CUSTOM).transport_schema(True)
+        tags = schema["properties"]["records"]["items"]["properties"]["tags"]
+        self.assertEqual(tags, {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]})
+        self.assertEqual(self.type_lists(schema), [])
+
+    def test_ollama_format_keeps_the_type_list_it_already_used(self) -> None:
+        tags = custom_field_contract(self.CUSTOM).transport_schema(False)["properties"]["records"]["items"]["properties"]["tags"]
+        self.assertEqual(tags["type"], ["string", "array"])
+
+    def test_accepted_tag_values_are_unchanged(self) -> None:
+        from server.registry import deps
+        contract = custom_field_contract(self.CUSTOM)
+        for value in ("tiara", ["tiara", "ring"], [], 5, None, {"a": 1}, ["a", 1]):
+            with self.subTest(value=value):
+                records, manifest = deps.merge_record_fields(
+                    [{"field": "accessory", "category": "outfit", "tags": value}], contract)
+                accepted = bool(records) and "tags" in records[0]
+                self.assertEqual(accepted, isinstance(value, str) or (isinstance(value, list) and all(isinstance(item, str) for item in value)))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 import { ResourceMeterIcon } from "./ResourceMeterIcon";
-
-const gb = (value: number) => `${(value / 1_000_000_000).toFixed(1)}GB`;
+import { formatGbCompact } from "../shared/formatBytes";
+import { clamp } from "../shared/number";
 
 type Props = { used?: number | null; total?: number | null; other?: number | null; llm?: number | null; tts?: number | null };
 
@@ -16,9 +16,9 @@ function memorySegments(total: number, values: Array<{ label: string; value: num
 
 export function GpuMemoryMeter({ used, total, other, llm, tts }: Props) {
   if (total == null || total <= 0) return null;
-  const boundedUsed = used == null ? null : Math.max(0, Math.min(used, total));
+  const boundedUsed = used == null ? null : clamp(used, 0, total);
   const available = boundedUsed == null ? null : total - boundedUsed;
-  const tooltip = boundedUsed == null ? `NVIDIA GPUメモリ: 使用量を取得中 / ${gb(total)}` : `NVIDIA GPUメモリ: ${gb(boundedUsed)} / ${gb(total)} 使用中`;
+  const tooltip = boundedUsed == null ? `NVIDIA GPUメモリ: 使用量を取得中 / ${formatGbCompact(total)}` : `NVIDIA GPUメモリ: ${formatGbCompact(boundedUsed)} / ${formatGbCompact(total)} 使用中`;
   const detailed = boundedUsed != null && other != null && llm != null && tts != null;
   const values = detailed
     ? [
@@ -43,10 +43,10 @@ export function GpuMemoryMeter({ used, total, other, llm, tts }: Props) {
           ))}
         </span>
         {segments.map((segment) => (
-          <span key={segment.label} className="memory-part-hit gpu-memory-part-hit" style={{ left: `${segment.left}%`, width: `${segment.width}%` }} data-tooltip={`${segment.label} ${gb(segment.value)}`} tabIndex={0} aria-label={`GPUメモリ ${segment.label} ${gb(segment.value)}`} />
+          <span key={segment.label} className="memory-part-hit gpu-memory-part-hit" style={{ left: `${segment.left}%`, width: `${segment.width}%` }} data-tooltip={`${segment.label} ${formatGbCompact(segment.value)}`} tabIndex={0} aria-label={`GPUメモリ ${segment.label} ${formatGbCompact(segment.value)}`} />
         ))}
       </span>
-      <span className="gpu-meter-value">{available == null ? "—" : gb(available)} 空き</span>
+      <span className="gpu-meter-value">{available == null ? "—" : formatGbCompact(available)} 空き</span>
     </div>
   );
 }

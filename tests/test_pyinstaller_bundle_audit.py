@@ -1,11 +1,17 @@
+import scena_test_isolation  # noqa: F401
 import importlib.util
+import json
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from server import app as _app  # noqa: F401
+from server.modules import inference
+
 
 SCRIPT = Path(__file__).parents[1] / "tools" / "audit-pyinstaller-bundle.py"
 API_SPEC = Path(__file__).parents[1] / "tools" / "pyinstaller" / "scena-api.spec"
+RELEASE_FILES = Path(__file__).parents[1] / "release-files.json"
 MACOS_BUNDLE_INSPECTION = Path(__file__).parents[1] / "tools" / "inspect-tauri-bundle.sh"
 SPEC = importlib.util.spec_from_file_location("pyinstaller_bundle_audit", SCRIPT)
 assert SPEC and SPEC.loader
@@ -51,6 +57,12 @@ class PyInstallerBundleAuditTests(unittest.TestCase):
                 "server/irodori_load_adapter.py",
                 "server/irodori_mps_sampler.py",
                 "server/irodori_runtime_layout.py",
+                "server/irodori_v5_acceleration.py",
+                "server/irodori_v5_attention.py",
+                "server/irodori_v5_candidates.py",
+                "server/irodori_v5_conditions.py",
+                "server/irodori_v5_worker.py",
+                "server/irodori_watermark.py",
                 "server/lora_training_compat.py",
                 "server/lora_training_worker.py",
                 "server/mlx_acceleration_adapter.py",
@@ -71,6 +83,12 @@ class PyInstallerBundleAuditTests(unittest.TestCase):
                 "server/irodori_host.py",
                 "server/irodori_load_adapter.py",
                 "server/irodori_runtime_layout.py",
+                "server/irodori_v5_acceleration.py",
+                "server/irodori_v5_attention.py",
+                "server/irodori_v5_candidates.py",
+                "server/irodori_v5_conditions.py",
+                "server/irodori_v5_worker.py",
+                "server/irodori_watermark.py",
                 "server/irodori_worker.py",
             },
             MODULE.external_worker_source_files(include_macos=False),
@@ -82,6 +100,21 @@ class PyInstallerBundleAuditTests(unittest.TestCase):
             with self.subTest(relative=relative):
                 parent, name = relative.split("/", 1)
                 self.assertIn(f'ROOT / "{parent}" / "{name}"', spec)
+
+    def test_every_launchable_worker_script_is_bundled_and_released(self) -> None:
+        launched = {
+            f"server/{inference.worker_script_name(mlx, {'expressionControl': control})}"
+            for mlx in (False, True)
+            for control in ("tags", "caption", None)
+        }
+        spec = API_SPEC.read_text(encoding="utf-8")
+        released = set(json.loads(RELEASE_FILES.read_text(encoding="utf-8"))["files"])
+        self.assertIn("server/irodori_v5_worker.py", launched)
+        for relative in launched:
+            with self.subTest(relative=relative):
+                parent, name = relative.split("/", 1)
+                self.assertIn(f'ROOT / "{parent}" / "{name}"', spec)
+                self.assertIn(relative, released)
 
     def test_macos_adapter_and_training_helpers_are_transitively_required(self) -> None:
         required = MODULE.external_worker_source_files()
@@ -116,6 +149,14 @@ class PyInstallerBundleAuditTests(unittest.TestCase):
         self.assertIn(entry, spec)
         unconditional_data = spec[spec.index("datas = [") : spec.index(entry)]
         self.assertNotIn('if sys.platform == "win32":', unconditional_data)
+
+    def test_bundle_lists_the_expression_vocabulary(self) -> None:
+        entry = 'ROOT / "server" / "catalogs" / "expression-tags.json"'
+        spec = API_SPEC.read_text(encoding="utf-8")
+        self.assertIn(entry, spec)
+        self.assertNotIn('if sys.platform == "win32":', spec[spec.index("datas = [") : spec.index(entry)])
+        self.assertIn("_internal/server/catalogs/expression-tags.json", MACOS_BUNDLE_INSPECTION.read_text(encoding="utf-8"))
+        self.assertIn("_internal/server/catalogs/expression-tags.json", (API_SPEC.parents[1] / "verify-windows-release.mjs").read_text(encoding="utf-8"))
 
     def test_macos_release_inspection_requires_rhubarb_catalogue(self) -> None:
         inspection = MACOS_BUNDLE_INSPECTION.read_text(encoding="utf-8")

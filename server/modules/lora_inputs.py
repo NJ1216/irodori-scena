@@ -9,7 +9,8 @@ import shutil
 import uuid
 import wave
 from fastapi import HTTPException
-from server.modules.lora_storage import digest, owned_path, write_json, read_record
+from server.modules.lora_storage import owned_path, write_json, read_record
+from server.modules.file_hash import file_sha256
 
 MAX_FILE_BYTES = 200 * 1024 * 1024
 MAX_TOTAL_BYTES = 1024 * 1024 * 1024
@@ -66,7 +67,7 @@ def stage_inputs(files: list[dict]) -> dict:
                 raise HTTPException(422, f"同名ファイルが重複しています: {name}")
             target = directory / f"{uuid.uuid4().hex}.{extension.lower()}"
             target.write_bytes(data)
-            group[extension.lower()] = {"name": name, "file": target.name, "hash": digest(target)}
+            group[extension.lower()] = {"name": name, "file": target.name, "hash": file_sha256(target)}
         rows = [_row(directory, stem, group) for stem, group in groups.items()]
         for row in rows:
             if row["source"].get("wav"):
@@ -116,7 +117,7 @@ def freeze_rows(dataset_id: str, edits: list[dict], target, *, max_seconds: floa
         if not text.strip() or not speaker.strip() or len(text) > 10000 or len(speaker) > 200:
             raise HTTPException(422, "各行の本文と話者 ID を入力してください。")
         source = owned_path("inputs", dataset_id) / wav["file"]
-        if digest(source) != wav["hash"]:
+        if file_sha256(source) != wav["hash"]:
             raise HTTPException(409, "固定済み入力が変更されています。再度取り込んでください。")
         output = target / f"sample-{index}.wav"
         shutil.copyfile(source, output)
@@ -143,7 +144,7 @@ def input_audio_path(dataset_id: str, row_id: str) -> Path:
     directory = owned_path("inputs", dataset_id).resolve()
     path = directory / wav["file"]
     try:
-        if path.is_symlink() or path.resolve().parent != directory or not path.is_file() or digest(path) != wav["hash"]:
+        if path.is_symlink() or path.resolve().parent != directory or not path.is_file() or file_sha256(path) != wav["hash"]:
             raise ValueError("staged input changed")
     except (OSError, ValueError, KeyError) as error:
         raise HTTPException(409, "固定済み入力が変更されています。再度取り込んでください。") from error

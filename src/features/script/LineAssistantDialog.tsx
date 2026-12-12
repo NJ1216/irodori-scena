@@ -1,4 +1,5 @@
 import { api } from "../../api";
+import { useModelCapabilities } from "../shared/useModelCapabilities";
 import { useInlineValidation } from "../shared/useInlineValidation";
 import { useLineAssistantRequests } from "./useLineAssistantRequests";
 import type { LlmConnection, StudioProject } from "../../types";
@@ -10,6 +11,7 @@ import { buildLineAssistantPayload, lineAssistantValidationMessage } from "./lin
 import { LineAssistantFooter, LineAssistantProgress } from "./LineAssistantParts";
 import { useLineAssistantForm } from "./useLineAssistantForm";
 import { useScriptAssistantPolling } from "./useScriptAssistantPolling";
+import { errorMessage } from "../../api-failure";
 
 export function LineAssistantDialog({
   project,
@@ -35,9 +37,10 @@ export function LineAssistantDialog({
   onNotice: (text: string) => void;
 }) {
   const form = useLineAssistantForm(project, target);
+  const { expressionControl } = useModelCapabilities();
   const { job, setJob, acceptedRows, acceptedGroups } = form;
   const insert = target.kind === "insert";
-  const payload = () => buildLineAssistantPayload(project, target, form);
+  const payload = () => buildLineAssistantPayload(project, target, form, expressionControl);
   const running = useScriptAssistantPolling({ job, setJob, setAcceptedRows: form.setAcceptedRows, setAcceptedGroups: form.setAcceptedGroups, onBusy, onNotice });
 
   const validation = useInlineValidation();
@@ -61,7 +64,7 @@ export function LineAssistantDialog({
     try {
       setJob(await api.cancelScriptAssistantJob(job.id));
     } catch (error) {
-      onNotice(`生成をキャンセルできませんでした: ${(error as Error).message}`);
+      onNotice(`生成をキャンセルできませんでした: ${errorMessage(error)}`);
     }
   }
 
@@ -72,7 +75,7 @@ export function LineAssistantDialog({
       <section className={`modal line-assistant-modal${insert ? " is-insert" : ""}`} role="dialog" aria-modal="true" aria-label="AIで台本を編集">
         <DialogHeader eyebrow="AI SCRIPT EDIT" title={insert ? "発話行を挿入" : "選択行を書き直す"} />
         {preview ? (
-          <ScriptAssistantPreview groups={job.groups!} characters={project.characters} acceptedRows={acceptedRows} acceptedGroups={acceptedGroups} onRowsChange={form.setAcceptedRows} onGroupsChange={form.setAcceptedGroups} />
+          <ScriptAssistantPreview groups={job.groups!} characters={project.characters} acceptedRows={acceptedRows} acceptedGroups={acceptedGroups} onRowsChange={form.setAcceptedRows} onGroupsChange={form.setAcceptedGroups} expressionControl={job.freeTagCount === undefined ? "emoji" : "tags"} />
         ) : (
           <ScriptAssistantSettings
             target={target}

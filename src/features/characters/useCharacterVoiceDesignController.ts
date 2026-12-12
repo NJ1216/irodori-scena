@@ -2,18 +2,53 @@ import { useRef, useState } from "react";
 import { api } from "../../api";
 import type { Character, VoiceDesignEmotion } from "../../types";
 import type { CharactersViewModelProps } from "./charactersViewModelTypes";
-import { importBaselineReference, insertTextAtSelection, resetNewVoiceDesignIdentity } from "./characterViewModelHelpers";
+import { importBaselineReference, resetNewVoiceDesignIdentity } from "./characterViewModelHelpers";
 import { useVoiceDesignFlow } from "./useVoiceDesignFlow";
 import type { VoiceDesign } from "./voiceDesign";
-import { applyVoiceDesignSuggestion, generateBaseline, initializeVoiceDesignForm, insertVoiceSampleEmoji, useVoiceDesignFormState, voiceSuggestionInputError } from "./voiceDesignFormState";
+import { applyVoiceDesignSuggestion, currentSelectsPayload, generateBaseline, initializeVoiceDesignForm, useVoiceDesignFormState, voiceSuggestionInputError } from "./voiceDesignFormState";
 import type { VoiceDesignSuggestedField } from "./VoiceDesignForm";
 import { isMeanFlowSelection } from "../shared/ttsSampling";
+import type { CfgScale } from "../shared/ModelCapabilitiesContext";
+import { useModelCapabilities } from "../shared/useModelCapabilities";
+import { scaleDefault, voiceCaptionScaleDefault } from "./voiceDesignExpression";
+import { useEmotionGuidance } from "./useEmotionGuidance";
 import { useInlineValidation } from "../shared/useInlineValidation";
+import { errorMessage } from "../../api-failure";
 
 type Params = Pick<CharactersViewModelProps, "project" | "connection" | "busy" | "onGenerateCandidates" | "onSaveVoiceDesign" | "onImportVoiceDesignReference" | "onClearCandidates" | "onNotice" | "onStatusNotice" | "onBusy">;
 
-function runtimeCfgSettings(supported: boolean, textCfg: number, voiceCfg: number, captionCfg: number) {
-  return supported ? { textCfg, voiceCfg, captionCfg } : {};
+type Scales = ReturnType<typeof useVoiceDesignScales>;
+
+/** Baseline request scales; v5 adds the style and tag guidance of step 2. A model without runtime CFG sends none. */
+function baselineScales(supported: boolean, tags: boolean, scales: Scales) {
+  if (!supported) return {};
+  const { voiceDesignTextCfg: textCfg, voiceDesignVoiceCfg: voiceCfg, voiceDesignCaptionCfg: captionCfg } = scales;
+  return { textCfg, voiceCfg, captionCfg, ...(tags ? { styleCfg: scales.voiceDesignStyleCfg, tagCfg: scales.voiceDesignTagCfg } : {}) };
+}
+
+/** The scales each request carries: step 2 for a baseline; for an emotion those plus the step-3 guidance (v5 adds style and tag). */
+function requestSettings({ supported, tags, speechRate, scales, guidance }: { supported: boolean; tags: boolean; speechRate: number; scales: Scales; guidance: ReturnType<typeof useEmotionGuidance> }) {
+  const emotionScales = supported ? { ...baselineScales(true, false, scales), emotionVoiceCfg: guidance.emotionVoiceCfg, ...(tags ? { styleCfg: guidance.emotionStyleCfg, tagCfg: guidance.emotionTagCfg } : {}) } : {};
+  return { baseline: { speechRate, ...baselineScales(supported, tags, scales) }, emotion: { speechRate, ...emotionScales } };
+}
+
+/** Step 2 sliders; each unmoved one follows the selected model's default (the caption scale is 3 on v4.1). */
+function useVoiceDesignScales(settings: { textCfg: number; voiceCfg: number }, expressionControl: "emoji" | "tags", cfgScales: CfgScale[]) {
+  const [voiceDesignTextCfg, setVoiceDesignTextCfg] = useState(settings.textCfg);
+  const [captionDraft, setVoiceDesignCaptionCfg] = useState<number | null>(null);
+  const [styleDraft, setVoiceDesignStyleCfg] = useState<number | null>(null);
+  const [tagDraft, setVoiceDesignTagCfg] = useState<number | null>(null);
+  const voiceDesignCaptionCfg = captionDraft ?? (expressionControl === "tags" ? voiceCaptionScaleDefault(cfgScales) : 3);
+  const voiceDesignStyleCfg = styleDraft ?? scaleDefault(cfgScales, "styleCfg", 5);
+  const voiceDesignTagCfg = tagDraft ?? scaleDefault(cfgScales, "tagCfg", 5);
+  // 基準ボイスへの追従 has no slider here (a baseline has no reference to follow); it is stored with the candidate.
+  return { voiceDesignTextCfg, setVoiceDesignTextCfg, voiceDesignVoiceCfg: settings.voiceCfg, voiceDesignCaptionCfg, setVoiceDesignCaptionCfg, voiceDesignStyleCfg, setVoiceDesignStyleCfg, voiceDesignTagCfg, setVoiceDesignTagCfg };
+}
+
+async function importEmotionReference(file: File, emotion: VoiceDesignEmotion, voiceDesign: ReturnType<typeof useVoiceDesignFlow>, onImport: Params["onImportVoiceDesignReference"], report: (message: string) => void) {
+  if (!voiceDesign.baselineCandidateId) return void report("先に基準ボイスを選んでください。");
+  const candidate = await onImport(file, { kind: "emotion", emotion, referenceCandidateId: voiceDesign.baselineCandidateId });
+  if (candidate) voiceDesign.setEmotionCandidateIds((current) => ({ ...current, [emotion]: candidate.id }));
 }
 
 export function useCharacterVoiceDesignController(params: Params) {
@@ -21,12 +56,11 @@ export function useCharacterVoiceDesignController(params: Params) {
   const voiceDesignValidation = useInlineValidation();
   const voiceSuggestionValidation = useInlineValidation();
   const [sampleText, setSampleText] = useState("こんにちは。私はあなたの物語に寄り添うために、ここにいます。");
-  const voiceDesign = useVoiceDesignFlow({ ...params, onInvalid: voiceDesignValidation.report });
+  const { expressionControl, cfgScales } = useModelCapabilities(params.project.ttsSelection);
+  const voiceDesign = useVoiceDesignFlow({ ...params, onInvalid: voiceDesignValidation.report, expressionControl });
   const [count, setCount] = useState(3);
   const [baselineSpeechRate, setBaselineSpeechRate] = useState(1);
-  const [voiceDesignTextCfg, setVoiceDesignTextCfg] = useState(params.project.settings.textCfg);
-  const [voiceDesignVoiceCfg, setVoiceDesignVoiceCfg] = useState(params.project.settings.voiceCfg);
-  const [voiceDesignCaptionCfg, setVoiceDesignCaptionCfg] = useState(3);
+  const scales = useVoiceDesignScales(params.project.settings, expressionControl, cfgScales);
   const [name, setName] = useState("新規キャスト");
   const [profile, setProfile] = useState("");
   const [voiceSuggestionOpen, setVoiceSuggestionOpen] = useState(false);
@@ -35,13 +69,12 @@ export function useCharacterVoiceDesignController(params: Params) {
   const [sourceKeywords, setSourceKeywords] = useState("");
   const sampleTextInput = useRef<HTMLTextAreaElement>(null);
   const supportsRuntimeCfg = !isMeanFlowSelection(params.project.ttsSelection);
-  const generate = () => generateBaseline(form.voiceDesignValue, sampleText, count, { speechRate: baselineSpeechRate, ...runtimeCfgSettings(supportsRuntimeCfg, voiceDesignTextCfg, voiceDesignVoiceCfg, voiceDesignCaptionCfg) }, params.onGenerateCandidates, voiceDesignValidation.report);
+  const tags = expressionControl === "tags";
+  const guidance = useEmotionGuidance({ baselineId: voiceDesign.baselineCandidateId, tags, baselineVoiceCfg: params.project.candidates.find((candidate) => candidate.id === voiceDesign.baselineCandidateId)?.voiceCfg, fallbackVoiceCfg: scales.voiceDesignVoiceCfg });
+  const settings = requestSettings({ supported: supportsRuntimeCfg, tags, speechRate: baselineSpeechRate, scales, guidance });
+  const generate = () => generateBaseline(form.voiceDesignValue, sampleText, count, settings.baseline, params.onGenerateCandidates, voiceDesignValidation.report, tags);
   const importVoiceDesignReference = (file: File) => importBaselineReference(file, params.onImportVoiceDesignReference, (id) => (voiceDesign.setBaselineCandidateId(id), voiceDesign.setEmotionCandidateIds({})));
-  const importEmotionVoiceDesignReference = async (file: File, emotion: VoiceDesignEmotion) => {
-    if (!voiceDesign.baselineCandidateId) return void voiceDesignValidation.report("先に基準ボイスを選んでください。");
-    const candidate = await params.onImportVoiceDesignReference(file, { kind: "emotion", emotion, referenceCandidateId: voiceDesign.baselineCandidateId });
-    if (candidate) voiceDesign.setEmotionCandidateIds((current) => ({ ...current, [emotion]: candidate.id }));
-  };
+  const importEmotionVoiceDesignReference = (file: File, emotion: VoiceDesignEmotion) => importEmotionReference(file, emotion, voiceDesign, params.onImportVoiceDesignReference, voiceDesignValidation.report);
   const setIncludeEmotions = (include: boolean) => {
     voiceDesign.setIncludeEmotions(include);
     if (!include) voiceDesign.setEmotionCandidateIds({});
@@ -65,12 +98,13 @@ export function useCharacterVoiceDesignController(params: Params) {
       const result = await api.suggestVoiceDesign({
         keywords: sourceKeywords,
         character_context: referenceVoiceTarget ? JSON.stringify({ name: referenceVoiceTarget.name, profile: referenceVoiceTarget.profile, details: referenceVoiceTarget.profileDetails ?? {}, voiceKeywords: referenceVoiceTarget.voiceKeywords }) : "",
+        current_selects: currentSelectsPayload(form.voiceDesignValue),
       });
       applyVoiceDesignSuggestion(result, form, setSampleText, voiceDesign);
       setVoiceSuggestionOpen(false);
       params.onStatusNotice("AIの声設計と試聴台詞を反映しました。必要なら編集して候補を生成してください。");
     } catch (error) {
-      params.onNotice(`AIに声の設計を相談できませんでした: ${(error as Error).message}`);
+      params.onNotice(`AIに声の設計を相談できませんでした: ${errorMessage(error)}`);
     } finally {
       params.onBusy(null);
     }
@@ -84,7 +118,7 @@ export function useCharacterVoiceDesignController(params: Params) {
   const setVoiceDesignValue = (value: VoiceDesign, field?: VoiceDesignSuggestedField) => {
     form.setVoiceDesignValue(value);
     voiceDesignValidation.clearForm();
-    if (field === "notes") voiceDesignValidation.clear("notes");
+    if (field === "notes" || field === "styleNotes") voiceDesignValidation.clear(field);
     if (field)
       form.setVoiceDesignSuggestedFields((current) => {
         const next = new Set(current);
@@ -110,13 +144,11 @@ export function useCharacterVoiceDesignController(params: Params) {
     setCount,
     baselineSpeechRate,
     setBaselineSpeechRate,
-    voiceDesignTextCfg,
-    setVoiceDesignTextCfg,
-    voiceDesignVoiceCfg,
-    setVoiceDesignVoiceCfg,
-    voiceDesignCaptionCfg,
-    setVoiceDesignCaptionCfg,
+    ...scales,
+    ...guidance,
+    emotionGenerationSettings: settings.emotion,
     supportsRuntimeCfg,
+    expressionControl,
     name,
     setName,
     profile,
@@ -128,7 +160,7 @@ export function useCharacterVoiceDesignController(params: Params) {
     sourceKeywords,
     sampleTextInput,
     suggestingVoice: params.busy === "voice-design-suggestion",
-    insertSampleTextEmoji: (emoji: string) => insertVoiceSampleEmoji(sampleTextInput.current, emoji, setSampleText, form.setSampleTextSuggested, insertTextAtSelection),
+    insertSampleText: (next: string) => (setSampleText(next), form.setSampleTextSuggested(false)),
     generate,
     importVoiceDesignReference,
     importEmotionVoiceDesignReference,

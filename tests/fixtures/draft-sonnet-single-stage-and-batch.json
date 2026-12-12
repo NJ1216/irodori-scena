@@ -1,0 +1,594 @@
+{
+ "_source": "Claude Sonnet 5.5 on the official Anthropic endpoint, 2026-12-11 13:46-13:52 JST (scena-data/debug/llm-drafts). Single-stage: the accepted lines (text, rate, gap) of the two 5-minute one-call jobs. Thirty minutes: the per-call sizes of ai_job_dd6717e65bbd and the yield-profile history the next job reads.",
+ "singleStage": {
+  "target": 1520,
+  "minimum": 1444,
+  "maximum": 1774,
+  "recommendedLines": 34,
+  "inputTokenEstimate": 9829,
+  "selectedContext": 16384,
+  "sentMaxTokens": 5531,
+  "jobs": {
+   "ai_job_00e574bf2108": {
+    "completionTokens": 3043,
+    "lines": [
+     {
+      "text": "ことは、久しぶり。三週間も空けてしまって、ごめんなさい。",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "ゆうき…！ お待ちしておりました。お顔を見られて、嬉しゅうございます。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "結界の外まで、夜風がいい香りだった。庭の花かな。",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "ええ、夜来香が咲きました。貴方が来る日に間に合って、よかった。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "相変わらずだね。それで、変わりはなかった？ 何か困ったことは？",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "困ったことは…ひとつだけ。貴方が置いていかれた、あの黒い板です。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "タブレットのこと？ 使い方を教えたはずだけど、何かあった？",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "触れるたびに、知らない声が話しかけてくるのです。私は何も頼んでおりません。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "ああ、音声アシスタントが反応していたんだね。設定を切っておくよ。",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "もう、笑わないでください。数千年の眠りの後では、あれは妖の類にしか思えませんもの。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "ごめん。でも安心して。妖ではなくて、ただの機械だから。",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "貴方のほうは、いかがでしたか。お顔に少しお疲れが見えます。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "実は、あなたの結界術の記録を解析していたんだ。進展があったよ。",
+      "rate": "1.05",
+      "gap": null
+     },
+     {
+      "text": "まあ、私の術を…。どのようなことが分かったのですか。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "霊力の流れに、一定の周期があった。天体の動きと同じリズムなんだ。",
+      "rate": "1.05",
+      "gap": null
+     },
+     {
+      "text": "星の巡りに合わせて術を編むのは、私の一族の習いでした。まさか数字に表せるとは。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "あなたの知恵は、現代の科学でも通用する。そこがすごいと思うんだ。",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "そう言っていただけると、少しだけ胸の重みが軽くなります。",
+      "rate": "0.9",
+      "gap": null
+     },
+     {
+      "text": "ねえ、ことは。あなたが目覚めた日のこと、覚えている？",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "はい。氷の中で、光が差し込んで…貴方の手が、私の指に触れました。",
+      "rate": "0.9",
+      "gap": null
+     },
+     {
+      "text": "私は手が震えていた。夢じゃないかと思ってね。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "実は、目覚めた直後は…助けてほしくなかったのです。",
+      "rate": "0.85",
+      "gap": null
+     },
+     {
+      "text": "どうして…そう思ったの？",
+      "rate": "0.9",
+      "gap": null
+     },
+     {
+      "text": "皆はもういない。私だけが生き残ってしまった。その事実が、ずっと重くて。",
+      "rate": "0.85",
+      "gap": null
+     },
+     {
+      "text": "ことは…。それは、私には完全には分からない痛みだと思う。",
+      "rate": "0.9",
+      "gap": null
+     },
+     {
+      "text": "でも、あなたが生きていてくれたから、私は今ここで話せている。それは確かだよ。",
+      "rate": "0.9",
+      "gap": null
+     },
+     {
+      "text": "…ゆうき。貴方は、いつも私の欲しい言葉を、迷わずくださる。",
+      "rate": "0.85",
+      "gap": null
+     },
+     {
+      "text": "あなたが守ってくれた世界を、今度は私が守る番だから。一緒にね。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "はい。もう一人で背負わなくてよいのですね。",
+      "rate": "0.9",
+      "gap": null
+     },
+     {
+      "text": "そうだよ。あ、そうだ。お土産に白桃を持ってきたんだ。",
+      "rate": "1.05",
+      "gap": null
+     },
+     {
+      "text": "白桃…！ 覚えていてくださったのですね。",
+      "rate": "1.0",
+      "gap": null
+     },
+     {
+      "text": "好きだって言っていたから。縁側で、二人で食べよう。",
+      "rate": "1.0",
+      "gap": null
+     },
+     {
+      "text": "ええ。夜風の中で、ゆっくりと。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "次は二週間以内に来る。約束するよ。",
+      "rate": "1.0",
+      "gap": null
+     },
+     {
+      "text": "約束ですよ、ゆうき。貴方の来る日が、私の楽しみなのですから。",
+      "rate": "0.9",
+      "gap": null
+     }
+    ]
+   },
+   "ai_job_d741e4a85df6": {
+    "completionTokens": 3053,
+    "lines": [
+     {
+      "text": "ことはさん、お久しぶりです。ようやく時間が取れました。",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "まあ……悠希さん。お待ちしておりました。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "三月ぶりでしょうか。もう来てくださらないのかと、少し思っておりました。",
+      "rate": "0.95",
+      "gap": "0.50"
+     },
+     {
+      "text": "すみません。学会の準備と論文の査読が重なって、気づけば三か月です。",
+      "rate": "1.05",
+      "gap": null
+     },
+     {
+      "text": "連絡もできなかったので、ずっと気になっていました。お変わりありませんか。",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "ええ、おかげさまで。ほら、縁側の白桃をご覧ください。",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "これは……実がついているじゃないですか。去年は花だけだったのに。",
+      "rate": "1.10",
+      "gap": null
+     },
+     {
+      "text": "毎朝、水をやり、風の向きを見て、枝を少しずつ整えました。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "結界の術より、よほど根気が要りました。けれど、楽しいのです。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "庭仕事が性に合ったんですね。顔色もいいですし、安心しました。",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "悠希さんのほうこそ、目の下に影がございます。眠れておいでですか。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "……痛いところを突きますね。正直に言うと、三日ほど寝ていません。",
+      "rate": "1.05",
+      "gap": "0.40"
+     },
+     {
+      "text": "いけません。縁側へお上がりなさい。白桃のお茶を淹れましょう。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "ありがとうございます。では、お言葉に甘えて。",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "どうぞ。熱いので、ゆっくり。",
+      "rate": "0.92",
+      "gap": null
+     },
+     {
+      "text": "……いい香りです。研究室のコーヒーとは別の世界ですね。",
+      "rate": "0.98",
+      "gap": null
+     },
+     {
+      "text": "ふふ。悠希さんの研究は、いかがですか。進んでおりますか。",
+      "rate": "0.98",
+      "gap": null
+     },
+     {
+      "text": "ええ。あなたが読んでくださった古文書の注釈を、データ化し終えました。",
+      "rate": "1.05",
+      "gap": null
+     },
+     {
+      "text": "結果、災害の周期に規則性があると分かったんです。次は百年以上先でした。",
+      "rate": "1.05",
+      "gap": null
+     },
+     {
+      "text": "百年……。では、まだ猶予があるのですね。",
+      "rate": "0.95",
+      "gap": "0.60"
+     },
+     {
+      "text": "はい。だから急ぐより、備えを確かなものにしたい。そう考え直しました。",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "……悠希さん。少しだけ、私の話を聞いてくださいますか。",
+      "rate": "0.90",
+      "gap": "0.80"
+     },
+     {
+      "text": "もちろんです。急ぎませんから、どうぞ。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "夜風に当たっていると、時折、あの日のことを思い出すのです。",
+      "rate": "0.88",
+      "gap": null
+     },
+     {
+      "text": "皆を守れず、私だけが目を覚ましてしまった。その重さが、消えません。",
+      "rate": "0.88",
+      "gap": "0.60"
+     },
+     {
+      "text": "ことはさん。あなたが封じたから、私たちは今ここにいます。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "生き残ったことは罪ではありません。私は、あなたに会えて本当によかった。",
+      "rate": "0.95",
+      "gap": "0.50"
+     },
+     {
+      "text": "……ありがとうございます。そう言っていただけると、少し息が楽になります。",
+      "rate": "0.88",
+      "gap": "0.70"
+     },
+     {
+      "text": "重さは分け合えばいい。研究も、記憶も、一人で背負う必要はないですよ。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "ええ。ゆうき、と呼んでもよろしいですか。もっと近くで、貴方と歩みたいのです。",
+      "rate": "0.92",
+      "gap": "0.60"
+     },
+     {
+      "text": "もちろんです、ことは。……こちらこそ、よろしくお願いします。",
+      "rate": "0.98",
+      "gap": null
+     },
+     {
+      "text": "では、まずは白桃の実を、二人で味わいましょう。",
+      "rate": "1.00",
+      "gap": null
+     },
+     {
+      "text": "はい。今夜はぐっすり眠れそうです。",
+      "rate": "0.95",
+      "gap": null
+     },
+     {
+      "text": "それが何よりです。また、いつでもお越しくださいませ。",
+      "rate": "0.92",
+      "gap": null
+     }
+    ]
+   }
+  },
+  "earlierTwoAndOneMinute": [
+   {
+    "case": "c1",
+    "minutes": 1,
+    "recommendedLines": 9,
+    "lines": 9,
+    "characters": 420
+   },
+   {
+    "case": "c2",
+    "minutes": 2,
+    "recommendedLines": 17,
+    "lines": 18,
+    "characters": 567
+   },
+   {
+    "case": "c3",
+    "minutes": 2,
+    "recommendedLines": 17,
+    "lines": 17,
+    "characters": 490
+   }
+  ]
+ },
+ "thirtyMinute": {
+  "job": "ai_job_dd6717e65bbd",
+  "calls": [
+   {
+    "sources": [
+     "D1.1"
+    ],
+    "requested": 320,
+    "accepted": 280,
+    "inputTokenEstimate": 10098,
+    "outputTokenLimit": 1408
+   },
+   {
+    "sources": [
+     "D1.2",
+     "D1.3"
+    ],
+    "requested": 746,
+    "accepted": 618,
+    "inputTokenEstimate": 10984,
+    "outputTokenLimit": 3029
+   },
+   {
+    "sources": [
+     "D2.1",
+     "D2.2",
+     "D2.3"
+    ],
+    "requested": 969,
+    "accepted": 1025,
+    "inputTokenEstimate": 12208,
+    "outputTokenLimit": 4112
+   },
+   {
+    "sources": [
+     "D3.1",
+     "D3.2",
+     "D3.3",
+     "D4.1"
+    ],
+    "requested": 1492,
+    "accepted": 1342,
+    "inputTokenEstimate": 14601,
+    "outputTokenLimit": 6025
+   },
+   {
+    "sources": [
+     "D4.2",
+     "D4.3",
+     "D5.1",
+     "D5.2",
+     "D5.3"
+    ],
+    "requested": 2237,
+    "accepted": 1689,
+    "inputTokenEstimate": 17199,
+    "outputTokenLimit": 9083
+   }
+  ],
+  "cancelledSixthCall": {
+   "sources": [
+    "D6.1",
+    "D6.2",
+    "D6.3",
+    "D7.1",
+    "D7.2",
+    "D7.3"
+   ],
+   "maxTokens": 9015,
+   "inputTokenEstimate": 20443
+  },
+  "profileAtStart": [
+   {
+    "requestedDevelopments": 1,
+    "completedDevelopments": 1,
+    "requestedCharacters": 1872,
+    "acceptedCharacters": 1623,
+    "truncated": false,
+    "section": "intro"
+   },
+   {
+    "requestedDevelopments": 3,
+    "completedDevelopments": 3,
+    "requestedCharacters": 240,
+    "acceptedCharacters": 297,
+    "truncated": false,
+    "section": "body"
+   },
+   {
+    "requestedDevelopments": 3,
+    "completedDevelopments": 3,
+    "requestedCharacters": 240,
+    "acceptedCharacters": 362,
+    "truncated": false,
+    "section": "body"
+   },
+   {
+    "requestedDevelopments": 3,
+    "completedDevelopments": 3,
+    "requestedCharacters": 240,
+    "acceptedCharacters": 347,
+    "truncated": false,
+    "section": "body"
+   },
+   {
+    "requestedDevelopments": 3,
+    "completedDevelopments": 3,
+    "requestedCharacters": 240,
+    "acceptedCharacters": 336,
+    "truncated": false,
+    "section": "body"
+   },
+   {
+    "requestedDevelopments": 1,
+    "completedDevelopments": 1,
+    "requestedCharacters": 80,
+    "acceptedCharacters": 84,
+    "truncated": false,
+    "section": "body"
+   },
+   {
+    "requestedDevelopments": 1,
+    "completedDevelopments": 1,
+    "requestedCharacters": 80,
+    "acceptedCharacters": 84,
+    "truncated": false,
+    "section": "ending"
+   },
+   {
+    "requestedDevelopments": 2,
+    "completedDevelopments": 2,
+    "requestedCharacters": 926,
+    "acceptedCharacters": 851,
+    "truncated": false,
+    "section": "body"
+   },
+   {
+    "requestedDevelopments": 3,
+    "completedDevelopments": 3,
+    "requestedCharacters": 1365,
+    "acceptedCharacters": 1389,
+    "truncated": false,
+    "section": "body"
+   },
+   {
+    "requestedDevelopments": 3,
+    "completedDevelopments": 3,
+    "requestedCharacters": 1341,
+    "acceptedCharacters": 1430,
+    "truncated": false,
+    "section": "body"
+   },
+   {
+    "requestedDevelopments": 3,
+    "completedDevelopments": 3,
+    "requestedCharacters": 1241,
+    "acceptedCharacters": 1377,
+    "truncated": false,
+    "section": "body"
+   },
+   {
+    "requestedDevelopments": 3,
+    "completedDevelopments": 3,
+    "requestedCharacters": 1225,
+    "acceptedCharacters": 1146,
+    "truncated": false,
+    "section": "body"
+   },
+   {
+    "requestedDevelopments": 3,
+    "completedDevelopments": 3,
+    "requestedCharacters": 1134,
+    "acceptedCharacters": 1127,
+    "truncated": false,
+    "section": "body"
+   },
+   {
+    "requestedDevelopments": 3,
+    "completedDevelopments": 3,
+    "requestedCharacters": 1058,
+    "acceptedCharacters": 1180,
+    "truncated": false,
+    "section": "body"
+   },
+   {
+    "requestedDevelopments": 1,
+    "completedDevelopments": 1,
+    "requestedCharacters": 258,
+    "acceptedCharacters": 282,
+    "truncated": false,
+    "section": "body"
+   },
+   {
+    "requestedDevelopments": 1,
+    "completedDevelopments": 0,
+    "requestedCharacters": 398,
+    "acceptedCharacters": 20,
+    "truncated": true,
+    "section": "ending"
+   }
+  ]
+ }
+}

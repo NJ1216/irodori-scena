@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from server.app_deps import hashlib, json, Path, Any
+from server.modules.atomic_files import write_json_atomic
 from server.registry import deps
+from server.modules.llm_expression_mode import cast_expression_preference
 
 
 PROMPT_VERSION = "scena-cast-summary-v1"
@@ -23,11 +25,7 @@ def _read_cache() -> dict[str, Any]:
 
 
 def _write_cache(cache: dict[str, Any]) -> None:
-    path = _cache_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    write_json_atomic(_cache_path(), cache, indent=None, separators=(",", ":"))
 
 
 def cast_context_scope(character: dict[str, Any], project_id: str) -> str:
@@ -106,12 +104,11 @@ def _fallback(character: dict[str, Any]) -> str:
 
 
 def _summary_contract(aliases: set[str]):
-    schema = {"type": "object", "additionalProperties": False, "properties": {
+    schema = deps.strict_object({
         "cast": {"type": "string", "enum": sorted(aliases)}, "summary": {"type": "string"},
-        "relation_summaries": {"type": "array", "items": {"type": "object", "additionalProperties": False,
-            "properties": {"target": {"type": "string"}, "summary": {"type": "string"}},
-            "required": ["target", "summary"]}},
-    }, "required": ["cast", "summary", "relation_summaries"]}
+        "relation_summaries": {"type": "array", "items": deps.strict_object(
+            {"target": {"type": "string"}, "summary": {"type": "string"}})},
+    })
     def legacy(content: str) -> list[dict[str, Any]]:
         rows = []
         for line in content.splitlines():
@@ -232,7 +229,7 @@ def compile_cast_context(request: Any, characters: list[dict[str, Any]], *, proj
                 "summary": str(summary.get("summary", "")) if summary else _fallback(character),
                 "relations": relations,
                 "preferences": {
-                    "emoji": "許可" if settings and settings.emoji_expressions else "禁止",
+                    **cast_expression_preference(request, character_id, settings),
                     "fillers": "多めに自然に入れる" if settings and settings.filler_richness else "必要な箇所だけにする",
                     "priority": settings.appearance_priority if settings else "standard",
                 }}

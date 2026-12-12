@@ -28,6 +28,8 @@ class ScriptAssistantRequest(StrictRequestModel):
     speech_rate: float = Field(default=1.2, ge=0.5, le=2.0)
     line_gap: float = Field(default=0.7, ge=0, le=9999)
     emoji_expressions: bool = False
+    tag_expressions: bool = False
+    expression_control: Literal["emoji", "tags"] = "emoji"
     filler_richness: bool = False
     simultaneous_cues: bool = False
     overlapping_speech: bool | None = None

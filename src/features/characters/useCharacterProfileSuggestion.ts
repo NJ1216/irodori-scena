@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { Character, CharacterProfile, LlmConnection, StudioProject } from "../../types";
 import { applyCharacterProfileSuggestion, displayNameAfterProfileSuggestion, emptyCharacterProfile, listText } from "../shared/studio-utils";
 import { ProfileSuggestionSession } from "./characterProfileSuggestionJob";
+import { errorMessage } from "../../api-failure";
 
 type Params = {
   project: StudioProject;
@@ -23,7 +24,7 @@ type Params = {
 
 const failure = (error: unknown, session: ProfileSuggestionSession) => {
   if (session.cancelled) return "";
-  const message = (error as Error).message;
+  const message = errorMessage(error);
   return message.startsWith("選択した範囲に空欄の項目がありません") ? message : `AIにキャスト設定を相談できませんでした: ${message}`;
 };
 

@@ -3,11 +3,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 from server.modules.llm_card_defaults import _unknown_structured_output
-from server.modules.llm_local_fingerprint import _local_fingerprint, _local_root_signature
+from server.modules.llm_local_fingerprint import _local_fingerprint
+from server.modules.path_signature import path_signature
 
 
 def invalidate_changed_local_cards(
-    registry: dict[str, Any], fingerprint=_local_fingerprint, root_signature_for=_local_root_signature
+    registry: dict[str, Any], fingerprint=_local_fingerprint, root_signature_for=path_signature
 ) -> bool:
     changed = False
     for card in registry["cards"]:

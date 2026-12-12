@@ -1,7 +1,7 @@
 import type { DialogueLine, Scene, StudioProject } from "../../types";
 import type { StudioEditingModel } from "./studioEditingModel";
 
-const generationFields = ["speechRate", "textCfg", "voiceCfg", "captionCfg"] as const;
+const generationFields = ["speechRate", "textCfg", "voiceCfg", "captionCfg", "styleCfg", "tagCfg"] as const;
 
 export function createStudioPersistenceActions(model: StudioEditingModel, queueAutoRender: (lineId: string, options?: { targetTakeId?: string }) => void) {
   const updateProject = (mutator: (current: StudioProject) => StudioProject, message?: string) => {

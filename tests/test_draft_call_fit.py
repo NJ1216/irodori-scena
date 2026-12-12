@@ -61,14 +61,6 @@ class DraftCallFitTests(unittest.TestCase):
         self.assertLessEqual(requested, 400)
         self.assertGreater(targets["D2"], 0)
 
-    def test_observed_yield_adjusts_new_work_but_never_inflates_the_ending(self):
-        from server.modules.draft_packet_budget import adjust_for_observed_yield
-        targets = {"D1": 500, "D2": 500, "END": 320}
-        result = adjust_for_observed_yield(targets, [{"requested": 1000, "accepted": 500}], 1800, "END", 320)
-        self.assertEqual(result, {"D1": 740, "D2": 740, "END": 320})
-        self.assertEqual(adjust_for_observed_yield(targets, [], 1800, "END", 320), targets)
-        end_only = adjust_for_observed_yield({"END": 800}, [{"requested": 1000, "accepted": 200}], 1800, "END", 320)
-        self.assertEqual(end_only, {"END": 320})
 
 if __name__ == "__main__":
     unittest.main()

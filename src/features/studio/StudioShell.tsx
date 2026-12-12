@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { CastTerminology, OverlayDismissal } from "../shared/overlays";
+import { ModelCapabilitiesProvider } from "../shared/ModelCapabilitiesProvider";
 import { PrimaryScrollbars } from "../shared/PrimaryScrollbars";
 import { FileDropOverlay } from "./FileDropOverlay";
 import { LineJumpOverlay } from "./LineJumpOverlay";
@@ -37,19 +38,21 @@ export function StudioShell({ model }: { model: StudioController }) {
     );
   const projectLoading = model.busy === "open-workspace";
   return (
-    <main ref={shellRef} className={`app-shell app-shell--${model.tab}`} inert={projectLoading} aria-hidden={projectLoading || undefined}>
-      <OverlayDismissal />
-      <CastTerminology />
-      <PrimaryScrollbars tab={model.tab} />
-      <LineJumpOverlay />
-      <StudioHeader model={model} headerRef={headerRef} />
-      <StudioActiveView model={model} />
-      <MainWindowFooter onInsertEmoji={model.insertExpressionEmoji} />
-      <StudioDialogs model={model} />
-      <AppUpdateStartup model={model} />
-      <RhubarbStartupUpdate />
-      <FileDropOverlay drop={draggedFiles} />
-      <ProjectLoadingOverlay visible={projectLoading} />
-    </main>
+    <ModelCapabilitiesProvider selection={model.project.ttsSelection}>
+      <main ref={shellRef} className={`app-shell app-shell--${model.tab}`} inert={projectLoading} aria-hidden={projectLoading || undefined}>
+        <OverlayDismissal />
+        <CastTerminology />
+        <PrimaryScrollbars tab={model.tab} />
+        <LineJumpOverlay />
+        <StudioHeader model={model} headerRef={headerRef} />
+        <StudioActiveView model={model} />
+        <MainWindowFooter onInsertEmoji={model.insertExpressionEmoji} onInsertExpression={model.insertExpression} />
+        <StudioDialogs model={model} />
+        <AppUpdateStartup model={model} />
+        <RhubarbStartupUpdate />
+        <FileDropOverlay drop={draggedFiles} />
+        <ProjectLoadingOverlay visible={projectLoading} />
+      </main>
+    </ModelCapabilitiesProvider>
   );
 }

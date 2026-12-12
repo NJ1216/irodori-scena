@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ResettableRangeInput } from "../shared/ResettableRangeInput";
 import { DialogFooter, DialogHeader } from "../shared/overlays";
+import { clamp } from "../shared/number";
 
 export function AvatarCropDialog({ source, saving, onSave, onClose }: { source: string; saving: boolean; onSave: (original: string, thumbnail: string) => void; onClose: () => void }) {
   const cropSize = 280;
@@ -44,8 +45,8 @@ export function AvatarCropDialog({ source, saving, onSave, onClose }: { source: 
     const size = geometry(nextZoom);
     return size
       ? {
-          x: Math.max(-size.limitX, Math.min(size.limitX, next.x)),
-          y: Math.max(-size.limitY, Math.min(size.limitY, next.y)),
+          x: clamp(next.x, -size.limitX, size.limitX),
+          y: clamp(next.y, -size.limitY, size.limitY),
         }
       : next;
   };
@@ -74,7 +75,7 @@ export function AvatarCropDialog({ source, saving, onSave, onClose }: { source: 
     drag.current = null;
   };
   const adjustZoom = (next: number) => {
-    const clamped = Math.max(1, Math.min(9, next));
+    const clamped = clamp(next, 1, 9);
     setZoom(clamped);
     setOffset((current) => clampOffset(current, clamped));
   };

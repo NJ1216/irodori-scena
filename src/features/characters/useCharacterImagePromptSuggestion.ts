@@ -3,6 +3,7 @@ import { api } from "../../api";
 import type { Character, CharacterProfile, ImagePromptPreferences, LlmConnection } from "../../types";
 import { emptyImagePromptDraft, imagePromptDraftFromPreferences, imagePromptPreferencesFromDraft, imagePromptRequestFromDraft, type ImagePromptDraft } from "./imagePromptDraft";
 import { imagePromptDraftBindings } from "./imagePromptDraftBindings";
+import { errorMessage } from "../../api-failure";
 
 export function useCharacterImagePromptSuggestion({
   busy,
@@ -48,7 +49,7 @@ export function useCharacterImagePromptSuggestion({
       if (result.warnings?.length) setImagePromptSuggestionError(result.warnings.join("\n"));
       else setImagePromptSuggestionOpen(false);
     } catch (error) {
-      setImagePromptSuggestionError(`画像用プロンプトを作成できませんでした: ${(error as Error).message}`);
+      setImagePromptSuggestionError(`画像用プロンプトを作成できませんでした: ${errorMessage(error)}`);
     } finally {
       onBusy(null);
     }

@@ -8,6 +8,10 @@ from typing import Any
 from server.modules.tts_large_assets import LARGE_SHARED_ARTIFACTS, LARGE_SHARED_BYTES, LARGE_QUANTIZED_REPO, LARGE_QUANTIZED_REVISION
 
 TOKENIZER_FILES = ("tokenizer/tokenizer.json", "tokenizer/tokenizer_config.json")
+# README plus shared tokenizer bytes of the v4 Small distributions (v5 records its own).
+SMALL_SHARED_BYTES = 6723415
+V5_QUANTIZED_REPO = "Aratako/Irodori-TTS-v5-Small-Quantized"
+V5_QUANTIZED_REVISION = "7d55569c9b1c54fc2713a4cf93e8d7d21187b3f1"
 QUANTIZED_REPOS = {
     "Aratako/Irodori-TTS-v4-Large": {
         "repo": LARGE_QUANTIZED_REPO,
@@ -61,6 +65,20 @@ QUANTIZED_REPOS = {
             "float8-dynamic": (950087258, "473270e6257ebc20544bcd6bed46cf93d466530a5afa6d5409fca6fd156e4cb5"),
         },
     },
+    # Runs on the v5 engine, whose cu128 lock installs torchao and whose loader finds the shared tokenizer.
+    "Aratako/Irodori-TTS-v5-Small": {
+        "repo": V5_QUANTIZED_REPO, "revision": V5_QUANTIZED_REVISION,
+        "readmeSha256": "58ee0d4fbd75207b69d511bc91f06860679377b95be4a392f369e2510f284d4e",
+        "tokenizerSha256": ("49db3a9c8fd42d33e573900414a3533867ba50119853cea8efeca9c451b2d785", "f099107fde98d0c2d77a759f0f0212ae941ae2c55251be1f95147e0d0a9dc877"),
+        "sharedBytes": 4995 + 6721090 + 928,
+        "models": {
+            "int8-weight-only": (1421459076, "8aa5745e21f6271ccbcc70946f5002defa1f9070966b309c54c9e5dd0e68f9ea"),
+            "int8-dynamic": (1421564628, "bc808ea8801578ca4d0ad47d2561830e5b19a0b2f400f66b6dcc13a3bd18d46e"),
+            "int4-weight-only": (1271512932, "b898b32b3c46b0806084e6276601e8b0da600dd1c404dcd434ffe9ada7c836e1"),
+            "float8-weight-only": (1423456572, "9f34294f79f01c50d6ddb84117c158c7f2ae4212d8678af6fe33839dde10f0b4"),
+            "float8-dynamic": (1493356452, "87536782a5544df7b7a6fd644c1c6ba665249e98d1b51c4b75c54d5a625b1ce6"),
+        },
+    },
 }
 VARIANT_SPECS = (
     ("pytorch-w8a16", "W8A16", "int8-weight-only", 0),
@@ -110,7 +128,7 @@ def windows_quantized_variants(base_repo: str, capability: tuple[int, int] | Non
             reason = f"Compute Capability {required // 10}.{required % 10}以上が必要です。"
         artifacts = [{"path": checkpoint, "sha256": model_sha}, {"path": "README.md", "sha256": distribution["readmeSha256"]}]
         artifacts.extend({"path": path, "sha256": sha} for path, sha in zip(TOKENIZER_FILES, distribution["tokenizerSha256"], strict=True))
-        shared_bytes = 6723415
+        shared_bytes = distribution.get("sharedBytes", SMALL_SHARED_BYTES)
         if base_repo == "Aratako/Irodori-TTS-v4-Large":
             artifacts = artifacts[:2] + list(LARGE_SHARED_ARTIFACTS)
             shared_bytes = LARGE_SHARED_BYTES + 4628

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from packaging.requirements import Requirement
 
+from tools.baseline_utils import sha256
 from tools.release.license_sources import distribution_licenses
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,14 +27,6 @@ def verify_build_python(platform_name, version):
     # 3.13.12 failed in dis._unpack_opargs during native Windows modulegraph analysis.
     if platform_name == 'win32' and tuple(version[:3]) != WINDOWS_PYTHON:
         raise ValueError('Windows Japanese worker requires Python 3.12.13')
-
-
-def sha256(path):
-    digest = hashlib.sha256()
-    with path.open('rb') as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b''):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def profile_build_args(profile):

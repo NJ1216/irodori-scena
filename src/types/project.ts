@@ -36,6 +36,8 @@ export type Take = {
   createdAt: number;
   /** Exact pronunciation-applied text sent to TTS. Missing on legacy takes. */
   renderedText?: string;
+  /** v5 only: the base delivery sent with this take, kept so a restore sends the same tag. */
+  baseDelivery?: string[];
   ttsConfiguration?: {
     engineCommit: string | null;
     modelRevision: string | null;
@@ -66,6 +68,8 @@ export type DialogueLine = {
   stageDirection: string;
   takes: Take[];
   selectedTakeId: string | null;
+  /** v5 only: delivery phrases prepended to the text when sent to the model; never part of `text`. */
+  baseDelivery?: string[];
   /** Explicit line-local seed reused for future synthesis. */
   fixedSeed?: number;
   /** Legacy user-entered override; new explicit seeds create a Take instead. */
@@ -76,6 +80,9 @@ export type DialogueLine = {
   textCfg?: number;
   voiceCfg?: number;
   captionCfg?: number;
+  /** v5 only: style-caption and tag CFG overrides; omitted values use the model's defaults. */
+  styleCfg?: number;
+  tagCfg?: number;
   /** Optional fixed synthesis target; simultaneous cues otherwise link dynamically. */
   targetDurationSeconds?: number;
   /** Omitted by version-1 projects; omission means enabled. */
@@ -294,6 +301,11 @@ export type VoiceCandidate = {
   textCfg?: number;
   voiceCfg?: number;
   captionCfg?: number;
+  /** v5 only: the voice-caption guidance scale the baseline candidate was made with. */
+  voiceCaptionCfg?: number;
+  /** v5: the guidance scales the candidate was made with. */
+  styleCfg?: number;
+  tagCfg?: number;
 };
 
 export type VoiceDesignEmotion = "normal" | "joy" | "anger" | "sorrow" | "delight";
@@ -304,12 +316,15 @@ export type StudioSettings = {
   textCfg: number;
   voiceCfg: number;
   captionCfg?: number;
+  styleCfg?: number;
+  tagCfg?: number;
   seed: number;
   quality: QualityPreset;
   lineGap?: number;
   llmBaseUrl: string;
   llmModel: string;
   emojiExpressions?: boolean;
+  tagExpressions?: boolean;
   fillerRichness?: boolean;
 };
 

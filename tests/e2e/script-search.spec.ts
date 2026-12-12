@@ -100,6 +100,26 @@ test("repaints and pulses the current match after virtual scrolling", async ({ p
   expect(await pulse.evaluate((element) => getComputedStyle(element).animationName)).toBe("scena-search-word-pulse");
 });
 
+test("highlights a match that sits after a chip", async ({ page }) => {
+  await installMockApi(page, { v5Tts: true });
+  await page.goto("/");
+  const line = page.locator(".line-text-editor").first();
+  await line.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("[soft exhale]あいうえお");
+  await expect(line.locator(".line-chip")).toHaveCount(1);
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "f", code: "KeyF", metaKey: true, bubbles: true })));
+  await page.getByRole("textbox", { name: "検索" }).fill("いう");
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const highlights = (CSS as typeof CSS & { highlights?: Map<string, Iterable<Range>> }).highlights;
+        return Array.from(highlights?.get("script-search") ?? []).map((range) => range.toString());
+      }),
+    )
+    .toEqual(["いう"]);
+});
+
 test("releases search-driven scrolling when the search bar closes", async ({ page }) => {
   await page.unroute("**/api/**");
   await installMockApi(page, { lineCount: 80 });

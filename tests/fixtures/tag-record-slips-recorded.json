@@ -1,0 +1,92 @@
+[
+ {
+  "record": "ai_job_6ea34e8203d0 L2",
+  "model": "Gemma 4 26B-A4B Q4_0 (llama.cpp)",
+  "feature": "ai-direction",
+  "slip": "comma instead of ;",
+  "text": "……ふふ、そう言ってもらえると、ここに来た甲斐がありました。",
+  "tags": "smug@ふふ,gentle@そう言ってもらえると",
+  "expected": "……[smug]ふふ、[gentle]そう言ってもらえると、ここに来た甲斐がありました。"
+ },
+ {
+  "record": "ai_job_6ea34e8203d0 L3",
+  "model": "Gemma 4 26B-A4B Q4_0 (llama.cpp)",
+  "feature": "ai-direction",
+  "slip": "target written twice",
+  "text": "ユウ……さんは、お変わりありませんか？　少し、お疲れのように見えます。",
+  "tags": "worried@ユウ……さんは@ユウ……さんは",
+  "expected": "[worried]ユウ……さんは、お変わりありませんか？　少し、お疲れのように見えます。"
+ },
+ {
+  "record": "ai_job_7f869c095e17 L1",
+  "model": "claude-sonnet-5-5",
+  "feature": "ai-direction",
+  "slip": "scope name without brackets",
+  "text": "なあなあ、二人とも！ちょっとこれ見てや。俺が最近どっぷりハマってる、😆とんでもないアプリがあるんよ！",
+  "tags": "excited@line_start;emphasis@とんでもないアプリ",
+  "expected": "[excited]なあなあ、二人とも！ちょっとこれ見てや。俺が最近どっぷりハマってる、😆<emphasis>とんでもないアプリ</emphasis>があるんよ！"
+ },
+ {
+  "record": "ai_job_7f869c095e17",
+  "model": "claude-sonnet-5-5",
+  "feature": "ai-direction",
+  "slip": "reason before target",
+  "text": "エグい……？まだ何かあるの？🤔",
+  "tags": "curious, intrigued~興味津々の好奇心@line_start",
+  "expected": "[curious, intrigued]エグい……？まだ何かあるの？🤔"
+ },
+ {
+  "record": "voice-design-suggestion-request_0578e10ca179",
+  "model": "gemma4:31b-mlx",
+  "feature": "voice-design",
+  "slip": "position and tag swapped",
+  "text": "やったわ！ついに正解に辿り着いたわね",
+  "tags": "cheerful@やったわ;delighted@正解に辿り着いたわね;line_end@soft breathy giggle",
+  "expected": "[cheerful]やったわ！ついに[delighted]正解に辿り着いたわね[soft breathy giggle]"
+ },
+ {
+  "record": "voice-design-suggestion-request_887e2d406a82",
+  "model": "gemma4:31b-mlx",
+  "feature": "voice-design",
+  "slip": "bracketed occurrence; bare line_end stays dropped",
+  "text": "あはは、見てよこれ！ついに正解が見つかったよ！",
+  "tags": "cheerful@あはは[#1];line_end",
+  "expected": "[cheerful]あはは、見てよこれ！ついに正解が見つかったよ！"
+ },
+ {
+  "record": "voice-design-suggestion-request_b2eff5aa78fc",
+  "model": "claude-sonnet-5-5",
+  "feature": "voice-design",
+  "slip": "scope name without brackets",
+  "text": "もう、会えないのですね。分かっていたはずなのに、胸が苦しいです。",
+  "tags": "sorrowful@line_start;soft@胸が苦しいです",
+  "expected": "[sorrowful]もう、会えないのですね。分かっていたはずなのに、<soft>胸が苦しいです</soft>。"
+ },
+ {
+  "record": "ai_job_51d65f71a7ec",
+  "model": "Gemma 4 26B-A4B Q4_0 (llama.cpp)",
+  "feature": "ai-draft",
+  "slip": "speaker alias as the only target: no phrase, still dropped",
+  "text": "ふふ、変わりはありません。月明かりが、以前と変わらず美しいことも。",
+  "tags": "gentle, bright@A",
+  "expected": null
+ },
+ {
+  "record": "ai_job_63c17cf1463e",
+  "model": "Gemma 4 26B-A4B Q4_0 (llama.cpp)",
+  "feature": "ai-draft",
+  "slip": "bare delivery tag is the whole line; a record without a tag is still dropped",
+  "text": "……分かっています。……無理に、とは言いません。でも、いつか……必ず、あなたの力になりたいんです。",
+  "tags": "determined;line_end@んです@B",
+  "expected": "[determined]……分かっています。……無理に、とは言いません。でも、いつか……必ず、あなたの力になりたいんです。"
+ },
+ {
+  "record": "ai_job_63c17cf1463e",
+  "model": "Gemma 4 26B-A4B Q4_0 (llama.cpp)",
+  "feature": "ai-draft",
+  "slip": "alias target and bare line_end: still dropped",
+  "text": "あの、……。もし、もしも……私が、あの時、あなたを見つけられなかったら……。",
+  "tags": "worried, hesitant@B;line_end",
+  "expected": null
+ }
+]

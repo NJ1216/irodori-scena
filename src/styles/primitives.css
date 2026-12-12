@@ -62,7 +62,7 @@
   background: var(--scena-danger-soft);
   border: 1px solid var(--scena-danger-border);
   border-radius: var(--scena-radius-sm);
-  font-size: 12px;
+  font-size: var(--type-small-size);
   font-weight: 700;
   line-height: 1.55;
 }
@@ -614,4 +614,23 @@ input[type="range"]:disabled {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* Short status label beside a title (StatusBadge). No hover/focus states: it is not interactive. */
+.status-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 1px var(--scena-space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--scena-radius-pill);
+  font-size: var(--type-micro-size);
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.status-badge.is-new {
+  color: var(--scena-brand-strong);
+  background: var(--scena-brand-soft);
 }

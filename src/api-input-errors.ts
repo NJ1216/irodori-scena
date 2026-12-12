@@ -19,6 +19,19 @@ const constraints: Record<string, string> = {
   "draft speech_rate must be numeric": "話速の設定を確認してください。",
 };
 
+const voiceDescriptionTooLong = "声の指定が長すぎます。補足メモなどを短くしてから、もう一度お試しください。";
+
+/** A voice-design candidate request refused for length (a direct or older client): the same message as the engine's caption limit. */
+export function candidateInputFailure(detail: unknown): string | null {
+  if (!Array.isArray(detail)) return null;
+  const tooLong = detail.some((issue: unknown) => {
+    const { loc, msg, type } = (issue ?? {}) as { loc?: unknown; msg?: unknown; type?: unknown };
+    const field = Array.isArray(loc) ? loc[loc.length - 1] : undefined;
+    return (type === "string_too_long" && ["keywords", "voice_keywords", "notes", "styleNotes"].includes(String(field))) || (typeof msg === "string" && /keywords must be at most/.test(msg));
+  });
+  return tooLong ? voiceDescriptionTooLong : null;
+}
+
 // Translate known input failures, never expose raw input, JSON or server internals.
 export function aiJobInputFailure(detail: unknown): string | null {
   if (detail === "既定のLLMモデルを接続ページで選択してください。") return "設定ページで既定のLLMモデルを選択してください。";

@@ -1,0 +1,39 @@
+---
+library_name: mlx-audio
+base_model:
+- Aratako/Irodori-TTS-500M-v3
+tags:
+- mlx
+- japanese
+pipeline_tag: text-to-speech
+---
+
+# mlx-community/Irodori-TTS-500M-v3-fp16
+
+Japanese TTS model converted to MLX fp16 format from [Aratako/Irodori-TTS-500M-v3](https://huggingface.co/Aratako/Irodori-TTS-500M-v3) using [mlx-audio v0.4.3](https://github.com/Blaizzy/mlx-audio).
+
+## Features (v3)
+
+- **Duration predictor**: automatically estimates output length — no need to specify 
+- **Sway Sampling**: non-linear timestep schedule for better quality with fewer steps
+- **Voice cloning**: optional  for speaker style transfer
+- **Backward compatible**: v2 checkpoints continue to work
+
+## Available variants
+
+| Model | Size | Memory |
+|-------|------|--------|
+| [mlx-community/Irodori-TTS-500M-v3-fp16](https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-fp16) (this) | 977 MB | ~4.3 GB |
+| [mlx-community/Irodori-TTS-500M-v3-8bit](https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-8bit) | 663 MB | ~4.0 GB |
+
+## Use with mlx-audio
+
+
+
+### Command line
+
+
+
+### Python
+
+

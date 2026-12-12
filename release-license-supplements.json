@@ -7691,6 +7691,91 @@
       ]
     },
     {
+      "id": "download:Aratako/Irodori-TTS-v4-Small-Quantized@4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab",
+      "ecosystem": "huggingface",
+      "name": "Aratako/Irodori-TTS-v4-Small-Quantized",
+      "version": "4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab",
+      "source": "https://huggingface.co/Aratako/Irodori-TTS-v4-Small-Quantized/tree/4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/6cc11b710eefed97f1f6990fec35a23b9f13ed971ce234869c67d861c27c313f.txt"
+      ],
+      "noticeBasis": "MIT declaration and ethical restrictions in the original fixed-revision model card. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/Aratako/Irodori-TTS-v4-Small-Quantized/resolve/4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab/README.md"
+      ]
+    },
+    {
+      "id": "download:Aratako/Irodori-TTS-v4.1-Small-Quantized@ef04e6c3ba56138ae23e86a2eabc004f76990e37",
+      "ecosystem": "huggingface",
+      "name": "Aratako/Irodori-TTS-v4.1-Small-Quantized",
+      "version": "ef04e6c3ba56138ae23e86a2eabc004f76990e37",
+      "source": "https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-Quantized/tree/ef04e6c3ba56138ae23e86a2eabc004f76990e37",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/c9b36971d2cc6a93f762bb2dfda2c0484ae051031bb87e378d2f2b20e3f9286f.txt"
+      ],
+      "noticeBasis": "MIT declaration and ethical restrictions in the original fixed-revision model card. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-Quantized/resolve/ef04e6c3ba56138ae23e86a2eabc004f76990e37/README.md"
+      ]
+    },
+    {
+      "id": "download:Aratako/Irodori-TTS-v5-Small-Quantized@7d55569c9b1c54fc2713a4cf93e8d7d21187b3f1",
+      "ecosystem": "huggingface",
+      "name": "Aratako/Irodori-TTS-v5-Small-Quantized",
+      "version": "7d55569c9b1c54fc2713a4cf93e8d7d21187b3f1",
+      "source": "https://huggingface.co/Aratako/Irodori-TTS-v5-Small-Quantized/tree/7d55569c9b1c54fc2713a4cf93e8d7d21187b3f1",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/58ee0d4fbd75207b69d511bc91f06860679377b95be4a392f369e2510f284d4e.txt"
+      ],
+      "noticeBasis": "MIT declaration and ethical restrictions in the original fixed-revision model card. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/Aratako/Irodori-TTS-v5-Small-Quantized/resolve/7d55569c9b1c54fc2713a4cf93e8d7d21187b3f1/README.md"
+      ]
+    },
+    {
+      "id": "download:Aratako/Irodori-TTS-v5-Small@c3d7e80b0a139367c55c366b1b66106fed10ba06",
+      "ecosystem": "huggingface",
+      "name": "Aratako/Irodori-TTS-v5-Small",
+      "version": "c3d7e80b0a139367c55c366b1b66106fed10ba06",
+      "source": "https://huggingface.co/Aratako/Irodori-TTS-v5-Small/tree/c3d7e80b0a139367c55c366b1b66106fed10ba06",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/520a1c8810ed5026b2879926d58651be0104b8f47f00b93c1978dbad2ede9e32.txt"
+      ],
+      "noticeBasis": "MIT declaration and ethical restrictions in the original fixed-revision model card. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/c3d7e80b0a139367c55c366b1b66106fed10ba06/README.md"
+      ]
+    },
+    {
+      "id": "download:Aratako/Irodori-TTS@2cb61fbec0594815809cb59ed01487b1c7157060",
+      "ecosystem": "github",
+      "name": "Aratako/Irodori-TTS",
+      "version": "2cb61fbec0594815809cb59ed01487b1c7157060",
+      "source": "https://github.com/Aratako/Irodori-TTS/tree/2cb61fbec0594815809cb59ed01487b1c7157060",
+      "license": "SEE LICENSE TEXT",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/dfd47cc99fd79cced8e0cab04ed81f70b3d4f2f475a75746b341671bd3991c00.txt"
+      ],
+      "upstreamNoticeSources": [
+        "https://raw.githubusercontent.com/Aratako/Irodori-TTS/2cb61fbec0594815809cb59ed01487b1c7157060/LICENSE"
+      ],
+      "noticeBasis": "LICENSE at the pinned commit is byte-identical to the one at the other pinned engine commits (checked in local clones). Downloaded as a source archive at run time, not redistributed."
+    },
+    {
       "id": "download:Aratako/Irodori-TTS@8224dafb46d0aba89209a8f905f1cb7e3299d9c1",
       "ecosystem": "github",
       "name": "Aratako/Irodori-TTS",
@@ -7705,6 +7790,23 @@
       "upstreamNoticeSources": [
         "https://raw.githubusercontent.com/Aratako/Irodori-TTS/8224dafb46d0aba89209a8f905f1cb7e3299d9c1/LICENSE"
       ]
+    },
+    {
+      "id": "download:Aratako/Irodori-TTS@89f9d8fbd4d51ea019867ee1197725ede1df13c5",
+      "ecosystem": "github",
+      "name": "Aratako/Irodori-TTS",
+      "version": "89f9d8fbd4d51ea019867ee1197725ede1df13c5",
+      "source": "https://github.com/Aratako/Irodori-TTS/tree/89f9d8fbd4d51ea019867ee1197725ede1df13c5",
+      "license": "SEE LICENSE TEXT",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/dfd47cc99fd79cced8e0cab04ed81f70b3d4f2f475a75746b341671bd3991c00.txt"
+      ],
+      "upstreamNoticeSources": [
+        "https://raw.githubusercontent.com/Aratako/Irodori-TTS/89f9d8fbd4d51ea019867ee1197725ede1df13c5/LICENSE"
+      ],
+      "noticeBasis": "LICENSE at the pinned commit is byte-identical to the one at the other pinned engine commits (checked in local clones). Downloaded as a source archive at run time, not redistributed."
     },
     {
       "id": "download:Aratako/Semantic-DACVAE-Japanese-32dim@47376ee24834d7a05a48ebabfe3cde29b3c5e214",
@@ -7724,6 +7826,41 @@
       ]
     },
     {
+      "id": "download:DanielSWolf/rhubarb-lip-sync@9b9573cd21b253c9ba58739bbd1aa0b50b991bff",
+      "ecosystem": "github",
+      "name": "DanielSWolf/rhubarb-lip-sync",
+      "version": "9b9573cd21b253c9ba58739bbd1aa0b50b991bff",
+      "source": "https://github.com/DanielSWolf/rhubarb-lip-sync/tree/9b9573cd21b253c9ba58739bbd1aa0b50b991bff",
+      "license": "MIT",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/c9a10d99959990ec6802c5e2d519fb23665affa7ba32abbdea5b251ee5f93af6.txt"
+      ],
+      "noticeBasis": "Add-on release 1.14.0-scena.2 (https://github.com/NJ1216/irodori-scena/releases/tag/rhubarb-addon) built from this upstream commit. The text is the LICENSE.md shipped inside the add-on archive: Rhubarb MIT plus the bundled third-party components (Boost, CMU Sphinx US English acoustic model, C++ Format, Flite, GSL, libogg, PocketSphinx, Sound Change Applier and others) under permissive licences. It was read from the installed macOS copy, and the Windows archive's LICENSE.md was checked as well: after CRLF to LF normalisation it has the same SHA-256 (c9a10d99...), so one text covers both platforms. The separate Japanese lip-sync model and Python libraries ship inside the add-on with their own notices under japanese-lipsync/licenses; those notices are part of the distribution and are not repeated here. Downloaded at run time, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://github.com/DanielSWolf/rhubarb-lip-sync/blob/9b9573cd21b253c9ba58739bbd1aa0b50b991bff/LICENSE.md"
+      ]
+    },
+    {
+      "id": "download:cudart-llama-bin-win-cuda-12.4-x64@b10647",
+      "ecosystem": "release-asset",
+      "name": "cudart-llama-bin-win-cuda-12.4-x64",
+      "version": "b10647",
+      "source": "https://github.com/ggml-org/llama.cpp/releases/download/b10647/cudart-llama-bin-win-cuda-12.4-x64.zip",
+      "license": "nvidia-cuda-eula",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/827c2a7ef68d41d8640690fb48a7095361e90ad372b27ae9cb105d2695d19e1a.txt"
+      ],
+      "noticeBasis": "NVIDIA CUDA runtime libraries from the llama.cpp b10647 release (archive sha256 8c79a9b2... verified against server/catalogs/llama-cpp-runtime.json): cublas64_12.dll, cublasLt64_12.dll and cudart64_12.dll, with no licence file inside. Terms: the NVIDIA Software Development Kits (CUDA) EULA, last updated January 26, 2026, from https://docs.nvidia.com/cuda/eula/index.html, retrieved 2026-12-10 and converted to plain text. This is the currently published EULA; the archive is CUDA 12.4, so the terms in force when 12.4 shipped may differ and were not checked. Attachment A of this EULA lists cudart.dll, cublas.dll and cublasLt.dll as redistributable, including variants with a version number embedded in the file name (the example given is cudart64_90.dll), which covers the three 12.x DLLs. Libraries are downloaded at run time from the llama.cpp release, not redistributed by this app.",
+      "upstreamNoticeSources": [
+        "https://docs.nvidia.com/cuda/eula/index.html",
+        "https://github.com/ggml-org/llama.cpp/releases/download/b10647/cudart-llama-bin-win-cuda-12.4-x64.zip"
+      ]
+    },
+    {
       "id": "download:dflash-mlx@b7f625504a733216d9e06caa3f7847a048241d94",
       "ecosystem": "github",
       "name": "dflash-mlx",
@@ -7737,6 +7874,41 @@
       ],
       "upstreamNoticeSources": [
         "https://raw.githubusercontent.com/jundot/dflash-mlx/b7f625504a733216d9e06caa3f7847a048241d94/LICENSE"
+      ]
+    },
+    {
+      "id": "download:ggml-org/llama.cpp@b10647",
+      "ecosystem": "github",
+      "name": "ggml-org/llama.cpp",
+      "version": "b10647",
+      "source": "https://github.com/ggml-org/llama.cpp/tree/b10647",
+      "license": "MIT",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d.txt"
+      ],
+      "noticeBasis": "MIT LICENSE of the pinned llama.cpp b10647 repository (https://raw.githubusercontent.com/ggml-org/llama.cpp/b10647/LICENSE; sha256 matches the pin in server/catalogs/llama-cpp-runtime.json). The release zips themselves contain no llama.cpp LICENSE: the CPU zip (51 entries) and the CUDA 12.4 zip (52 entries) hold only DLL/EXE files plus LICENSE-LLVM-OpenMP, which is recorded as its own entry. The CUDA build also downloads cudart-llama-bin-win-cuda-12.4-x64.zip (cublas64_12.dll, cublasLt64_12.dll, cudart64_12.dll only), recorded as its own entry under NVIDIA's CUDA EULA. Binaries are downloaded at run time, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://raw.githubusercontent.com/ggml-org/llama.cpp/b10647/LICENSE",
+        "https://github.com/ggml-org/llama.cpp/releases/download/b10647/cudart-llama-bin-win-cuda-12.4-x64.zip"
+      ]
+    },
+    {
+      "id": "download:google/gemma-4-31B-it-assistant@627c5ec1458b9086b841a91e0512fd31fd2fbbf1",
+      "ecosystem": "huggingface",
+      "name": "google/gemma-4-31B-it-assistant",
+      "version": "627c5ec1458b9086b841a91e0512fd31fd2fbbf1",
+      "source": "https://huggingface.co/google/gemma-4-31B-it-assistant/tree/627c5ec1458b9086b841a91e0512fd31fd2fbbf1",
+      "license": "apache-2.0",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/85bc257e770a7765e7a4c9bb366597abab3aba9efe1606033a7baede39375be6.txt"
+      ],
+      "noticeBasis": "License declaration (license: apache-2.0, license_link https://ai.google.dev/gemma/docs/gemma_4_license) in this repository's own model card, read from the copy the app downloaded at this pinned revision (the revision directory and manifest match). Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/google/gemma-4-31B-it-assistant/resolve/627c5ec1458b9086b841a91e0512fd31fd2fbbf1/README.md"
       ]
     },
     {
@@ -7754,6 +7926,296 @@
       "noticeBasis": "License declaration and usage terms in the original fixed-revision model card. Weights are downloaded separately, not redistributed.",
       "upstreamNoticeSources": [
         "https://huggingface.co/llm-jp/llm-jp-3-150m/resolve/b112feef602fff752e4dac4c30af6a2c2fa41c7a/README.md"
+      ]
+    },
+    {
+      "id": "download:llvm-openmp-bundled-in-llama-cpp-windows@b10647",
+      "ecosystem": "release-asset",
+      "name": "llvm-openmp-bundled-in-llama-cpp-windows",
+      "version": "b10647",
+      "source": "https://github.com/ggml-org/llama.cpp/releases/download/b10647/llama-b10647-bin-win-cpu-x64.zip",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/fdad1758a9e1f9d5a81e18879b3406772115edc92c24bfa36b70c654f325e8e4.txt"
+      ],
+      "noticeBasis": "LICENSE-LLVM-OpenMP shipped inside both llama.cpp b10647 Windows zips (CPU and CUDA 12.4); the two copies are identical (SHA-256 fdad1758...). The text is 'Apache License v2.0 with LLVM Exceptions' (SPDX Apache-2.0 WITH LLVM-exception). Zip member lists were read from the central directories by HTTP range requests, without a full download: the CPU zip has 51 entries and the CUDA zip 52, all DLL/EXE files except this licence file. Downloaded at run time, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://github.com/ggml-org/llama.cpp/releases/download/b10647/llama-b10647-bin-win-cpu-x64.zip",
+        "https://github.com/ggml-org/llama.cpp/releases/download/b10647/llama-b10647-bin-win-cuda-12.4-x64.zip"
+      ]
+    },
+    {
+      "id": "download:mlx-audio@de43d7c381e1f8fa108ac44bca707d9e613f7355",
+      "ecosystem": "github",
+      "name": "mlx-audio",
+      "version": "de43d7c381e1f8fa108ac44bca707d9e613f7355",
+      "source": "https://github.com/yoshphys/mlx-audio/tree/de43d7c381e1f8fa108ac44bca707d9e613f7355",
+      "license": "MIT",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/d7e5716d448fc67e560c3125ea174861d239e83d432d92a7d0bc2271c2e5d205.txt"
+      ],
+      "noticeBasis": "LICENSE (MIT) of the pinned fork commit, identical to the upstream mlx-audio 0.5.0 licence text. Installed at run time, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://raw.githubusercontent.com/yoshphys/mlx-audio/de43d7c381e1f8fa108ac44bca707d9e613f7355/LICENSE"
+      ]
+    },
+    {
+      "id": "download:mlx-community/Irodori-TTS-500M-v3-8bit@43b5d5539d8f07da46c7cd58d9f0ebed50ec1cc9",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-500M-v3-8bit",
+      "version": "43b5d5539d8f07da46c7cd58d9f0ebed50ec1cc9",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-8bit/tree/43b5d5539d8f07da46c7cd58d9f0ebed50ec1cc9",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/06d9e33386613a3802cbedf2b8ac7cb4b50f15a1ee0e64690a8fcce653f06d96.txt",
+        "licenses/texts/2c425c12fb6bc4a6bd84e4d95f1bc21a014d7c7b6da6d91ea4355e8383526204.txt"
+      ],
+      "noticeBasis": "Inherited from the base model: this repository's fixed-revision model card has no license field and names base_model Aratako/Irodori-TTS-500M-v3 (MLX conversion). The base model's fixed-revision card (236c1e56591279fc24e3c1bf6609fc06e48dde28) declares license: mit. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-8bit/resolve/43b5d5539d8f07da46c7cd58d9f0ebed50ec1cc9/README.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/236c1e56591279fc24e3c1bf6609fc06e48dde28/README.md"
+      ]
+    },
+    {
+      "id": "download:mlx-community/Irodori-TTS-500M-v3-fp16@989974578914517275a59aa02fc5701ba22d3862",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-500M-v3-fp16",
+      "version": "989974578914517275a59aa02fc5701ba22d3862",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-fp16/tree/989974578914517275a59aa02fc5701ba22d3862",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/28423c8f359ffd10a14d26a650e59ad99d23c034b9cc27c4e6d7f8b10b8bb056.txt",
+        "licenses/texts/2c425c12fb6bc4a6bd84e4d95f1bc21a014d7c7b6da6d91ea4355e8383526204.txt"
+      ],
+      "noticeBasis": "Inherited from the base model: this repository's fixed-revision model card has no license field and names base_model Aratako/Irodori-TTS-500M-v3 (MLX conversion). The base model's fixed-revision card (236c1e56591279fc24e3c1bf6609fc06e48dde28) declares license: mit. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-fp16/resolve/989974578914517275a59aa02fc5701ba22d3862/README.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-500M-v3/resolve/236c1e56591279fc24e3c1bf6609fc06e48dde28/README.md"
+      ]
+    },
+    {
+      "id": "download:mlx-community/Irodori-TTS-600M-v3-VoiceDesign-8bit@0cff89f2d9dd47975b14666dda4855a67b53f231",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-600M-v3-VoiceDesign-8bit",
+      "version": "0cff89f2d9dd47975b14666dda4855a67b53f231",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-600M-v3-VoiceDesign-8bit/tree/0cff89f2d9dd47975b14666dda4855a67b53f231",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/1d6c2454fc74e3ab72fd6217b909a6ea1c3a2abffe0add7c6ae933e1bc346872.txt"
+      ],
+      "noticeBasis": "License declaration (license: mit) in this repository's own fixed-revision model card. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-600M-v3-VoiceDesign-8bit/resolve/0cff89f2d9dd47975b14666dda4855a67b53f231/README.md"
+      ]
+    },
+    {
+      "id": "download:mlx-community/Irodori-TTS-600M-v3-VoiceDesign-fp16@544900a42d78532d6f74ef5b1303dbfc2be2da93",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-600M-v3-VoiceDesign-fp16",
+      "version": "544900a42d78532d6f74ef5b1303dbfc2be2da93",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-600M-v3-VoiceDesign-fp16/tree/544900a42d78532d6f74ef5b1303dbfc2be2da93",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/e6978c5683f01be3f4d84bf1e8efd2c31b811788042068339abf20b9798a3ca7.txt"
+      ],
+      "noticeBasis": "License declaration (license: mit) in this repository's own fixed-revision model card. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-600M-v3-VoiceDesign-fp16/resolve/544900a42d78532d6f74ef5b1303dbfc2be2da93/README.md"
+      ]
+    },
+    {
+      "id": "download:mlx-community/Irodori-TTS-v4-Large-8bit@100ccf6fd88ef5def71f6590f25452f9e2b0839b",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-v4-Large-8bit",
+      "version": "100ccf6fd88ef5def71f6590f25452f9e2b0839b",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-v4-Large-8bit/tree/100ccf6fd88ef5def71f6590f25452f9e2b0839b",
+      "license": "gemma",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/206680b9e53caacf2a4a3bf9e88f27de5d7bc47bc7921bbd42a7c75c2a9f5641.txt",
+        "licenses/texts/cebce9f0aafbf8cbcaf2e5b5bbbce4c1fe36a8407acdf4865e2305441da05409.txt",
+        "licenses/texts/3b65bc46747423037f7ca57af25b885a7be421948d7a81ca02b0cb038177ec3d.txt",
+        "licenses/texts/c9c86ddd3ac3a39236a72ee644421b07fa3b56e77c2a8e381818e5ec06dca1e2.txt"
+      ],
+      "noticeBasis": "Inherited from the base model: this repository's fixed-revision model card has no license field and names base_model Aratako/Irodori-TTS-v4-Large (MLX conversion). The base model's fixed-revision card (2e0c55428ce97268a507f1feeb2478f8d9148e8b) declares license: gemma; the Gemma Terms of Use, Prohibited Use Policy and notice collected from that revision apply. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-v4-Large-8bit/resolve/100ccf6fd88ef5def71f6590f25452f9e2b0839b/README.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4-Large/resolve/2e0c55428ce97268a507f1feeb2478f8d9148e8b/NOTICE",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4-Large/resolve/2e0c55428ce97268a507f1feeb2478f8d9148e8b/GEMMA_TERMS_OF_USE.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4-Large/resolve/2e0c55428ce97268a507f1feeb2478f8d9148e8b/GEMMA_PROHIBITED_USE_POLICY.md"
+      ]
+    },
+    {
+      "id": "download:mlx-community/Irodori-TTS-v4-Large-bf16@aaa931c7fc2092611cde1b9b8eecf4cf830bcb66",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-v4-Large-bf16",
+      "version": "aaa931c7fc2092611cde1b9b8eecf4cf830bcb66",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-v4-Large-bf16/tree/aaa931c7fc2092611cde1b9b8eecf4cf830bcb66",
+      "license": "gemma",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/0c4e5f51aa7bf005dbe2cdf5e7e83be2aef29cf63579b0f7b32574c7301e38b8.txt",
+        "licenses/texts/cebce9f0aafbf8cbcaf2e5b5bbbce4c1fe36a8407acdf4865e2305441da05409.txt",
+        "licenses/texts/3b65bc46747423037f7ca57af25b885a7be421948d7a81ca02b0cb038177ec3d.txt",
+        "licenses/texts/c9c86ddd3ac3a39236a72ee644421b07fa3b56e77c2a8e381818e5ec06dca1e2.txt"
+      ],
+      "noticeBasis": "Inherited from the base model: this repository's fixed-revision model card has no license field and names base_model Aratako/Irodori-TTS-v4-Large (MLX conversion). The base model's fixed-revision card (2e0c55428ce97268a507f1feeb2478f8d9148e8b) declares license: gemma; the Gemma Terms of Use, Prohibited Use Policy and notice collected from that revision apply. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-v4-Large-bf16/resolve/aaa931c7fc2092611cde1b9b8eecf4cf830bcb66/README.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4-Large/resolve/2e0c55428ce97268a507f1feeb2478f8d9148e8b/NOTICE",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4-Large/resolve/2e0c55428ce97268a507f1feeb2478f8d9148e8b/GEMMA_TERMS_OF_USE.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4-Large/resolve/2e0c55428ce97268a507f1feeb2478f8d9148e8b/GEMMA_PROHIBITED_USE_POLICY.md"
+      ]
+    },
+    {
+      "id": "download:mlx-community/Irodori-TTS-v4-Small-8bit@74de56173cc1f2f1d9f741a42917d3d9b234596a",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-v4-Small-8bit",
+      "version": "74de56173cc1f2f1d9f741a42917d3d9b234596a",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-v4-Small-8bit/tree/74de56173cc1f2f1d9f741a42917d3d9b234596a",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/c1fe5ff33a11e34d26565609c08ff210072853db914d3219c2186c9575e2687a.txt",
+        "licenses/texts/19c145f61ded41b5c6f716553b85b9f3da1664fe95e172fcab32d7eee7c79603.txt"
+      ],
+      "noticeBasis": "Inherited from the base model: this repository's fixed-revision model card has no license field and names base_model Aratako/Irodori-TTS-v4-Small (MLX conversion). The base model's fixed-revision card (4c92c7ee2bb15c19a97cf4e86d24fd6bf33b0135) declares license: mit. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-v4-Small-8bit/resolve/74de56173cc1f2f1d9f741a42917d3d9b234596a/README.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/4c92c7ee2bb15c19a97cf4e86d24fd6bf33b0135/README.md"
+      ]
+    },
+    {
+      "id": "download:mlx-community/Irodori-TTS-v4-Small-fp16@ed5ae496331288cb9aa6d5652aeec65cf7eb5265",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-v4-Small-fp16",
+      "version": "ed5ae496331288cb9aa6d5652aeec65cf7eb5265",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-v4-Small-fp16/tree/ed5ae496331288cb9aa6d5652aeec65cf7eb5265",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/c2df44906c4c5e7d506fe135d2f9272df2c55cd78f8ad16cb279d2695b548741.txt",
+        "licenses/texts/19c145f61ded41b5c6f716553b85b9f3da1664fe95e172fcab32d7eee7c79603.txt"
+      ],
+      "noticeBasis": "Inherited from the base model: this repository's fixed-revision model card has no license field and names base_model Aratako/Irodori-TTS-v4-Small (MLX conversion). The base model's fixed-revision card (4c92c7ee2bb15c19a97cf4e86d24fd6bf33b0135) declares license: mit. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-v4-Small-fp16/resolve/ed5ae496331288cb9aa6d5652aeec65cf7eb5265/README.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4-Small/resolve/4c92c7ee2bb15c19a97cf4e86d24fd6bf33b0135/README.md"
+      ]
+    },
+    {
+      "id": "download:mlx-community/Irodori-TTS-v4.1-Small-8bit@c81956b675ce21422c305ef683fb2ac59d7faf6a",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-v4.1-Small-8bit",
+      "version": "c81956b675ce21422c305ef683fb2ac59d7faf6a",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-v4.1-Small-8bit/tree/c81956b675ce21422c305ef683fb2ac59d7faf6a",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/462db03669322f7f6a2997422f5250c166e8b023051279b7f22eb421bc8570a1.txt",
+        "licenses/texts/6e567e05da47e999635719e71946c4e2a08cd339148c20d2d78d4f03e5711c90.txt"
+      ],
+      "noticeBasis": "Inherited from the base model: this repository's fixed-revision model card has no license field and names base_model Aratako/Irodori-TTS-v4.1-Small (MLX conversion). The base model's fixed-revision card (2b28324dc263ed5e6638b3cf3dd94c82ead07b4b) declares license: mit. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-v4.1-Small-8bit/resolve/c81956b675ce21422c305ef683fb2ac59d7faf6a/README.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small/resolve/2b28324dc263ed5e6638b3cf3dd94c82ead07b4b/README.md"
+      ]
+    },
+    {
+      "id": "download:mlx-community/Irodori-TTS-v4.1-Small-MF-8bit@76e6b18f9889e4cf50d90f7df91d9b6f56e23c3f",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-v4.1-Small-MF-8bit",
+      "version": "76e6b18f9889e4cf50d90f7df91d9b6f56e23c3f",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-v4.1-Small-MF-8bit/tree/76e6b18f9889e4cf50d90f7df91d9b6f56e23c3f",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/223879d16b989de76debc4602b6568851cf8eb3e8f38bebbd70f26ac9b3ff084.txt",
+        "licenses/texts/a0ce54c3fb6b19a3af8f41d38e127162c04ae4217d036c16774bb749dd2a20bb.txt"
+      ],
+      "noticeBasis": "Inherited from the base model: this repository's fixed-revision model card has no license field and names base_model Aratako/Irodori-TTS-v4.1-Small-MF (MLX conversion). The base model's fixed-revision card (ccc78f5d480b6e51b69b2d5042a14c4da04fea6e) declares license: mit. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-v4.1-Small-MF-8bit/resolve/76e6b18f9889e4cf50d90f7df91d9b6f56e23c3f/README.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-MF/resolve/ccc78f5d480b6e51b69b2d5042a14c4da04fea6e/README.md"
+      ]
+    },
+    {
+      "id": "download:mlx-community/Irodori-TTS-v4.1-Small-MF-fp16@db0263236d010d4beb6ca67c529f410a6f71d755",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-v4.1-Small-MF-fp16",
+      "version": "db0263236d010d4beb6ca67c529f410a6f71d755",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-v4.1-Small-MF-fp16/tree/db0263236d010d4beb6ca67c529f410a6f71d755",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/93bda001b8762081b4d1d55b57c2dc924f297b71602e568cfcddea2d8672293b.txt",
+        "licenses/texts/a0ce54c3fb6b19a3af8f41d38e127162c04ae4217d036c16774bb749dd2a20bb.txt"
+      ],
+      "noticeBasis": "Inherited from the base model: this repository's fixed-revision model card has no license field and names base_model Aratako/Irodori-TTS-v4.1-Small-MF (MLX conversion). The base model's fixed-revision card (ccc78f5d480b6e51b69b2d5042a14c4da04fea6e) declares license: mit. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-v4.1-Small-MF-fp16/resolve/db0263236d010d4beb6ca67c529f410a6f71d755/README.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-MF/resolve/ccc78f5d480b6e51b69b2d5042a14c4da04fea6e/README.md"
+      ]
+    },
+    {
+      "id": "download:mlx-community/Irodori-TTS-v4.1-Small-fp16@8be8d91091380115f1ac77aeb6604ed588d05372",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-v4.1-Small-fp16",
+      "version": "8be8d91091380115f1ac77aeb6604ed588d05372",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-v4.1-Small-fp16/tree/8be8d91091380115f1ac77aeb6604ed588d05372",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/fe73fe9bd25bd749d5267801621202a58d8e76a079d48ff8b5b2d404c8a7d3d2.txt",
+        "licenses/texts/6e567e05da47e999635719e71946c4e2a08cd339148c20d2d78d4f03e5711c90.txt"
+      ],
+      "noticeBasis": "Inherited from the base model: this repository's fixed-revision model card has no license field and names base_model Aratako/Irodori-TTS-v4.1-Small (MLX conversion). The base model's fixed-revision card (2b28324dc263ed5e6638b3cf3dd94c82ead07b4b) declares license: mit. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-v4.1-Small-fp16/resolve/8be8d91091380115f1ac77aeb6604ed588d05372/README.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small/resolve/2b28324dc263ed5e6638b3cf3dd94c82ead07b4b/README.md"
+      ]
+    },
+    {
+      "id": "download:mlx-community/gemma-4-31b-it-nvfp4@a0a935b105621b98907915fa12f05348bb9c3c24",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/gemma-4-31b-it-nvfp4",
+      "version": "a0a935b105621b98907915fa12f05348bb9c3c24",
+      "source": "https://huggingface.co/mlx-community/gemma-4-31b-it-nvfp4/tree/a0a935b105621b98907915fa12f05348bb9c3c24",
+      "license": "gemma",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/74562799bc1936f8ca004a3f311c54ec1ae338013c695bc84ae9b496eb94d57e.txt",
+        "licenses/texts/cebce9f0aafbf8cbcaf2e5b5bbbce4c1fe36a8407acdf4865e2305441da05409.txt",
+        "licenses/texts/3b65bc46747423037f7ca57af25b885a7be421948d7a81ca02b0cb038177ec3d.txt",
+        "licenses/texts/c9c86ddd3ac3a39236a72ee644421b07fa3b56e77c2a8e381818e5ec06dca1e2.txt"
+      ],
+      "noticeBasis": "License declaration (license: gemma, base_model google/gemma-4-31B-it) in this repository's own fixed-revision model card. The repository ships no terms file, so the Gemma Terms of Use, Prohibited Use Policy and notice are the exact texts collected from the pinned Aratako/Irodori-TTS-v4-Large revision. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/gemma-4-31b-it-nvfp4/resolve/a0a935b105621b98907915fa12f05348bb9c3c24/README.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4-Large/resolve/2e0c55428ce97268a507f1feeb2478f8d9148e8b/NOTICE",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4-Large/resolve/2e0c55428ce97268a507f1feeb2478f8d9148e8b/GEMMA_TERMS_OF_USE.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v4-Large/resolve/2e0c55428ce97268a507f1feeb2478f8d9148e8b/GEMMA_PROHIBITED_USE_POLICY.md"
       ]
     },
     {
@@ -8112,6 +8574,23 @@
       "status": "collected",
       "files": [
         "licenses/texts/7c605df6e28667a9603118e98274f64a49ce3eed0d26fccce9534a345e0ef955.txt"
+      ]
+    },
+    {
+      "id": "download:pypi:mlx-audio@0.5.0",
+      "ecosystem": "pypi",
+      "name": "mlx-audio",
+      "version": "0.5.0",
+      "source": "https://pypi.org/project/mlx-audio/0.5.0/",
+      "license": "MIT",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/d7e5716d448fc67e560c3125ea174861d239e83d432d92a7d0bc2271c2e5d205.txt"
+      ],
+      "noticeBasis": "License text from the mlx_audio-0.5.0 wheel (dist-info/licenses/LICENSE); PyPI metadata declares MIT. Installed at run time, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://files.pythonhosted.org/packages/5d/76/b2c80758d610f507beb9fd89690e0a43c0028d222738a37b722ba7ff44eb/mlx_audio-0.5.0-py3-none-any.whl"
       ]
     },
     {
@@ -8677,6 +9156,23 @@
         "licenses/texts/769c6907073c65801bfcfe3ce1c0e80bf0ae4e124e2769d4f026c038ad583c0f.txt",
         "licenses/texts/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4.txt",
         "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
+      ]
+    },
+    {
+      "id": "download:sony/silentcipher@a1c4d021905e0dc5b24be5f68db5fc4dba410ee1",
+      "ecosystem": "huggingface",
+      "name": "sony/silentcipher",
+      "version": "a1c4d021905e0dc5b24be5f68db5fc4dba410ee1",
+      "source": "https://huggingface.co/sony/silentcipher/tree/a1c4d021905e0dc5b24be5f68db5fc4dba410ee1",
+      "license": "MIT",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/105f2bccec31749d64f6159fc1f4df67cbd174e2c7ac9d6c27077f2393e27af8.txt"
+      ],
+      "noticeBasis": "The License section of the model repository's README applies MIT to \"the code in this repository\" and says nothing explicit about the weights (revision found in the local cache and reviewed). SCENA downloads exactly this pinned revision, only the 44.1 kHz files the watermark model loads (enc_c.ckpt, dec_c.ckpt, dec_m_0.ckpt, hparams.yaml), once for the PyTorch Irodori engines, verifies their SHA-256 and passes the local paths to silentcipher.get_model() so the Hub is never contacted at worker start. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/sony/silentcipher/resolve/a1c4d021905e0dc5b24be5f68db5fc4dba410ee1/README.md"
       ]
     },
     {
@@ -13991,17 +14487,17 @@
     "date": "2026-11-24",
     "basis": "docs/public/licensing.md",
     "assetEvidence": "NJ confirmed the application icon was commissioned through Codex and is safe to publish on 2026-09-06.",
-    "dependencyEvidence": "Re-reviewed 2026-11-24 against the 2026-09-16 review: 6 new entries (Irodori-TTS v4 Large and Large-Quantized under the Gemma Terms, downloaded by the user at run time and never bundled; flatbuffers Apache-2.0; onnxruntime MIT; scipy 1.18.1 BSD-3-Clause with bundled-library notices; zstandard BSD-3-Clause), no removed entries and no changed licenses. Re-reviewed again 2026-11-24 after updating tauri-build 2.6.3 to 2.7.6 (fixes resource staging with Cargo 1.100's build folder layout): 23 added and 22 removed Cargo entries, all Apache-2.0, MIT, BSD-3-Clause, Zlib or MPL-2.0 (cssparser 0.37, cssparser-macros 0.7.1, selectors 0.38 unmodified, as before); no changed licenses. Re-reviewed again 2026-11-25 after the startup, uninstall and size work: no added entries; removed python-dotenv, python-multipart, uvloop and websockets (Python) and 21 Cargo entries; pnpm specifiers pinned to the already locked versions; tts_catalog.py changed only GPU memory requirements (no new models); no changed licenses. Re-reviewed 2026-11-27 for v26.11.27: added @types/node 26.6.11 and its dependency undici-types 8.9.0 (both MIT, npm devDependencies used only to type-check tests and build configuration, never bundled); the version moved to 26.11.27 in release metadata and the Python and Cargo locks; no removed entries and no changed licenses. Re-reviewed 2026-11-28 for v26.11.28: only the version moved to 26.11.28 in release metadata and the Python and Cargo locks; no added or removed entries and no changed licenses. Re-reviewed 2026-12-01 for v26.12.1: only the version moved to 26.12.1 in release metadata and the Python and Cargo locks; no added or removed entries and no changed licenses. Re-reviewed 2026-12-01 again for the reissued v26.12.1 with the app update feature: added 50 Cargo entries for tauri-plugin-updater 2.12.0 (Apache-2.0 OR MIT), its signature check minisign-verify (MIT), the rustls HTTPS stack (rustls, rustls-webpki, ring, hyper-rustls, tokio-rustls, quinn and helpers; Apache-2.0, ISC, MIT, BSD-3-Clause for subtle) with webpki-roots and webpki-root-certs (CDLA-Permissive-2.0, texts included in the notices), archive readers zip, tar and cfb (MIT or MIT/Apache-2.0) and platform helpers (windows-registry, schannel, security-framework, system-configuration, jni; MIT or Apache-2.0); every license is permissive and already present in the notices; no removed entries and no changed licenses.",
+    "dependencyEvidence": "Re-reviewed 2026-11-24 against the 2026-09-16 review: 6 new entries (Irodori-TTS v4 Large and Large-Quantized under the Gemma Terms, downloaded by the user at run time and never bundled; flatbuffers Apache-2.0; onnxruntime MIT; scipy 1.18.1 BSD-3-Clause with bundled-library notices; zstandard BSD-3-Clause), no removed entries and no changed licenses. Re-reviewed again 2026-11-24 after updating tauri-build 2.6.3 to 2.7.6 (fixes resource staging with Cargo 1.100's build folder layout): 23 added and 22 removed Cargo entries, all Apache-2.0, MIT, BSD-3-Clause, Zlib or MPL-2.0 (cssparser 0.37, cssparser-macros 0.7.1, selectors 0.38 unmodified, as before); no changed licenses. Re-reviewed again 2026-11-25 after the startup, uninstall and size work: no added entries; removed python-dotenv, python-multipart, uvloop and websockets (Python) and 21 Cargo entries; pnpm specifiers pinned to the already locked versions; tts_catalog.py changed only GPU memory requirements (no new models); no changed licenses. Re-reviewed 2026-11-27 for v26.11.27: added @types/node 26.6.11 and its dependency undici-types 8.9.0 (both MIT, npm devDependencies used only to type-check tests and build configuration, never bundled); the version moved to 26.11.27 in release metadata and the Python and Cargo locks; no removed entries and no changed licenses. Re-reviewed 2026-11-28 for v26.11.28: only the version moved to 26.11.28 in release metadata and the Python and Cargo locks; no added or removed entries and no changed licenses. Re-reviewed 2026-12-01 for v26.12.1: only the version moved to 26.12.1 in release metadata and the Python and Cargo locks; no added or removed entries and no changed licenses. Re-reviewed 2026-12-01 again for the reissued v26.12.1 with the app update feature: added 50 Cargo entries for tauri-plugin-updater 2.12.0 (Apache-2.0 OR MIT), its signature check minisign-verify (MIT), the rustls HTTPS stack (rustls, rustls-webpki, ring, hyper-rustls, tokio-rustls, quinn and helpers; Apache-2.0, ISC, MIT, BSD-3-Clause for subtle) with webpki-roots and webpki-root-certs (CDLA-Permissive-2.0, texts included in the notices), archive readers zip, tar and cfb (MIT or MIT/Apache-2.0) and platform helpers (windows-registry, schannel, security-framework, system-configuration, jni; MIT or Apache-2.0); every license is permissive and already present in the notices; no removed entries and no changed licenses. Re-reviewed 2026-12-12 for v26.12.12: 27 added runtime-download entries, none bundled in the source snapshot or the installer, each with its pinned revision and notice basis recorded in this file: Irodori-TTS v4/v4.1/v5 Small models and their quantized and MLX conversions (MIT), Irodori-TTS v4 Large MLX conversions and gemma-4-31b-it-nvfp4 (Gemma Terms), google/gemma-4-31B-it-assistant (apache-2.0 per its model card), two further Irodori-TTS engine commits (LICENSE byte-identical to the reviewed commits), llama.cpp b10647 (MIT) with its bundled LLVM OpenMP (Apache-2.0 WITH LLVM-exception) and the separately downloaded NVIDIA CUDA runtime (NVIDIA CUDA EULA, downloaded by the user at run time, not redistributed), Rhubarb Lip Sync (MIT), mlx-audio (MIT) and the pinned SilentCipher watermark files (MIT for the repository code; the README is silent on the weights, which are downloaded by the user from the upstream repository and never redistributed). The version moved to 26.12.12 in release metadata and the Python and Cargo locks; tts_catalog.py adds the v5 engine and models above; no removed entries and no changed licenses.",
     "limitations": "Covers the SCENA source snapshot and collected notices, not dependency source trees, model weights, or arbitrary user-added models.",
-    "sha256": "b53ea3ba08d7ffd51554623fc0cb45a98a650bdd25f4a0e6456d6a6fe4b5baab"
+    "sha256": "0cee0ad713d28879dd5ad41ebe76afa911f0f1e8f194727c7c9fea087d7e2318"
   },
   "binaryReview": {
     "scope": "windows-x64-nsis",
     "date": "2026-11-24",
     "basis": "docs/public/licensing.md",
     "bundledComponents": "Tauri application (cargo scope build-and-application), PyInstaller API sidecar with CPython (build-and-api, bundled-python-runtime), uv environment manager (bundled-environment-manager), compressed third-party notices shown in the app, NSIS installer stub, WebView2 download bootstrapper.",
-    "evidence": "Bundle composition from src-tauri/tauri.windows.release.conf.json and tools/pyinstaller/scena-api.spec; tools/audit-pyinstaller-bundle.py enforces the sidecar contents during pnpm tauri:build:windows (Gitea Actions run 40 for v26.11.24 passed). MPL-2.0 files (cssparser, selectors, dtoa-short, option-ext, certifi, tqdm) are unmodified and their source is available from the listed registries; PyInstaller bootloader is GPL-2.0-or-later with the distribution exception; LGPL eslint-plugin-sonarjs and lightningcss are build tools only; CDLA-Permissive-2.0 webpki-roots text is included in the notices; NSIS stub is zlib licensed. Re-reviewed 2026-11-25: scena-api.spec now excludes more modules (numpy, watchfiles, hf_xet, interpreter tooling) and adds nothing; installer.nsi and installer-hooks.nsh only change uninstall defaults and remove stale runtime folders on install, with the same NSIS stub; Gitea Actions run 48 for v26.11.24 passed. Re-reviewed 2026-11-27 for v26.11.27: the bundle-defining files are unchanged; the only lock change is the dev-only type definitions above, which the Vite build and the sidecar do not include; Gitea Actions run 62 for v26.11.27 passed. Re-reviewed 2026-11-28 for v26.11.28: the bundle-defining files and dependency locks are unchanged apart from the version; Gitea Actions run 63 for v26.11.28 passed. Re-reviewed 2026-12-01 for v26.12.1: the bundle-defining files and dependency locks are unchanged apart from the version. Re-reviewed 2026-12-01 again for the reissued v26.12.1: the Tauri application now links tauri-plugin-updater and the rustls stack listed in the source review (all permissive, notices regenerated and shown in the app); the bundle-defining files are unchanged, and the GitHub workflow additionally publishes an updater signature (.sig) and latest.json, which carry no third-party code; Gitea Actions run 72 for v26.12.1 passed.",
+    "evidence": "Bundle composition from src-tauri/tauri.windows.release.conf.json and tools/pyinstaller/scena-api.spec; tools/audit-pyinstaller-bundle.py enforces the sidecar contents during pnpm tauri:build:windows (Gitea Actions run 40 for v26.11.24 passed). MPL-2.0 files (cssparser, selectors, dtoa-short, option-ext, certifi, tqdm) are unmodified and their source is available from the listed registries; PyInstaller bootloader is GPL-2.0-or-later with the distribution exception; LGPL eslint-plugin-sonarjs and lightningcss are build tools only; CDLA-Permissive-2.0 webpki-roots text is included in the notices; NSIS stub is zlib licensed. Re-reviewed 2026-11-25: scena-api.spec now excludes more modules (numpy, watchfiles, hf_xet, interpreter tooling) and adds nothing; installer.nsi and installer-hooks.nsh only change uninstall defaults and remove stale runtime folders on install, with the same NSIS stub; Gitea Actions run 48 for v26.11.24 passed. Re-reviewed 2026-11-27 for v26.11.27: the bundle-defining files are unchanged; the only lock change is the dev-only type definitions above, which the Vite build and the sidecar do not include; Gitea Actions run 62 for v26.11.27 passed. Re-reviewed 2026-11-28 for v26.11.28: the bundle-defining files and dependency locks are unchanged apart from the version; Gitea Actions run 63 for v26.11.28 passed. Re-reviewed 2026-12-01 for v26.12.1: the bundle-defining files and dependency locks are unchanged apart from the version. Re-reviewed 2026-12-01 again for the reissued v26.12.1: the Tauri application now links tauri-plugin-updater and the rustls stack listed in the source review (all permissive, notices regenerated and shown in the app); the bundle-defining files are unchanged, and the GitHub workflow additionally publishes an updater signature (.sig) and latest.json, which carry no third-party code; Gitea Actions run 72 for v26.12.1 passed. Re-reviewed 2026-12-12 for v26.12.12: scena-api.spec adds only SCENA's own files (the v5 worker modules, the watermark wrapper and the expression-tag catalog JSON), no third-party component; the other bundle-defining files are unchanged; Gitea Actions run 80 for v26.12.12 passed.",
     "limitations": "Unsigned installer. Covers the Windows x64 NSIS installer built from the same locked dependencies; models, CUDA runtimes and managed environments downloaded after installation keep their own terms. A change to the bundle-defining files or locks requires a new review.",
-    "sha256": "ac370fb1249d88536747a85fd31861723d72264a8a058cb6b05fc2e4aa48f042"
+    "sha256": "f180209b82eabdac354a87b8df9f45a116d5d4ec9f3dcb5e553bc71ff9329f03"
   }
 }

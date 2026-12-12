@@ -94,14 +94,6 @@ it("does not download an installed model and opens LLM settings", async () => {
   expect(localStorage.getItem(FIRST_RUN_SETUP_KEY)).toBe("seen");
 });
 
-it("opens the LLM usage hint without dismissing the first-run guide", async () => {
-  render(<FirstRunSetupDialog onOpenLlmSettings={vi.fn()} />);
-  await screen.findByRole("heading", { name: "生成機能の準備" });
-  fireEvent.click(screen.getByRole("button", { name: "使い方のヒント" }));
-  expect(screen.getByRole("dialog", { name: "LLMモデルを使うヒント" })).toBeInTheDocument();
-  expect(localStorage.getItem(FIRST_RUN_SETUP_KEY)).toBeNull();
-});
-
 it("shows failure, retries the same model, and reports completion", async () => {
   vi.useFakeTimers();
   const start = vi.spyOn(api, "startTtsInstall").mockResolvedValueOnce(job("running")).mockResolvedValueOnce(job("running"));

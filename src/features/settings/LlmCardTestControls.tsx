@@ -4,6 +4,7 @@ import type { LlmCard, LlmTestJob } from "../../types";
 import { isWindows } from "../shared/platform";
 import { WindowsModelRuntimeSetting } from "./WindowsModelRuntimeSetting";
 import { useSequentialPolling } from "../shared/useSequentialPolling";
+import { errorMessage } from "../../api-failure";
 
 const terminal = (state: LlmTestJob["state"]) => ["passed", "failed", "cancelled"].includes(state);
 
@@ -28,7 +29,7 @@ function RemoteTestControls({ cardId, onStatus, onComplete, disabled = false }: 
       onStatus(next.state === "passed" ? "接続でき、モデルの使用に問題がないことを確認しました。" : next.state === "cancelled" ? "動作確認を終了しました。" : `接続またはモデルの使用に問題があります（${next.errorCategory}）: ${next.error ?? ""}`, next.state === "passed" ? "passed" : "failed");
       onComplete();
     },
-    onError: (error) => onStatus(`動作確認の状態を取得できませんでした: ${(error as Error).message}`, "failed"),
+    onError: (error) => onStatus(`動作確認の状態を取得できませんでした: ${errorMessage(error)}`, "failed"),
   });
   const testing = Boolean(job && !terminal(job.state));
   return (
@@ -43,7 +44,7 @@ function RemoteTestControls({ cardId, onStatus, onComplete, disabled = false }: 
             void api
               .cancelLlmCardTest(job.id)
               .then(setJob)
-              .catch((error) => onStatus(`取消を要求できませんでした: ${(error as Error).message}`, "failed"))
+              .catch((error) => onStatus(`取消を要求できませんでした: ${errorMessage(error)}`, "failed"))
               .finally(() => setCancelling(false));
             return;
           }
@@ -51,7 +52,7 @@ function RemoteTestControls({ cardId, onStatus, onComplete, disabled = false }: 
           void api
             .startLlmCardTest(cardId)
             .then(setJob)
-            .catch((error) => onStatus(`動作確認を開始できませんでした: ${(error as Error).message}`, "failed"));
+            .catch((error) => onStatus(`動作確認を開始できませんでした: ${errorMessage(error)}`, "failed"));
         }}
       >
         {cancelling ? "取消要求中…" : testing ? "確認を取り消す" : "基本動作を確認"}

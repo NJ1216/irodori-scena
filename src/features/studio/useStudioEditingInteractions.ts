@@ -1,4 +1,6 @@
-import { insertIntoLineEditor, type LineTextEditorElement } from "../script/EmojiTextArea";
+import { insertTagText } from "../expression/expressionInsert";
+import type { ExpressionEntry } from "../expression/expressionCatalog";
+import { insertIntoLineEditor, insertTagInLineEditor, wrapSelectionInLineEditor, type LineTextEditorElement } from "../script/EmojiTextArea";
 import type { AutoScrollTarget, Tab } from "./types";
 import type { StudioState } from "./useStudioState";
 
@@ -46,5 +48,12 @@ export function useStudioEditingInteractions(model: InteractionModel, clearCandi
     insertIntoLineEditor(active.element, emoji);
   }
 
-  return { enableAutoScroll, disablePlaybackHoverFollow, disableExportHoverFollow, changeTab, rememberTextFocus, insertExpressionEmoji };
+  function insertExpression(entry: ExpressionEntry): "inserted" | "refused" | "none" {
+    const active = focusedTextInput.current;
+    if (!active || document.activeElement !== active.element) return "none";
+    if (entry.kind === "scope") return wrapSelectionInLineEditor(active.element, entry.tag) === "refused" ? "refused" : "inserted";
+    return insertTagInLineEditor(active.element, insertTagText(entry.tag)) === "inserted" ? "inserted" : "none";
+  }
+
+  return { enableAutoScroll, disablePlaybackHoverFollow, disableExportHoverFollow, changeTab, rememberTextFocus, insertExpressionEmoji, insertExpression };
 }

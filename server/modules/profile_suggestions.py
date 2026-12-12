@@ -144,9 +144,7 @@ def _complete_profile(request, details: dict[str, Any], blank: list[str], debug_
     if not blank:
         return {}
     user = _profile_user(request, details, blank)
-    schema = {"type": "object", "additionalProperties": False, "properties": {
-        "field": {"type": "string", "enum": blank}, "value": {"type": "string"},
-    }, "required": ["field", "value"]}
+    schema = deps.strict_object({"field": {"type": "string", "enum": blank}, "value": {"type": "string"}})
     def legacy(content):
         return [{"field": key, "value": "／".join(value) if isinstance(value, list) else value}
                 for key, value in _parse_profile(content, set(blank)).items()]
@@ -172,7 +170,8 @@ def _relation_user(request, core: dict[str, Any], targets: list[dict[str, Any]],
     subject_name = _cast_prompt_name({"name": request.name, "profile_details": core}, "名称未設定のキャスト")
     return {"character_id": subject_name, "immutable_character_core": core,
             "author_idea": request.idea.strip() or "（追加アイディアなし）",
-            "relation_targets": [deps.prompt_address_options(item, registries[item["id"]]) for item in targets],
+            "relation_targets": [deps.prompt_address_options(item, registries[item["id"]], deps.target_alias(index))
+                                 for index, item in enumerate(targets, 1)],
             "completion_rule": "各対象のmissing_relation_fieldsだけを独立に返す。"}
 
 
@@ -244,7 +243,7 @@ def _chunked_relations(request, core: dict[str, Any], targets: list[dict[str, An
             break
         except RuntimeError as error:
             incomplete.extend(item["id"] for item in remaining)
-            warnings.append(str(error))
+            warnings.append(deps.user_facing_message(error))
             break
         parsed, manifest = _resolved_relation_result(result, chunk, registries)
         if debug_directory.exists():
@@ -292,7 +291,7 @@ def suggest_character_profile_completion(request, *, progress=None, should_cance
     except deps.GenerationCancelled:
         raise
     except RuntimeError as error:
-        raise HTTPException(status_code=502, detail=str(error)) from error
+        raise HTTPException(status_code=502, detail=deps.user_facing_message(error)) from error
     suggestion = dict(profile)
     if relations:
         suggestion["castRelations"] = deps.normalize_character_profile_details({"castRelations": relations})["castRelations"]

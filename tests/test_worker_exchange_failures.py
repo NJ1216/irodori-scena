@@ -14,6 +14,22 @@ from server import app as _app  # noqa: F401
 from server.modules import inference, runtime_state, worker_exchange as exchange
 
 
+class CaptionTooLongKeepsWorkerTests(unittest.TestCase):
+    def run_exchange(self, error):
+        stop = Mock()
+        with patch.object(inference, "generation_response", side_effect=error), patch.object(inference, "stop_inference_worker_locked", stop):
+            with self.assertRaises(HTTPException):
+                inference._exchange_response(object(), {"operation": "synthesize"})
+        return stop
+
+    def test_caption_too_long_keeps_the_worker_and_other_failures_stop_it(self):
+        for caption, detail in exchange.CAPTION_TOO_LONG_DETAILS.items():
+            with self.subTest(caption=caption):
+                self.run_exchange(HTTPException(status_code=422, detail=detail)).assert_not_called()
+        self.run_exchange(HTTPException(status_code=500, detail="model failed")).assert_called_once_with(graceful=False)
+        self.run_exchange(HTTPException(status_code=422, detail="other")).assert_called_once_with(graceful=False)
+
+
 class WorkerExchangeFailureTests(unittest.TestCase):
     def worker(self, data="", *, close_writer=True):
         read_fd, write_fd = os.pipe()
@@ -154,6 +170,34 @@ class WorkerExchangeFailureTests(unittest.TestCase):
         ):
             inference._exchange_response(worker, {"operation": "synthesize"}, lambda: True)
         self.assertIs(caught.exception, cancelled)
+
+    def test_a_caption_too_long_response_becomes_one_plain_422_per_kind(self):
+        prefix = runtime_state.WORKER_RESULT_PREFIX
+        for kind, code in [("voice", "voice_caption_too_long"), ("style", "style_caption_too_long")]:
+            payload = {"ok": False, "error": f"{kind} row 0: 300 tokens outside [1,256]; truncation is disabled",
+                       "code": "caption_too_long", "caption": kind}
+            for operation in ("prepare", "synthesize"):
+                worker, _ = self.worker(prefix + json.dumps(payload) + "\n")
+                expected = exchange.CAPTION_TOO_LONG_DETAILS[kind]
+                self.assertEqual(expected["code"], code)
+                self.assertNotIn("tokens", expected["message"])
+                try:
+                    self.invoke(operation, worker)
+                except HTTPException as caught:
+                    self.assertEqual(caught.status_code, 422)
+                    self.assertEqual(caught.detail, expected)
+                except RuntimeError as caught:  # preparation wraps the detail
+                    self.assertEqual(caught.args[0], expected)
+                else:
+                    self.fail("expected a failure")
+
+    def test_an_unknown_caption_kind_keeps_the_500(self):
+        prefix = runtime_state.WORKER_RESULT_PREFIX
+        payload = {"ok": False, "error": "boom", "code": "caption_too_long", "caption": "text"}
+        worker, _ = self.worker(prefix + json.dumps(payload) + "\n")
+        with self.assertRaises(HTTPException) as caught:
+            self.invoke("synthesize", worker)
+        self.assertEqual((caught.exception.status_code, caught.exception.detail), (500, "boom"))
 
     def test_diagnostic_retention_matches_the_existing_limit(self):
         worker, _ = self.worker("".join(f"diagnostic {index}\n" for index in range(100)))

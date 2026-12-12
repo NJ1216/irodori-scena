@@ -1,4 +1,5 @@
 import { DialogLayoutPreview } from "./DialogLayoutPreview";
+import { StatusBadge } from "../shared/StatusBadge";
 import { Card, Section } from "./StyleGuideParts";
 
 export function FormsSection() {
@@ -90,7 +91,7 @@ export function FormsSection() {
 
 export function ModelsSection() {
   return (
-    <Section id="models" title="モデル選択" source="draft-and-settings.css">
+    <Section id="models" title="モデル選択" source="draft-and-settings.css / primitives.css">
       <p className="subtle">
         通常、展開、未登録、選択エラーの共通状態です。カードは <code>--scena-model-card-aspect-ratio</code> による1.586:1比率で統一し、展開候補は <code>--scena-model-popover-card-width</code> でコンパクトに一覧します。詳細はタイトル右側の独立した操作です。
       </p>
@@ -130,6 +131,16 @@ export function ModelsSection() {
               </button>
             </div>
           </div>
+        </Card>
+        <Card>
+          <h3>ステータスバッジ</h3>
+          <p className="subtle">
+            タイトルのすぐ右に置く短い状態表示（<code>StatusBadge</code>、現在は NEW のみ）。操作はできず、スクリーンリーダーではタイトルの一部として読まれます。
+          </p>
+          <span className="tts-model-title">
+            <strong>Irodori-TTS v5 Small</strong>
+            <StatusBadge tone="new">NEW</StatusBadge>
+          </span>
         </Card>
         <Card>
           <h3>未登録</h3>

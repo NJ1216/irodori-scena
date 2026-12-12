@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import scena_test_isolation  # noqa: F401
+from scena_test_isolation import patched_project_roots
 import json
 import tempfile
 import unittest
@@ -9,32 +10,18 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 
+from pronunciation_history_case import PronunciationHistoryCase
 from server.app import app as _app  # noqa: F401
 from server.modules import constants
 from server.modules import history
 
 
-class LinePronunciationHistoryTests(unittest.TestCase):
+class LinePronunciationHistoryMediaTests(PronunciationHistoryCase):
     def setUp(self) -> None:
         # Scratch fixtures must never inherit the user's saved container.
         self.enterContext(patch.object(constants, "ACTIVE_PROJECT_PATH", None))
         sync = self.enterContext(patch("server.modules.project_container.sync_project_entry"))
         self.addCleanup(sync.assert_not_called)
-
-    def _change(self, project_file: Path, pronunciations: list[dict[str, str]]) -> None:
-        before = history.capture_history_before("script")
-        self._write(project_file, pronunciations)
-        history.commit_history("script", before)
-
-    @staticmethod
-    def _write(project_file: Path, pronunciations: list[dict[str, str]]) -> None:
-        project_file.write_text(
-            json.dumps({"scenes": [{"lines": [{"pronunciations": pronunciations}]}]}), encoding="utf-8"
-        )
-
-    @staticmethod
-    def _read(project_file: Path) -> list[dict[str, str]]:
-        return json.loads(project_file.read_text(encoding="utf-8"))["scenes"][0]["lines"][0]["pronunciations"]
 
     def test_character_history_restores_its_pronunciation_entries(self) -> None:
         self.addCleanup(history.begin_history_session)
@@ -50,12 +37,13 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             global_file.write_text('[{"id":"cast-1"}]', encoding="utf-8")
             dictionary_file.write_text('[{"id":"word-1","characterId":"cast-1"}]', encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
-                patch.object(constants, "GLOBAL_MEDIA_ROOT", global_media_root),
-                patch.object(constants, "GLOBAL_CHARACTERS_FILE", global_file),
+                patched_project_roots(
+                    root,
+                    project_file,
+                    media_root,
+                    GLOBAL_MEDIA_ROOT=global_media_root,
+                    GLOBAL_CHARACTERS_FILE=global_file,
+                ),
             ):
                 history.begin_history_session()
                 before = history.capture_history_before("characters")
@@ -77,12 +65,13 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             media_root.mkdir()
             global_media_root.mkdir()
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
-                patch.object(constants, "GLOBAL_MEDIA_ROOT", global_media_root),
-                patch.object(constants, "GLOBAL_CHARACTERS_FILE", root / "global-characters.json"),
+                patched_project_roots(
+                    root,
+                    project_file,
+                    media_root,
+                    GLOBAL_MEDIA_ROOT=global_media_root,
+                    GLOBAL_CHARACTERS_FILE=root / "global-characters.json",
+                ),
             ):
                 history.begin_history_session()
                 self._write(project_file, [])
@@ -121,12 +110,13 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             }
             after_project = {"scenes": [{"lines": [{"id": "line", "text": "変更後"}]}], "pronunciationDictionary": []}
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", root / "media"),
-                patch.object(constants, "GLOBAL_MEDIA_ROOT", root / "global-media"),
-                patch.object(constants, "GLOBAL_CHARACTERS_FILE", root / "global.json"),
+                patched_project_roots(
+                    root,
+                    project_file,
+                    root / "media",
+                    GLOBAL_MEDIA_ROOT=root / "global-media",
+                    GLOBAL_CHARACTERS_FILE=root / "global.json",
+                ),
             ):
                 history.begin_history_session()
                 project_file.write_text(json.dumps(before_project), encoding="utf-8")
@@ -153,12 +143,13 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             global_characters_file.write_text('[{"id":"global-cast"}]', encoding="utf-8")
             dictionary_file.write_text('{"entries":[{"term":"色彩"}]}', encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
-                patch.object(constants, "GLOBAL_MEDIA_ROOT", global_media_root),
-                patch.object(constants, "GLOBAL_CHARACTERS_FILE", global_characters_file),
+                patched_project_roots(
+                    root,
+                    project_file,
+                    media_root,
+                    GLOBAL_MEDIA_ROOT=global_media_root,
+                    GLOBAL_CHARACTERS_FILE=global_characters_file,
+                ),
             ):
                 history.begin_history_session()
                 before = history.capture_history_before("pronunciation")
@@ -187,12 +178,13 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             global_file.write_text("[]", encoding="utf-8")
             dictionary_file.write_text("[]", encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
-                patch.object(constants, "GLOBAL_MEDIA_ROOT", global_media_root),
-                patch.object(constants, "GLOBAL_CHARACTERS_FILE", global_file),
+                patched_project_roots(
+                    root,
+                    project_file,
+                    media_root,
+                    GLOBAL_MEDIA_ROOT=global_media_root,
+                    GLOBAL_CHARACTERS_FILE=global_file,
+                ),
             ):
                 history.begin_history_session()
                 before = history.capture_history_before("characters")
@@ -223,12 +215,13 @@ class LinePronunciationHistoryTests(unittest.TestCase):
             )
             dictionary_file.write_text("[]", encoding="utf-8")
             with (
-                patch.object(constants, "DATA_ROOT", root),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", root),
-                patch.object(constants, "PROJECT_FILE", project_file),
-                patch.object(constants, "MEDIA_ROOT", media_root),
-                patch.object(constants, "GLOBAL_MEDIA_ROOT", global_media_root),
-                patch.object(constants, "GLOBAL_CHARACTERS_FILE", global_file),
+                patched_project_roots(
+                    root,
+                    project_file,
+                    media_root,
+                    GLOBAL_MEDIA_ROOT=global_media_root,
+                    GLOBAL_CHARACTERS_FILE=global_file,
+                ),
             ):
                 history.begin_history_session()
                 snapshot = history.capture_history_before("characters")

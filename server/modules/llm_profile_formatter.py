@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from server.app_deps import json, re
+from server.app_deps import re
+from server.modules.json_scanning import loads_or_none
 from server.modules.llm_response_formatters import _lines, _text
 from server.registry import deps
 
@@ -141,10 +142,7 @@ def _json_profile_suggestion(
     allowed_relation_names: set[str],
     allowed_relation_fields: dict[str, set[str]] | None = None,
 ) -> tuple[dict[str, object], dict[str, dict[str, str]]] | None:
-    try:
-        parsed = json.loads(_text(raw))
-    except (TypeError, ValueError):
-        return None
+    parsed = loads_or_none(_text(raw))
     if not isinstance(parsed, dict):
         return None
     details, relations = parsed.get("profile_details", {}), parsed.get("cast_relations", {})

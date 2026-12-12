@@ -210,6 +210,9 @@ export type TtsAssetCard = {
   fixedSteps?: number | null;
   supportsRuntimeCfg?: boolean;
   supportsQualityPresets?: boolean;
+  expressionControl?: "emoji" | "tags";
+  captionKind?: "single" | "voice+style";
+  cfgScales?: { key: string; default: number; scope: "line" | "voiceDesign" }[];
   requiredVramBytes?: number;
   libraryId?: string;
   engineId?: string;
@@ -256,7 +259,7 @@ export type TtsRegistry = {
   projectSelection: TtsProjectSelection | null;
   activeModelId?: string | null;
   missingProjectAssets?: Array<"engine" | "model">;
-  selectedModelCapabilities?: Pick<TtsAssetCard, "generation" | "referenceVoice" | "voiceDesign" | "combinedReferenceCaption" | "legacy" | "recommendedOrder" | "flowParameterization" | "fixedSteps" | "supportsRuntimeCfg" | "supportsQualityPresets"> | null;
+  selectedModelCapabilities?: Pick<TtsAssetCard, "generation" | "referenceVoice" | "voiceDesign" | "combinedReferenceCaption" | "legacy" | "recommendedOrder" | "flowParameterization" | "fixedSteps" | "supportsRuntimeCfg" | "supportsQualityPresets" | "expressionControl" | "captionKind" | "cfgScales"> | null;
 };
 export type TtsCatalogItem = {
   id: string;
@@ -288,6 +291,9 @@ export type TtsCatalogItem = {
   fixedSteps?: number | null;
   supportsRuntimeCfg?: boolean;
   supportsQualityPresets?: boolean;
+  expressionControl?: "emoji" | "tags";
+  captionKind?: "single" | "voice+style";
+  cfgScales?: { key: string; default: number; scope: "line" | "voiceDesign" }[];
   variants?: TtsCatalogVariant[];
 };
 export type TtsCatalogVariant = {

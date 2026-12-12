@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import type { PronunciationDictionaryChangeResult, PronunciationDictionaryEntry } from "../../types";
 import type { ChangeDictionary } from "./usePronunciationDictionary";
+import { errorMessage } from "../../api-failure";
 
 export function useDictionarySuggestions({
   castEntries,
@@ -37,7 +38,7 @@ export function useDictionarySuggestions({
         setLlmSuggestedIds((current) => new Set([...current, ...suggested.map((entry) => entry.id)]));
         onNotice(suggested.length ? `${suggested.length}件の読みを推測しました。` : "読み候補を取得できませんでした。");
       } catch (error) {
-        onNotice(`読みを推測できません: ${(error as Error).message}`);
+        onNotice(`読みを推測できません: ${errorMessage(error)}`);
       }
     });
   return {

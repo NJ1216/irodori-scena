@@ -38,7 +38,7 @@ describe("MainWindowFooter", () => {
       .mockResolvedValueOnce(base)
       .mockResolvedValueOnce({ ...base, vram: { ...base.vram, availableBytes: 60 }, gpuUtilizationPercent: 25, sampledAt: 2 });
 
-    render(<MainWindowFooter onInsertEmoji={vi.fn()} />);
+    render(<MainWindowFooter onInsertEmoji={vi.fn()} onInsertExpression={vi.fn()} />);
     await vi.advanceTimersByTimeAsync(250);
 
     expect(api.memorySnapshot).toHaveBeenCalledTimes(2);
@@ -68,7 +68,7 @@ describe("MainWindowFooter", () => {
     });
     vi.mocked(api.llmSessionUsage).mockRejectedValue(new Error("unavailable"));
 
-    render(<MainWindowFooter onInsertEmoji={vi.fn()} />);
+    render(<MainWindowFooter onInsertEmoji={vi.fn()} onInsertExpression={vi.fn()} />);
     await vi.advanceTimersByTimeAsync(0);
     expect(api.memorySnapshot).toHaveBeenCalledTimes(1);
     expect(api.llmSessionUsage).toHaveBeenCalledTimes(1);
@@ -113,7 +113,7 @@ describe("MainWindowFooter", () => {
       gpuUtilizationPercent: 42,
       sampledAt: 1,
     });
-    render(<MainWindowFooter onInsertEmoji={vi.fn()} />);
+    render(<MainWindowFooter onInsertEmoji={vi.fn()} onInsertExpression={vi.fn()} />);
 
     const llm = await screen.findByLabelText("メモリ LLM 15.0GB");
     expect(llm).toHaveAttribute("data-tooltip", "LLM 15.0GB");
@@ -128,7 +128,7 @@ describe("MainWindowFooter", () => {
 
 describe("MainWindowFooter interactions", () => {
   it("toggles the visible palette with F3 requests without changing its pinned state", async () => {
-    render(<MainWindowFooter onInsertEmoji={vi.fn()} />);
+    render(<MainWindowFooter onInsertEmoji={vi.fn()} onInsertExpression={vi.fn()} />);
     const menu = screen.getByLabelText("表情パレットメニュー");
     const pin = screen.getByRole("button", { name: "表情パレットをピン留め" });
 
@@ -145,7 +145,7 @@ describe("MainWindowFooter interactions", () => {
   });
 
   it("restores hover opening after F3 hides the palette", async () => {
-    render(<MainWindowFooter onInsertEmoji={vi.fn()} />);
+    render(<MainWindowFooter onInsertEmoji={vi.fn()} onInsertExpression={vi.fn()} />);
     const trigger = screen.getByRole("button", { name: "表情パレット" });
     const expression = trigger.closest(".main-window-expression-menu")!;
     act(() => requestExpressionPaletteToggle());
@@ -159,7 +159,7 @@ describe("MainWindowFooter interactions", () => {
 
   it("shows no modifier icon beside the shortcut label on Windows", () => {
     vi.stubGlobal("navigator", { platform: "Win32" });
-    render(<MainWindowFooter onInsertEmoji={vi.fn()} />);
+    render(<MainWindowFooter onInsertEmoji={vi.fn()} onInsertExpression={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: "ショートカット" })).toHaveTextContent(/^ショートカット$/);
     expect(screen.queryByText("Ctrl")).not.toBeInTheDocument();
@@ -184,7 +184,7 @@ describe("MainWindowFooter meters and menu", () => {
       gpuUtilizationPercent: 42,
       sampledAt: 1,
     });
-    render(<MainWindowFooter onInsertEmoji={vi.fn()} />);
+    render(<MainWindowFooter onInsertEmoji={vi.fn()} onInsertExpression={vi.fn()} />);
 
     const ramLlm = await screen.findByLabelText("メモリ LLM 0.0GB");
     expect(ramLlm).toHaveAttribute("data-tooltip", "LLM 0.0GB");
@@ -248,7 +248,7 @@ describe("MainWindowFooter meters and menu", () => {
   it("shows the three right-side menu mock items and reports selection", async () => {
     vi.mocked(api.memorySnapshot).mockRejectedValueOnce(new Error("unavailable"));
     const onInsertEmoji = vi.fn();
-    render(<MainWindowFooter onInsertEmoji={onInsertEmoji} />);
+    render(<MainWindowFooter onInsertEmoji={onInsertEmoji} onInsertExpression={vi.fn()} />);
 
     expect(screen.getByRole("navigation", { name: "アプリケーションメニュー" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "メモリ" })).toHaveAttribute("data-tooltip", "メモリ");
@@ -282,7 +282,7 @@ describe("MainWindowFooter meters and menu", () => {
     render(
       <>
         <div contentEditable role="textbox" aria-label="台詞" />
-        <MainWindowFooter onInsertEmoji={onInsertEmoji} />
+        <MainWindowFooter onInsertEmoji={onInsertEmoji} onInsertExpression={vi.fn()} />
       </>,
     );
     const editor = screen.getByRole("textbox", { name: "台詞" });

@@ -163,6 +163,9 @@ class TtsRuntimePrewarmTests(unittest.TestCase):
             tts_catalog.MEANFLOW_MODEL_REVISION: int(6.5 * gib),
             "e863a3a93e652e09afeff3e84823a206a0a60314": int(7.5 * gib),
             "236c1e56591279fc24e3c1bf6609fc06e48dde28": int(6.5 * gib),
+            # v5 Small (2026-12-10): production worker with the acceleration, rounded up to 0.5 GiB.
+            tts_catalog.V5_MODEL_REVISION: 10 * gib,
+            quantized.QUANTIZED_REPOS[tts_catalog.V5_MODEL_REPO]["revision"]: int(6.5 * gib),
         }
         self.assertEqual(tts_catalog.VERIFIED_VRAM_REQUIREMENTS, expected)
         installable = {item["revision"] for item in tts_catalog.tts_catalog()["models"]}
@@ -170,6 +173,19 @@ class TtsRuntimePrewarmTests(unittest.TestCase):
             installable.update(variant["revision"] for variant in quantized.windows_quantized_variants(base, (8, 9)))
         # Large FP32 alone is larger than a 12 GB GPU, so it stays unverified and never preloads.
         self.assertEqual(installable - set(expected), {tts_catalog.LARGE_MODEL_REVISION})
+
+    def test_v5_runtime_carries_its_requirement_so_startup_prepares_when_vram_suffices(self):
+        gib = 1024 ** 3
+        from server.modules import tts_catalog, tts_windows_quantized_variants as quantized
+        for revision, need in ((tts_catalog.V5_MODEL_REVISION, 10 * gib), (quantized.V5_QUANTIZED_REVISION, int(6.5 * gib))):
+            runtime = {"model": {"revision": revision, "requiredVramBytes": tts_catalog.VERIFIED_VRAM_REQUIREMENTS[revision]}}
+            snapshot = {"kind": "split", "vram": {"totalBytes": 48 * gib, "availableBytes": need + 20 * gib}}
+            with patch.object(tts_runtime.sys, "platform", "win32"), patch.object(
+                tts_registry, "selected_tts_runtime", return_value=runtime,
+            ), patch.object(memory_metrics, "fresh_memory_snapshot", return_value=snapshot), patch.object(
+                llm_registry, "resolve_default_llm", return_value={"provider": "scena-local"},
+            ):
+                self.assertEqual(tts_runtime._post_draft_policy(), (True, True, "coexistence-vram-available"))
 
 if __name__ == "__main__":
     unittest.main()

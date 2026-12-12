@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import scena_test_isolation  # noqa: F401
+import errno
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -50,6 +52,28 @@ class ProjectBackupTests(unittest.TestCase):
             self.assertEqual((extracted / "unknown.bin").read_bytes(), b"unknown")
             self.assertTrue((extracted / "empty").is_dir())
             self.assertEqual(result["backup"]["path"], str(destination.resolve()))
+
+    def test_flushes_the_snapshot_through_a_writable_handle(self) -> None:
+        # Windows fsync fails with EBADF on a handle opened read-only; emulate that
+        # rule on every OS so the backup cannot regress to a read-only flush.
+        real_fsync = os.fsync
+        flushed: list[int] = []
+
+        def windows_like_fsync(descriptor: int) -> None:
+            try:
+                os.write(descriptor, b"")
+            except OSError as error:
+                raise OSError(errno.EBADF, "Bad file descriptor") from error
+            flushed.append(descriptor)
+            real_fsync(descriptor)
+
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            destination = root / "copy.scena"
+            with patch.object(project_backup_service.os, "fsync", windows_like_fsync):
+                self._backup(root, destination)
+            self.assertTrue(flushed)
+            self.assertTrue(destination.is_file())
 
     def test_failed_validation_preserves_existing_backup(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

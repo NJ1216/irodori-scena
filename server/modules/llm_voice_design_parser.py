@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import json
 import unicodedata
 from typing import Callable
 
+from server.modules.json_scanning import loads_or_none
 from server.registry import deps
 
 LABELS = {
@@ -82,13 +82,11 @@ def _filter_caption(values: dict[str, str]) -> dict[str, str] | None:
 
 
 def parse_voice_design_response(
-    raw: object, *, text: Callable[[object], str], lines: Callable[[object], list[str]]
+    raw: object, *, text: Callable[[object], str], lines: Callable[[object], list[str]],
+    labels: frozenset[str] | set[str] = LABELS,
 ) -> dict[str, str] | None:
     source = text(raw)
-    try:
-        parsed = json.loads(source)
-    except (TypeError, ValueError):
-        parsed = None
+    parsed = loads_or_none(source)
     if isinstance(parsed, dict):
         values = {
             key.upper(): value.strip()
@@ -103,7 +101,7 @@ def parse_voice_design_response(
                     **{label: sample.strip() for label in LABELS if label != "VOICE_KEYWORDS"},
                 }
             )
-        if known := {key: value for key, value in values.items() if key in LABELS}:
+        if known := {key: value for key, value in values.items() if key in labels}:
             return _filter_caption(known)
     source_lines = lines(raw)
     if len(source_lines) == 1:
@@ -123,7 +121,7 @@ def parse_voice_design_response(
     candidates: dict[str, set[str]] = {}
     for line in source_lines:
         parts = [part.strip() for part in line.split("|", 1)]
-        if len(parts) == 2 and parts[0] in LABELS and parts[1]:
+        if len(parts) == 2 and parts[0] in labels and parts[1]:
             candidates.setdefault(parts[0], set()).add(parts[1])
     return _filter_caption({key: next(iter(items)) for key, items in candidates.items() if len(items) == 1})
 

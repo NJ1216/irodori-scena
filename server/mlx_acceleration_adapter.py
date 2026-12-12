@@ -46,10 +46,6 @@ _CACHE_CLEARERS: list[Callable[[], None]] = []
 _FAILURE: dict[str, str] = {}
 
 
-def reset_failures() -> None:
-    _FAILURE.clear()
-
-
 def select_profile(model: Any, runtime_version: str | None, *, lora: bool) -> Decision:
     if lora:
         return Decision(EAGER_PROFILE, "dynamic-lora")
@@ -70,7 +66,7 @@ def clear_caches() -> None:
 
 
 @contextmanager
-def _patched(owner: Any, name: str, replacement: Callable[..., Any]) -> Iterator[None]:
+def patched_attribute(owner: Any, name: str, replacement: Callable[..., Any]) -> Iterator[None]:
     """Shadow a method on one instance and always remove the shadow afterwards."""
     had_own = name in vars(owner)
     original = vars(owner).get(name)
@@ -110,8 +106,8 @@ def _reference_cache(model: Any, kwargs: dict[str, Any], context: dict[str, Any]
     cached = _REFERENCES.get(key)
     if cached is not None:
         context["cacheStats"]["referenceCache"] = "hit"
-        with _patched(model, "_load_ref_waveform", lambda _reference: None), \
-                _patched(model, "_encode_ref_audios", lambda _audios, max_ref_seconds=None: cached):
+        with patched_attribute(model, "_load_ref_waveform", lambda _reference: None), \
+                patched_attribute(model, "_encode_ref_audios", lambda _audios, max_ref_seconds=None: cached):
             yield
         return
     original = model._encode_ref_audios
@@ -124,7 +120,7 @@ def _reference_cache(model: Any, kwargs: dict[str, Any], context: dict[str, Any]
         return value
 
     context["cacheStats"]["referenceCache"] = "miss"
-    with _patched(model, "_encode_ref_audios", encode):
+    with patched_attribute(model, "_encode_ref_audios", encode):
         yield
 
 
@@ -191,7 +187,7 @@ def _condition_share(model: Any, kwargs: dict[str, Any], context: dict[str, Any]
             _LATEST_KV[key] = value
         return value
 
-    with _patched(inner, "encode_conditions_full", encode), _patched(inner, "build_kv_cache", build_kv):
+    with patched_attribute(inner, "encode_conditions_full", encode), patched_attribute(inner, "build_kv_cache", build_kv):
         yield
 
 
@@ -216,12 +212,12 @@ def _compile_forward(model: Any, kwargs: dict[str, Any], context: dict[str, Any]
     compiled = _COMPILED.get(id(model))
     if compiled is None:
         compiled = _COMPILED[id(model)] = _mx_compile(inner.forward_with_conditions)
-    with _patched(inner, "forward_with_conditions", lambda *args, **inputs: compiled(*args, **inputs)):
+    with patched_attribute(inner, "forward_with_conditions", lambda *args, **inputs: compiled(*args, **inputs)):
         yield
 
 
 FEATURES["compile"] = _compile_forward
-FEATURES["compile-decode"] = lambda model, kwargs, context: compile_decode(model, kwargs, context, patched=_patched)
+FEATURES["compile-decode"] = lambda model, kwargs, context: compile_decode(model, kwargs, context, patched=patched_attribute)
 _CACHE_CLEARERS.append(clear_compiled_decode)
 
 

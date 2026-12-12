@@ -4,6 +4,7 @@ import { api } from "../../api";
 import type { HfGgufVariant } from "../../api-llm";
 import { variantMatches } from "./hfGgufCatalog";
 import { isWindows } from "../shared/platform";
+import { errorMessage } from "../../api-failure";
 
 type Catalog = { repoId: string; variants: HfGgufVariant[]; message: string };
 type Selection = { repoId: string; id: string };
@@ -26,7 +27,7 @@ export function useHfGgufSelection(selectedRepo: string, active: boolean, maxGb:
         if (value.variants.length === 1) setSelection({ repoId, id: value.variants[0].id });
       })
       .catch((error) => {
-        if (current) setCatalog({ repoId, variants: [], message: `量子化を確認できませんでした: ${(error as Error).message}` });
+        if (current) setCatalog({ repoId, variants: [], message: `量子化を確認できませんでした: ${errorMessage(error)}` });
       });
     return () => {
       current = false;

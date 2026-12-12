@@ -22,5 +22,3 @@ export function useStudioJobActions(model: StudioJobModel) {
     applyGlobalCastUpdates: () => applyGlobalCastUpdates(model),
   };
 }
-
-export type StudioJobActions = ReturnType<typeof useStudioJobActions>;

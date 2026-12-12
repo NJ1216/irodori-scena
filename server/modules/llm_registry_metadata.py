@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import time
 from typing import Any, Callable, TypeVar
 
 from server.app_deps import HTTPException
@@ -46,7 +45,7 @@ def set_structured_output_state(provider: str, base_url: str, model: str, *, str
     capabilities = dict(card.get("capabilities") or {})
     structured = dict(capabilities.get("structuredOutput") or {})
     structured["streaming" if stream else "nonStreaming"] = {"state": state, "reasonCode": reason_code}
-    structured["checkedAt"] = int(time.time() * 1000)
+    structured["checkedAt"] = deps.now_ms()
     capabilities["structuredOutput"] = structured
     card["capabilities"] = capabilities
     deps.write_llm_registry(registry)
@@ -60,7 +59,7 @@ def record_llm_usage(card_id: str | None, feature: str, success: bool, error: st
         return
     summary = " ".join((error or "").split())[:300] or None
     card["usageHistory"] = ([{"feature": feature[:80], "success": success,
-                              "usedAt": int(time.time() * 1000), "error": summary}] + card.get("usageHistory", []))[:20]
+                              "usedAt": deps.now_ms(), "error": summary}] + card.get("usageHistory", []))[:20]
     deps.write_llm_registry(registry)
 
 

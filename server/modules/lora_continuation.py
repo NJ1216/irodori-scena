@@ -5,7 +5,8 @@ import shutil
 from fastapi import HTTPException
 
 from server.modules.lora_assets import resolve_lora_asset
-from server.modules.lora_storage import digest, read_record
+from server.modules.lora_storage import read_record
+from server.modules.file_hash import file_sha256
 from server.modules.lora_validation import validate_adapter
 
 
@@ -22,7 +23,7 @@ def freeze_adapter(identifier: str, directory: Path, runtime: dict) -> dict:
         if candidate.is_symlink() or not candidate.is_file():
             raise HTTPException(422, "追加学習元のLoRAが不正です。")
         shutil.copyfile(candidate, target / name)
-        if digest(target / name) != record[key]:
+        if file_sha256(target / name) != record[key]:
             raise HTTPException(409, "追加学習元のLoRAが変更されています。")
     try:
         validate_adapter(target, Path(runtime["checkpoint"]))

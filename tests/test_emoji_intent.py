@@ -5,11 +5,10 @@ import unittest
 
 from server.modules.constants import (
     AI_PROPOSABLE_EMOJIS,
-    EMOJI_PERFORMANCE_RULEBOOK,
     IRODORI_EMOJIS,
-    emoji_annotation_schema,
     enforce_tutting_intent,
 )
+from server.modules.llm_expression_prompts import EMOJI_PERFORMANCE_RULEBOOK, emoji_annotation_schema
 from server.modules.direction_fields import ai_allowed_emojis, ai_reverb_explicitly_requested
 from server.modules.models import AiDirectionRequest, DraftRequest, LineAssistantRequest, VoiceDesignSuggestionRequest
 

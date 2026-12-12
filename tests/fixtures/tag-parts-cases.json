@@ -1,0 +1,111 @@
+[
+  {
+    "tag": "calm, measured narration",
+    "parts": [
+      [
+        "calm, measured narration",
+        "delivery"
+      ]
+    ],
+    "deliveryLabels": [
+      "ニュース原稿風"
+    ]
+  },
+  {
+    "tag": "calm, deadpan",
+    "parts": [
+      [
+        "calm",
+        "delivery"
+      ],
+      [
+        "deadpan",
+        "delivery"
+      ]
+    ],
+    "deliveryLabels": [
+      "落ち着いて",
+      "棒読み"
+    ]
+  },
+  {
+    "tag": "angry,forceful",
+    "parts": [
+      [
+        "angry, forceful",
+        "delivery"
+      ]
+    ],
+    "deliveryLabels": [
+      "激しく怒って"
+    ]
+  },
+  {
+    "tag": "cheerful, animated, sleepy",
+    "parts": [
+      [
+        "cheerful, animated",
+        "delivery"
+      ],
+      [
+        "sleepy",
+        "delivery"
+      ]
+    ],
+    "deliveryLabels": [
+      "元気に",
+      "眠たげに"
+    ]
+  },
+  {
+    "tag": "calm, foo bar",
+    "parts": [
+      [
+        "calm",
+        "delivery"
+      ],
+      [
+        "foo bar",
+        null
+      ]
+    ],
+    "deliveryLabels": [
+      "落ち着いて",
+      "foo bar"
+    ]
+  },
+  {
+    "tag": "soft breathy giggle",
+    "parts": [
+      [
+        "soft breathy giggle",
+        "sound"
+      ]
+    ],
+    "deliveryLabels": null
+  },
+  {
+    "tag": "calm, soft breathy giggle",
+    "parts": [
+      [
+        "calm",
+        "delivery"
+      ],
+      [
+        "soft breathy giggle",
+        "sound"
+      ]
+    ],
+    "deliveryLabels": null
+  },
+  {
+    "tag": "angry shout",
+    "parts": [
+      [
+        "angry shout",
+        null
+      ]
+    ],
+    "deliveryLabels": null
+  }
+]

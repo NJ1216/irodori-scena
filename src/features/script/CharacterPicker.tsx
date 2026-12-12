@@ -4,20 +4,14 @@ import type { Character } from "../../types";
 import { avatarImageUrl } from "../shared/studio-utils";
 import { CastPickerMenu } from "./CastPickerMenu";
 import { DropdownIndicator } from "../shared/DropdownIndicator";
+import { usePopoverDismiss } from "../shared/usePopoverDismiss";
 
 export function CharacterPicker({ characters, value, disabled, variant = "line", label = "キャストを選択", onChange }: { characters: Character[]; value: string; disabled: boolean; variant?: "line" | "field"; label?: string; onChange: (characterId: string) => void }) {
   const [open, setOpen] = useState(false);
   const [portalStyle, setPortalStyle] = useState<CSSProperties>();
   const root = useRef<HTMLDivElement>(null);
   const selected = characters.find((item) => item.id === value);
-  useEffect(() => {
-    if (!open) return;
-    const closeIfOutside = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node) && (!(event.target instanceof Element) || !event.target.closest(".cast-picker-menu"))) setOpen(false);
-    };
-    document.addEventListener("pointerdown", closeIfOutside);
-    return () => document.removeEventListener("pointerdown", closeIfOutside);
-  }, [open]);
+  usePopoverDismiss(() => setOpen(false), [root, ".cast-picker-menu"], { enabled: open });
   useEffect(() => {
     if (!open || variant !== "field") return;
     const update = () => {

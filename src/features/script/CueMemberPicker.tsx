@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Character } from "../../types";
+import { usePopoverDismiss } from "../shared/usePopoverDismiss";
 import { CastPickerMenu } from "./CastPickerMenu";
 
 const cueMemberMenuTimeoutMs = 4_000;
@@ -11,20 +12,9 @@ export function CueMemberPicker({ characters, disabled, onChoose }: { characters
   useEffect(() => {
     if (!open) return;
     const timeout = window.setTimeout(() => setOpen(false), cueMemberMenuTimeoutMs);
-    const closeIfOutside = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", closeIfOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      window.clearTimeout(timeout);
-      document.removeEventListener("pointerdown", closeIfOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
+    return () => window.clearTimeout(timeout);
   }, [open]);
+  usePopoverDismiss(() => setOpen(false), [root], { enabled: open, escape: true });
 
   const choose = (characterId: string) => {
     setOpen(false);

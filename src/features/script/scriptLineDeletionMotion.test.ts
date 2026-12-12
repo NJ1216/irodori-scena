@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { StudioProject } from "../../types";
+import { rect } from "./domRect.fixture";
 import { waitForScriptLineSnapshots } from "./scriptLineCapture";
 import { captureScriptLineCanvas } from "./scriptLineCanvasSnapshot";
 import { renderCastDissolve } from "../characters/renderCastDissolve";
@@ -8,10 +9,6 @@ import { beginScriptLineDeletion, cancelRestoredScriptLineEffects, cancelScriptL
 
 vi.mock("./scriptLineCanvasSnapshot", () => ({ captureScriptLineCanvas: vi.fn() }));
 vi.mock("../characters/renderCastDissolve", () => ({ renderCastDissolve: vi.fn(() => () => {}) }));
-
-function rect(top: number): DOMRect {
-  return { x: 20, y: top, left: 20, top, right: 620, bottom: top + 100, width: 600, height: 100, toJSON: () => ({}) } as DOMRect;
-}
 
 beforeEach(() => {
   vi.useFakeTimers();

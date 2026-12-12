@@ -1,38 +1,22 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api";
-import { DialogFooter, DialogHeader, ModalBackdrop } from "../shared/overlays";
-import { confirmDestructiveAction, useDestructiveConfirmation } from "../shared/destructiveConfirmation";
+import { RuntimeManagerDialog, RuntimeRemovalSection } from "./RuntimeManagerParts";
+import { errorMessage } from "../../api-failure";
 
 type Status = Awaited<ReturnType<typeof api.llamaCppRuntime>>;
 
 function RuntimeRow({ status, onDeleted }: { status: Status; onDeleted: () => void }) {
-  const key = `llama-cpp-removal:${status.backend}`;
-  const confirming = useDestructiveConfirmation(key);
-  const [message, setMessage] = useState("");
   const remove = async () => {
-    if (!confirmDestructiveAction(key, setMessage, "この実行基盤をPCから削除します。", "削除")) return;
-    try {
-      await api.deleteLlamaCppRuntime(status.backend);
-      onDeleted();
-    } catch (error) {
-      setMessage((error as Error).message);
-    }
+    await api.deleteLlamaCppRuntime(status.backend);
+    onDeleted();
   };
   return (
-    <section className="llm-detail-section">
+    <RuntimeRemovalSection confirmKey={`llama-cpp-removal:${status.backend}`} confirmMessage="この実行基盤をPCから削除します。" onRemove={remove}>
       <h3>
         llama.cpp {status.version} · {status.backend === "cuda" ? "NVIDIA CUDA" : "CPU"}
       </h3>
       <p className="subtle">内蔵LLMモデルの追加時にSCENAが自動で導入します。</p>
-      <button type="button" className={`danger${confirming ? " is-confirming" : ""}`} data-destructive-confirmation-key={key} onClick={() => void remove()}>
-        {confirming ? "もう一度押して削除" : "実行基盤を削除"}
-      </button>
-      {message && (
-        <p className="warning-text" role="alert">
-          {message}
-        </p>
-      )}
-    </section>
+    </RuntimeRemovalSection>
   );
 }
 
@@ -66,40 +50,25 @@ function RuntimeManager({ onClose }: { onClose: () => void }) {
       const selected = await api.selectLlamaCppRuntime(next);
       setBackend(selected.backend);
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
     }
   };
   useEffect(refresh, []);
   return (
-    <ModalBackdrop onClose={onClose}>
-      <section className="modal llm-setting-dialog" role="dialog" aria-modal="true" aria-labelledby="llama-management-title">
-        <DialogHeader title="llama.cpp管理" titleId="llama-management-title" description="実行基盤はモデル追加時に自動で導入されます。削除するには、先に内蔵LLMモデルをすべて削除してください。" />
-        <div className="dialog-form-fields">
-          <label className="dialog-form-field">
-            使用する実行基盤
-            <select value={backend} onChange={(event) => void select(event.target.value as "cuda" | "cpu")}>
-              <option value="cuda">NVIDIA CUDA（推奨）</option>
-              <option value="cpu">CPU</option>
-            </select>
-            <small>次に内蔵LLMモデルを追加するとき、この実行基盤を自動で導入します。</small>
-          </label>
-          {!items && <p>読み込んでいます…</p>}
-          {items?.length === 0 && <p>導入済みの実行基盤はありません。</p>}
-          {items?.map((item) => (
-            <RuntimeRow key={item.backend} status={item} onDeleted={refresh} />
-          ))}
-          {message && (
-            <p className="warning-text" role="alert">
-              {message}
-            </p>
-          )}
-        </div>
-        <DialogFooter>
-          <button type="button" className="secondary" onClick={onClose}>
-            閉じる
-          </button>
-        </DialogFooter>
-      </section>
-    </ModalBackdrop>
+    <RuntimeManagerDialog title="llama.cpp管理" titleId="llama-management-title" description="実行基盤はモデル追加時に自動で導入されます。削除するには、先に内蔵LLMモデルをすべて削除してください。" message={message} onClose={onClose}>
+      <label className="dialog-form-field">
+        使用する実行基盤
+        <select value={backend} onChange={(event) => void select(event.target.value as "cuda" | "cpu")}>
+          <option value="cuda">NVIDIA CUDA（推奨）</option>
+          <option value="cpu">CPU</option>
+        </select>
+        <small>次に内蔵LLMモデルを追加するとき、この実行基盤を自動で導入します。</small>
+      </label>
+      {!items && <p>読み込んでいます…</p>}
+      {items?.length === 0 && <p>導入済みの実行基盤はありません。</p>}
+      {items?.map((item) => (
+        <RuntimeRow key={item.backend} status={item} onDeleted={refresh} />
+      ))}
+    </RuntimeManagerDialog>
   );
 }

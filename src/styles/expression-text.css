@@ -1,0 +1,117 @@
+/* Expression annotations drawn inside the line text. Hover changes nothing here; the label comes from the shared tooltip. */
+:is(.line-text-editor, .script-assistant-dialogue) .line-chip {
+  display: inline-flex;
+  gap: var(--scena-line-chip-gap);
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--scena-line-chip-height);
+  margin: 0 var(--scena-line-chip-margin);
+  padding: 0 var(--scena-line-chip-padding-end) 0 var(--scena-line-chip-padding-start);
+  color: var(--chip-fg);
+  font-size: var(--scena-expression-chip-font-size);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: var(--scena-line-chip-offset);
+  position: relative;
+  top: var(--scena-line-chip-lift);
+  background: var(--chip-bg);
+  border: 1px solid var(--chip-border);
+  border-radius: var(--scena-radius-pill);
+  cursor: default;
+}
+.line-chip-icon {
+  display: inline-flex;
+  flex: none;
+  width: var(--scena-line-chip-icon-size);
+  height: var(--scena-line-chip-icon-size);
+}
+.line-chip-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* A delivery tag in the body: small gold italic text, atomic like a chip. Hover changes nothing here. */
+:is(.line-text-editor, .script-assistant-dialogue) .line-delivery-text {
+  color: var(--scena-delivery-text-color);
+  font-size: var(--scena-delivery-text-size);
+  font-style: italic;
+  /* base.css turns synthesis off globally and Japanese fonts have no italic face, so slanting needs synthesized style. */
+  font-synthesis-style: auto;
+  cursor: default;
+}
+/* Two adjacent tags read as one "A B" pill (no 「・」 joiner, owner 2026-12-12 JST); this is display only, each tag stays its own raw text. */
+:is(.line-text-editor, .script-assistant-dialogue) .line-chip[data-chain="start"] {
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+:is(.line-text-editor, .script-assistant-dialogue) .line-chip[data-chain="end"] {
+  margin-left: 0;
+  border-left-color: transparent;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+/* Annotations the selected model does not use (an emoji in a v5 line, a tag in a v4.1 line) stay in the text but recede. */
+:is(.line-text-editor, .script-assistant-dialogue) .line-foreign {
+  filter: grayscale(1);
+  opacity: var(--scena-line-foreign-opacity);
+}
+/* A free tag the model proposed in the script assistant preview: same chip, dashed edge (the width stays, so hover and layout do not move). */
+:is(.line-text-editor, .script-assistant-dialogue) .line-chip.is-free {
+  border-style: dashed;
+  border-color: var(--chip-fg);
+}
+/* A free chip at the end of a joined pair keeps the seam (the rule above would otherwise paint its left edge). */
+:is(.line-text-editor, .script-assistant-dialogue) .line-chip.is-free[data-chain="end"] {
+  border-left-color: transparent;
+}
+/* A bracket that looks like a tag but is not one ([ソフト]) stays plain text with a subtle dotted underline; no wording. */
+:is(.line-text-editor, .script-assistant-dialogue) [data-invalid] {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--scena-text-muted);
+  text-underline-offset: 0.2em;
+}
+/* Scope bands: the markers stay in the DOM (they carry the raw text) but draw nothing and take no width. */
+:is(.line-text-editor, .script-assistant-dialogue) .scope-marker {
+  display: inline-block;
+  width: 0;
+  overflow: hidden;
+  /* overflow: hidden puts an inline-block's baseline at its bottom edge, so on the baseline the line-height-tall marker would sit wholly above it,
+     grow the line box upwards and push that line's text down (off the base delivery label on the first line). Top alignment keeps it inside the strut. */
+  vertical-align: top;
+}
+:is(.line-text-editor, .script-assistant-dialogue) .scope-band {
+  padding: 0 var(--scena-scope-band-padding);
+  background: linear-gradient(transparent var(--scena-scope-band-start), var(--scope-band) var(--scena-scope-band-start) var(--scena-scope-band-end), transparent var(--scena-scope-band-end));
+  border-radius: var(--scena-scope-band-radius);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+:is(.line-text-editor, .script-assistant-dialogue) .scope-band .scope-band {
+  background: linear-gradient(transparent var(--scena-scope-band-start), var(--scope-band) var(--scena-scope-band-start) var(--scena-scope-band-end), transparent var(--scena-scope-band-end)), linear-gradient(transparent var(--scena-scope-band-nested-start), var(--scope-band) var(--scena-scope-band-nested-start) 100%);
+}
+:is(.line-text-editor, .script-assistant-dialogue) .scope-band[data-scope="whisper"] {
+  color: var(--scena-scope-quiet-color);
+  font-size: var(--scena-scope-whisper-size);
+}
+:is(.line-text-editor, .script-assistant-dialogue) .scope-band[data-scope="soft"] {
+  color: var(--scena-scope-quiet-color);
+}
+:is(.line-text-editor, .script-assistant-dialogue) .scope-band[data-scope="slow"] {
+  letter-spacing: var(--scena-scope-slow-spacing);
+}
+:is(.line-text-editor, .script-assistant-dialogue) .scope-band[data-scope="fast"] {
+  font-style: italic;
+  /* base.css turns synthesis off globally and Japanese fonts have no italic face, so slanting needs synthesized style. */
+  font-synthesis-style: auto;
+  letter-spacing: var(--scena-scope-fast-spacing);
+}
+:is(.line-text-editor, .script-assistant-dialogue) .scope-band[data-scope="forceful"],
+:is(.line-text-editor, .script-assistant-dialogue) .scope-band[data-scope="emphasis"] {
+  font-weight: 700;
+}
+:is(.line-text-editor, .script-assistant-dialogue) .scope-band[data-scope="stress"] {
+  font-size: var(--scena-scope-stress-size);
+  font-weight: 700;
+}

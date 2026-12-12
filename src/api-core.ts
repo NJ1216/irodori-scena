@@ -44,6 +44,10 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   return value;
 }
+/** Sends a JSON body with an explicit method; the shared shape of every mutating API call. */
+export function sendJson<T>(method: "POST" | "PUT" | "PATCH", path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method, body: JSON.stringify(body) });
+}
 export function readFileAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

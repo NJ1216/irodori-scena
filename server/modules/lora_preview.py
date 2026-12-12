@@ -14,6 +14,7 @@ from fastapi import HTTPException
 from fastapi.responses import FileResponse
 from pydantic import Field
 
+from server.modules.annotation_filter import text_for_model
 from server.modules.constants import VOICE_SAMPLE_TEXT
 from server.modules.lora_mix import LoraMix, resolve_mix
 from server.modules.request_model import StrictRequestModel
@@ -111,7 +112,7 @@ def _run(job, text, settings, adapter, runtime):
             return
         if runtime != deps.selected_tts_runtime():
             raise ValueError("音声モデル設定が変更されました。もう一度試聴してください。")
-        deps.run_irodori(text=text, caption=None, output=output, seed=0,
+        deps.run_irodori(text=text_for_model(text, "emoji"), caption=None, output=output, seed=0,
                          ref_wav=job["root"] / "reference.wav", quality=settings["quality"],
                          generation_settings={**settings, "speechRate": 1.0}, lora_adapter=adapter,
                          should_cancel=job["cancel"].is_set)

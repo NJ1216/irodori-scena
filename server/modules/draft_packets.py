@@ -4,8 +4,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from server.registry import deps
+from server.modules.llm_contracts import strict_object
 from server.modules.partial_json import extract_source_lines
 from server.modules import draft_schedule
+from server.modules.draft_scene_weight import WEIGHT_RATIOS, scene_weight, weighted_allocation
 
 
 @dataclass(frozen=True)
@@ -24,30 +26,46 @@ def _allocated(total: int, count: int) -> list[int]:
 
 def planned_draft_beats(
     chapters: list[dict[str, Any]], target: int, *, source_capacity: int | None = None, short_framing: bool = False,
+    call_capacity: int | None = None,
 ) -> list[DraftBeat]:
     """Assign stable ownership IDs without splitting a story beat by length.
 
     Capacity is a packet-packing concern. If a beat is too large, planning must
-    produce additional semantic beats with their own state transition.
+    produce additional semantic beats with their own state transition. `source_capacity` (the learned accepted
+    size) sizes how many developments there are; `call_capacity` (one dialogue call's capacity, 400-900) bounds one
+    weighted scene. The two differ on purpose: sizing the count and capping a scene with the same value makes every
+    scene's share equal to the cap, and a climax could never get more than a normal scene (ai_job_902a6e7c4086).
     """
     capacity = draft_schedule.development_capacity(source_capacity or 600)
+    scene_capacity = draft_schedule.development_capacity(call_capacity) if call_capacity else capacity
     desired = draft_schedule.required_developments(target, capacity=capacity)
     existing = sum(max(1, len([item for item in chapter.get("beats", []) if str(item).strip()]))
                    for chapter in chapters)
     extras = max(0, desired - existing)
     phases = ("開始状態を具体化する", "関係と状況を深化させる", "新しい事実で転換する", "選択を確定する")
     expanded: list[list[str]] = []
+    weights: list[str] = []
     for chapter_index, chapter in enumerate(chapters):
-        texts = [str(item).strip() for item in chapter.get("beats", []) if str(item).strip()]
+        beat_weights = chapter.get("beat_weights") if isinstance(chapter.get("beat_weights"), list) else []
+        texts, chapter_weights = [], []
+        for index, item in enumerate(chapter.get("beats", [])):
+            if str(item).strip():
+                texts.append(str(item).strip())
+                chapter_weights.append(scene_weight(beat_weights[index] if index < len(beat_weights) else None))
         if not texts:
             texts = [str(chapter.get("objective", "章の目的")).strip() or "章の目的を会話で進める。"]
+            chapter_weights = ["normal"]
         share = extras // len(chapters) + int(chapter_index < extras % len(chapters))
-        for offset in range(share):
-            texts.append(
-                f"技術スロット{offset + 1}: {phases[offset % len(phases)]}。"
-                f"開始: 直前の終了状態 / 進展: {chapter.get('objective', '')} / 終了: 次の状態へ移る"
-            )
+        slots = [f"技術スロット{offset + 1}: {phases[offset % len(phases)]}。"
+                 f"開始: 直前の終了状態 / 進展: {chapter.get('objective', '')} / 終了: 次の状態へ移る"
+                 for offset in range(share)]
+        # The last chapter's slots come before its last planned scene, so the script ends on the planned closing
+        # scene, not on a slot written after the story closed (ai_job_3b8b35164bb1, docs/notes/ai-draft-pipeline.md).
+        at = len(texts) - 1 if chapter_index == len(chapters) - 1 and slots else len(texts)
+        texts[at:at] = slots
+        chapter_weights[at:at] = ["normal"] * share
         expanded.append(texts)
+        weights.extend(chapter_weights)
     sources: list[tuple[int, str, str]] = []
     for chapter_index, chapter in enumerate(chapters):
         texts = expanded[chapter_index]
@@ -60,11 +78,14 @@ def planned_draft_beats(
             owner_index, owner, final_beat = sources[-1]
             sources[-1] = (owner_index, owner, f"{final_beat} / 必須終了条件: {prompt}")
             ending["id"] = owner
-    allocations = _allocated(target, len(sources))
+    # The opening keeps its fixed share; the other scenes follow their weights (all normal: the even split).
+    allocations = weighted_allocation(target, ["normal", *weights[1:]], max(1, target))
     if short_framing and len(sources) >= 3 and target >= 960:
         intro = min(320, max(160, target // 12))
         ending = min(600, max(400, target // 12))
-        allocations = [intro, *_allocated(target - intro - ending, len(sources) - 2), ending]
+        ratio = WEIGHT_RATIOS[weights[-1]]
+        ending = round(ending * ratio) if ratio <= 1 else min(round(ending * ratio), max(ending, scene_capacity))
+        allocations = [intro, *weighted_allocation(target - intro - ending, weights[1:-1], scene_capacity), ending]
     if len(sources) > 1 and target >= 320:
         allocations[0] = max(160, allocations[0])
         allocations[-1] = max(160, allocations[-1])
@@ -85,33 +106,6 @@ def planned_draft_beats(
     return result
 
 
-def build_draft_packets(beats: list[DraftBeat], *, capacity: int = 5000) -> list[list[DraftBeat]]:
-    """Pack consecutive chapters, splitting only at beat boundaries."""
-    packets: list[list[DraftBeat]] = []
-    current: list[DraftBeat] = []
-    current_size = 0
-    for beat in beats:
-        size = max(1, beat.target_characters)
-        if current and current_size + size > capacity:
-            packets.append(current)
-            current, current_size = [], 0
-        current.append(beat)
-        current_size += size
-    if current:
-        packets.append(current)
-    return packets
-
-
-def packet_chapters(packet: list[DraftBeat], chapters: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    grouped: dict[int, list[DraftBeat]] = {}
-    for beat in packet:
-        grouped.setdefault(beat.chapter_index, []).append(beat)
-    return [{**chapters[index], "number": index + 1,
-             "beats": [f"{beat.source}|{beat.text}" for beat in grouped[index]],
-             "target_characters": sum(beat.target_characters for beat in grouped[index])}
-            for index in sorted(grouped)]
-
-
 def allocate_source_targets(source_ids: list[str], total: int,
                             planned_targets: dict[str, int]) -> dict[str, int]:
     """Allocate the exact call target using the plan's source proportions."""
@@ -129,23 +123,17 @@ def allocate_source_targets(source_ids: list[str], total: int,
     return dict(zip(source_ids, allocated))
 
 
-def required_source_schema(source_ids: list[str], line_schema: dict[str, Any]) -> dict[str, Any]:
-    source_schema = {
-        "type": "object", "additionalProperties": False,
-        "properties": {"lines": {"type": "array", "items": line_schema}, "complete": {"type": "boolean"}},
-        "required": ["lines", "complete"],
-    }
-    return {
-        "type": "object", "additionalProperties": False,
-        "properties": {source: source_schema for source in source_ids},
-        "required": list(source_ids),
-    }
+def dialogue_developments_schema(line_schema: dict[str, Any]) -> dict[str, Any]:
+    """The dialogue response schema, identical for every packet of a job: a provider's prompt cache (Anthropic's
+    output_config.format, OpenAI's schema prefix) is lost when it changes, so the packet's development IDs are not
+    schema keys or an enum. extract_required_sources and the contract's owner aliases enforce them per record."""
+    development = strict_object({"id": {"type": "string"}, "lines": {"type": "array", "items": line_schema},
+                                 "complete": {"type": "boolean"}})
+    return strict_object({"developments": {"type": "array", "items": development}})
 
 
 def extract_required_sources(content: str, source_ids: list[str]) -> tuple[list[dict[str, Any]], bool]:
     return extract_source_lines(content, source_ids)
 
 
-deps.register(__name__, ["DraftBeat", "allocate_source_targets", "build_draft_packets",
-                         "extract_required_sources", "packet_chapters", "planned_draft_beats",
-                         "required_source_schema"])
+deps.register(__name__, ["DraftBeat", "allocate_source_targets", "dialogue_developments_schema", "extract_required_sources", "planned_draft_beats"])

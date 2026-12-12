@@ -1,5 +1,7 @@
 import { useState } from "react";
 import type { Character, DialogueLine } from "../../types";
+import { useModelCapabilities } from "../shared/useModelCapabilities";
+import { BaseDeliveryLabel } from "./BaseDeliveryLabel";
 import { CharacterPicker } from "./CharacterPicker";
 import { EmojiTextArea, type LineTextEditorElement } from "./EmojiTextArea";
 import { useLineContentDraft } from "./useLineContentDraft";
@@ -59,13 +61,15 @@ export function LineContentRows({
 }) {
   const [directionOpen, setDirectionOpen] = useState(false);
   const content = useLineContentDraft(line, onUpdate, onCommitContent);
+  const baseDelivery = useModelCapabilities().expressionControl === "tags";
+  const lead = baseDelivery ? <BaseDeliveryLabel values={line.baseDelivery} disabled={busy} onChange={(next) => onUpdate({ baseDelivery: next })} /> : undefined;
   return (
     <>
       <div className="line-main">
         {(!grouped || cueHead) && <LineEnabledButton line={line} lineNumber={lineNumber} referenceNumber={referenceNumber} onUpdate={onUpdate} />}
         {grouped && !cueHead && <span className="cue-line-indent" aria-hidden="true" />}
         <CharacterPicker characters={characters} value={line.characterId} disabled={busy} onChange={(characterId) => void onChangeCharacter(characterId)} />
-        <EmojiTextArea value={content.draft.text} pronunciations={content.draft.pronunciations} onTextFocus={onTextFocus} onCommit={() => content.commit(true)} onNotice={onNotice} onChange={(text, pronunciations) => content.update({ text, pronunciations })} />
+        <EmojiTextArea lead={lead} value={content.draft.text} pronunciations={content.draft.pronunciations} onTextFocus={onTextFocus} onCommit={() => content.commit(true)} onNotice={onNotice} onChange={(text, pronunciations) => content.update({ text, pronunciations })} />
         <button className="direction-toggle" title="ト書きを表示" onClick={() => setDirectionOpen(!directionOpen)}>
           🎬{directionOpen ? " ▾" : " ▸"}
         </button>

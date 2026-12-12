@@ -20,7 +20,8 @@ from server.app_deps import (
 )
 from server.registry import deps
 from server.modules.llm_runtime_binding import LOCK as RUNTIME_SERIALIZATION, serialized
-from server.modules.worker_exchange import generation_response, preparation_response
+from server.modules.v5_synthesis_request import v5_request
+from server.modules.worker_exchange import generation_response, keeps_worker, preparation_response
 
 INFERENCE_SYNTHESIS_LOCK = threading.Lock()
 INFERENCE_METAL_BYTES: int | None = None
@@ -144,6 +145,14 @@ def interaction_lease() -> dict[str, bool]:
     return {"ok": True}
 
 
+def _managed_watermark_dir() -> Path:
+    """The pinned watermark files, completed first for installs that predate them; without them the runtime is incomplete."""
+    try:
+        return deps.ensure_watermark_assets()
+    except Exception as error:  # noqa: BLE001 - any failure (offline, integrity, disk) leaves the runtime incomplete, like a missing Codec
+        raise HTTPException(status_code=409, detail="選択中の音声モデルに必要なmodel、Codec、tokenizerが揃っていません。") from error
+
+
 def inference_worker_locked(engine: Path) -> subprocess.Popen[str]:
     """Return a live persistent inference process while its lock is held."""
     global INFERENCE_METAL_BYTES
@@ -157,7 +166,7 @@ def inference_worker_locked(engine: Path) -> subprocess.Popen[str]:
         raise HTTPException(status_code=409, detail="このプロジェクトで使用する音声モデルが見つかりません。")
     model = runtime["model"]
     mlx = model.get("backend") == "mlx"
-    worker_script = deps.PROJECT_ROOT / "server" / ("mlx_irodori_worker.py" if mlx else "irodori_worker.py")
+    worker_script = deps.PROJECT_ROOT / "server" / worker_script_name(mlx, deps.selected_model_capabilities() or {})
     python = runtime["engine"].get("pythonPath")
     if not python:
         raise HTTPException(status_code=409, detail="選択中の音声モデルに対応するPython環境がありません。")
@@ -197,6 +206,7 @@ def inference_worker_locked(engine: Path) -> subprocess.Popen[str]:
                       IRODORI_TTS_MODEL_IDENTITY=f"{model.get('repo')}@{model.get('revision')}",
                       IRODORI_TTS_VARIANT_ID=str(model.get("variantId") or "pytorch-fp32"),
                       IRODORI_TTS_COMPUTE_PRECISION=str(model.get("computePrecision") or "fp32"))
+        worker_env["IRODORI_TTS_WATERMARK_DIR"] = str(_managed_watermark_dir())
         worker_env["IRODORI_TTS_CUDA_CALIBRATION"] = str(deps.DATA_ROOT / "tts" / "cuda-acceleration-calibration.json")
         if cores := psutil.cpu_count(logical=False):
             worker_env["IRODORI_TTS_CPU_THREADS"] = str(cores)
@@ -227,14 +237,14 @@ def _exchange_response(worker, request, should_cancel=None):
         if request["operation"] == "prepare":
             return preparation_response(worker, request)
         return generation_response(worker, request, should_cancel)
-    except Exception:
+    except Exception as error:
+        if keeps_worker(error):
+            raise
         INFERENCE_WORKER_FAILED = True
         try:
             stop_inference_worker_locked(graceful=False)
         except Exception:
-            # Worker cleanup is best effort. Preserve the exchange failure—most
-            # importantly GenerationCancelled—so the route can return its
-            # expected interruption response instead of a misleading 500.
+            # Best-effort cleanup: keep the exchange failure (GenerationCancelled) for the route.
             pass
         raise
 
@@ -251,6 +261,13 @@ def _exchange_with_selected_worker(engine: Path, request: dict[str, Any], *, bac
         response = _exchange_response(worker, request, should_cancel)
         _record_inference_metal((response.get("metrics") or {}).get("mpsDriverAllocatedBytes"))
         return response
+
+
+def worker_script_name(mlx: bool, capabilities: dict[str, Any]) -> str:
+    """The v5 (tag-expression) models run on their own upstream-eager worker."""
+    if mlx:
+        return "mlx_irodori_worker.py"
+    return "irodori_v5_worker.py" if capabilities.get("expressionControl") == "tags" else "irodori_worker.py"
 
 
 def _selected_model() -> dict[str, Any]:
@@ -272,6 +289,8 @@ def synthesis_request(
     num_candidates: int,
     lora_adapter: dict[str, Any] | None,
     capabilities: dict[str, Any],
+    caption_role: str = "style",
+    style_caption: str | None = None,
 ) -> dict[str, Any]:
     """Build the worker request; quality decides steps and schedule for every caller."""
     generation_settings = generation_settings or {}
@@ -281,6 +300,13 @@ def synthesis_request(
     speech_rate = float(generation_settings.get("speechRate", 1.2))
     duration_scale = round(1 / max(0.5, min(2.0, speech_rate)), 4)
     seconds = deps.normalize_target_duration(generation_settings.get("targetDurationSeconds"))
+    if capabilities.get("captionKind") == "voice+style":
+        return v5_request(
+            text=text, caption=caption, output=output, seed=seed, ref_wav=ref_wav, quality=quality,
+            settings=generation_settings, steps=steps, duration_scale=duration_scale, seconds=seconds,
+            num_candidates=num_candidates, capabilities=capabilities, caption_role=caption_role,
+            style_caption=style_caption,
+        )
     request = {
         "operation": "synthesize",
         "text": text,
@@ -314,6 +340,8 @@ def _run_irodori(
     num_candidates: int = 1,
     lora_adapter: dict[str, Any] | None = None,
     should_cancel: Callable[[], bool] | None = None,
+    caption_role: str = "style",
+    style_caption: str | None = None,
 ) -> list[Path]:
     global INFERENCE_METAL_BYTES, LAST_INFERENCE_EXECUTION
     engine = engine_dir()
@@ -324,6 +352,7 @@ def _run_irodori(
         text=text, caption=caption, output=str(output), seed=seed, ref_wav=str(ref_wav) if ref_wav else None,
         quality=quality, generation_settings=generation_settings, num_candidates=num_candidates,
         lora_adapter=lora_adapter, capabilities=deps.selected_model_capabilities() or {},
+        caption_role=caption_role, style_caption=style_caption,
     )
     response = _exchange_with_selected_worker(engine, request, background=False, should_cancel=should_cancel)
     execution = response.get("execution")
@@ -349,6 +378,14 @@ def prepare_irodori_worker(*, coexist: bool = False) -> None:
         deps.acquire_tts_memory("Irodori-TTS準備", coexist=coexist)
         engine = engine_dir()
         capabilities = deps.selected_model_capabilities() or {}
+        if capabilities.get("captionKind") == "voice+style":
+            request = v5_request(
+                text="準備します。", caption=None, output=None, seed=0, ref_wav=None, quality="fast", settings={},
+                steps=4, duration_scale=1.0, seconds=None, num_candidates=1, capabilities=capabilities,
+                caption_role="style", operation="prepare",
+            )
+            _exchange_with_selected_worker(engine, request, background=True)
+            return
         is_meanflow = capabilities.get("flowParameterization") == "meanflow"
         request = {
             "operation": "prepare", "text": "準備します。", "caption": None, "output": None,
@@ -376,6 +413,8 @@ def run_irodori(
     num_candidates: int = 1,
     lora_adapter: dict[str, Any] | None = None,
     should_cancel: Callable[[], bool] | None = None,
+    caption_role: str = "style",
+    style_caption: str | None = None,
 ) -> list[Path]:
     """Run exactly one Irodori-TTS synthesis at a time; never queue a second one."""
     if not INFERENCE_SYNTHESIS_LOCK.acquire(blocking=False):
@@ -388,7 +427,8 @@ def run_irodori(
         with _runtime_serialization():
             return _run_with_memory(text=text, caption=caption, output=output, seed=seed, ref_wav=ref_wav,
                                     quality=quality, generation_settings=generation_settings,
-                                    num_candidates=num_candidates, lora_adapter=lora_adapter, should_cancel=should_cancel)
+                                    num_candidates=num_candidates, lora_adapter=lora_adapter, should_cancel=should_cancel,
+                                    caption_role=caption_role, style_caption=style_caption)
     finally:
         INFERENCE_SYNTHESIS_LOCK.release()
 

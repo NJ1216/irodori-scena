@@ -3,6 +3,7 @@ import type { DraftJob, StudioProject } from "../../types";
 import type { ProjectOperation } from "./projectEditSession";
 import type { StudioJobModel } from "./studioJobModel";
 import { createRenderJob, enqueueRenderJobs, nextRenderSequence } from "./renderJobQueue";
+import { errorMessage } from "../../api-failure";
 
 export function forceAiDirectionAutoRender(model: StudioJobModel, nextProject: StudioProject, lineIds: string[], takeMode: "replace" | "append" | "none", operation: ProjectOperation) {
   if (!model.editSession.applyServer(operation, nextProject)) return;
@@ -32,7 +33,7 @@ export async function applyGlobalCastUpdates(model: StudioJobModel) {
     model.setGlobalCastUpdates(null);
     model.setNotice("最新のグローバルキャスト情報をプロジェクトへ適用しました。");
   } catch (error) {
-    model.setNotice(`グローバルキャストを適用できませんでした: ${(error as Error).message}`);
+    model.setNotice(`グローバルキャストを適用できませんでした: ${errorMessage(error)}`);
   } finally {
     model.setBusy(null);
   }

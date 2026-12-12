@@ -3,8 +3,12 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from server.app_deps import Path, json, time
+from server.app_deps import Path, json
 from server.registry import deps
+from server.modules.dialogue_text_hygiene import strip_reasoning_wrappers
+from server.modules.llm_degeneration import StreamDegenerationStop
+from server.modules.llm_usage_ledger import llm_usage_scope
+from server.modules.value_checks import is_int
 
 
 def extract_total_tokens(payload: Any) -> int | None:
@@ -14,11 +18,7 @@ def extract_total_tokens(payload: Any) -> int | None:
     if not isinstance(usage, dict):
         return None
     total = usage.get("total_tokens")
-    if isinstance(total, bool):
-        return None
-    if isinstance(total, int) and total >= 0:
-        return total
-    return None
+    return total if is_int(total, 0) else None
 
 
 def extract_usage_metrics(payload: Any) -> dict[str, int]:
@@ -27,14 +27,17 @@ def extract_usage_metrics(payload: Any) -> dict[str, int]:
     usage = payload["usage"]
     details = usage.get("prompt_tokens_details")
     cached = details.get("cached_tokens") if isinstance(details, dict) else usage.get("cached_tokens")
+    # Only Anthropic bills cache writes separately; other providers send no such count and none is invented.
+    written = details.get("cache_write_tokens") if isinstance(details, dict) else None
     candidates = {
         "promptTokens": usage.get("prompt_tokens"),
         "completionTokens": usage.get("completion_tokens"),
         "cachedTokens": cached,
+        "cacheWriteTokens": written,
         "totalTokens": usage.get("total_tokens"),
     }
     return {key: value for key, value in candidates.items()
-            if isinstance(value, int) and not isinstance(value, bool) and value >= 0}
+            if is_int(value, 0)}
 
 
 def _non_stream_response_content(
@@ -51,7 +54,7 @@ def _non_stream_response_content(
     message = choice["message"]
     deps.DRAFT_LLM_THREAD_CONTEXT.finish_reason = choice.get("finish_reason")
     deps.DRAFT_LLM_THREAD_CONTEXT.refusal = message.get("refusal")
-    content = str(message.get("content") or "")
+    content = strip_reasoning_wrappers(message.get("content"))
     if on_progress:
         on_progress(content)
     reason = loop_detector(content) if loop_detector else None
@@ -67,9 +70,7 @@ def _stream_response_content(
     should_cancel: Callable[[], bool] | None,
 ) -> tuple[str, int | None]:
     content = ""
-    last_reported_length = 0
-    last_reported_at = 0.0
-    last_loop_check_length = 0
+    publisher = deps.StreamPublisher(on_progress, loop_detector, loop_check_every=256)
     total_tokens: int | None = None
     try:
         for data in deps.openai_stream_data(response, should_cancel):
@@ -95,23 +96,14 @@ def _stream_response_content(
             if not delta:
                 continue
             content += str(delta)
-            now = time.monotonic()
-            if on_progress and (len(content) - last_reported_length >= 256 or now - last_reported_at >= 0.25):
-                on_progress(content)
-                last_reported_length = len(content)
-                last_reported_at = now
-            if loop_detector and len(content) - last_loop_check_length >= 256:
-                last_loop_check_length = len(content)
-                reason = loop_detector(content)
-                if reason:
-                    raise deps.DraftStreamLoopError(reason, content)
+            publisher.push(content)
     except (OSError, TimeoutError) as error:
         if content:
             if on_progress:
                 on_progress(content)
             raise deps.TransportFailure("connection", "stream", partial_body=content) from error
         raise
-    return content, total_tokens
+    return strip_reasoning_wrappers(content), total_tokens
 
 def _read_text_completion_response(
     response,
@@ -142,24 +134,23 @@ def _lmstudio_stream_result(
     deps.DRAFT_LLM_THREAD_CONTEXT.last_provider_usage = None
     if debug_response_path is not None:
         deps.write_draft_debug_request(debug_response_path, request=request, system=system, user=user, max_tokens=max_tokens, sampling=sampling)
-    content = ""
-    usage: int | None = None
+    stopped: StreamDegenerationStop | None = None
     try:
-        profile = deps.active_draft_capability_profile()
-        before = profile.get("effectiveContext") if profile else None
-        try:
-            content, usage = deps.lmstudio_stream_text_completion(request, system=system, user=user, max_tokens=max_tokens, sampling=sampling, on_progress=on_progress, loop_detector=loop_detector, should_cancel=should_cancel)
-        except RuntimeError:
-            if not profile or profile.get("effectiveContext") == before:
-                raise
-            content, usage = deps.lmstudio_stream_text_completion(request, system=system, user=user, max_tokens=max_tokens, sampling=sampling, on_progress=on_progress, loop_detector=loop_detector, should_cancel=should_cancel)
+        with llm_usage_scope(job_id, system=system, user=user, provider=request.provider, model=request.model,
+                             from_thread_context=True, track_failure=False) as ledger:
+            try:
+                ledger.output_text, ledger.total = deps.retry_after_context_change(
+                    lambda: deps.lmstudio_stream_text_completion(
+                        request, system=system, user=user, max_tokens=max_tokens, sampling=sampling,
+                        on_progress=on_progress, loop_detector=loop_detector, should_cancel=should_cancel))
+            except StreamDegenerationStop as stop:  # the ledger and the debug record keep the text before the stop
+                ledger.output_text, stopped = stop.content, stop
     finally:
-        metrics = getattr(deps.DRAFT_LLM_THREAD_CONTEXT, "provider_usage", None)
-        deps.record_draft_llm_usage(job_id, metrics if isinstance(metrics, dict) and metrics else usage,
-                                    input_estimate=deps.estimate_llm_input_tokens(system, user), output_text=content,
-                                    provider=request.provider, model=request.model)
         if debug_response_path is not None:
-            deps.write_draft_debug_response(debug_response_path, content)
+            deps.write_draft_debug_response(debug_response_path, ledger.output_text)
+    if stopped is not None:
+        raise stopped
+    content = ledger.output_text
     if on_progress:
         on_progress(content)
     if not content.strip():

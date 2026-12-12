@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, replace
 from typing import Any
 
+from server.modules.relation_row_variants import relation_rows
 from server.registry import deps
 
 
@@ -21,37 +23,52 @@ def build_address_registries(targets: list[dict[str, Any]], subject_core: dict[s
     return registries
 
 
-def prompt_address_options(target: dict[str, Any], registry: dict[str, Any]) -> dict[str, Any]:
+def target_alias(index: int) -> str:
+    """The chunk-local short ID a relation target is shown as (T1, T2…), instead of the long internal cast ID."""
+    return f"T{index}"
+
+
+def prompt_address_options(target: dict[str, Any], registry: dict[str, Any], alias: str | None = None) -> dict[str, Any]:
+    shown = {key: value for key, value in target.items() if key not in {"source_cast", "normalized_existing_address"}}
+    if alias is not None:
+        shown["id"] = alias
     return {
         "address_candidates": [asdict(candidate) for candidate in registry["candidates"]],
         "honorifics": [{"id": key, "value": value or "なし"} for key, value in registry["honorifics"].items()],
-        **{key: value for key, value in target.items()
-           if key not in {"source_cast", "normalized_existing_address"}},
+        **shown,
     }
+
+
+# The text row template of a non-structured call (2026-12-11): the model fills the values, the app owns the labels.
+RELATION_ROW_TEMPLATE = (
+    "各行を次の形式だけで返す。JSONや説明は出力しない。対象IDはrelation_targetsのid（T1など）を使う。\n"
+    "RELATION|対象ID|関係性|関係の説明\n"
+    "RELATION|対象ID|呼び方候補|address_candidatesのid|honorificsのid|候補のkind\n"
+    "RELATION|対象ID|設定呼称|敬称を除く呼称|honorificsのid|basis"
+)
 
 
 def relation_record_contract(targets: list[dict[str, Any]], registries: dict[str, dict[str, Any]]) -> Any:
-    target_ids = [item["id"] for item in targets]
-    candidate_ids = sorted({candidate.id for target in targets for candidate in registries[target["id"]]["candidates"]})
-    honorific_ids = sorted({key for target in targets for key in registries[target["id"]]["honorifics"]})
+    """The response schema is the same for every chunk of a job (provider prompt caching keys on it).
+
+    Target, candidate and honorific IDs are checked per record: `aliases` keeps this chunk's targets and
+    `resolve_relation_records` rejects an address whose candidate or honorific is not in the target's registry.
+    """
+    target_ids = [item["id"] for item in targets] + [target_alias(index) for index in range(1, len(targets) + 1)]
     nullable_string = {"type": ["string", "null"]}
-    schema = {
-        "type": "object", "additionalProperties": False,
-        "properties": {
-            "target": {"type": "string", "enum": target_ids},
-            "relationship": nullable_string,
-            "candidate": {"type": ["string", "null"], "enum": [*candidate_ids, None]},
-            "custom": nullable_string,
-            "honorific": {"type": ["string", "null"], "enum": [*honorific_ids, None]},
-            "basis": {"type": ["string", "null"], "enum": [
-                "name", "alias", "pronoun", "formal_title", "relational_nickname", None,
-            ]},
-        },
-        "required": ["target", "relationship", "candidate", "custom", "honorific", "basis"],
-    }
+    schema = deps.strict_object({
+        "target": {"type": "string"},
+        "relationship": nullable_string,
+        "candidate": nullable_string,
+        "custom": nullable_string,
+        "honorific": nullable_string,
+        "basis": {"type": ["string", "null"], "enum": [
+            "name", "alias", "pronoun", "formal_title", "relational_nickname", None,
+        ]},
+    })
     return deps.LlmRecordContract(
         "cast-relations", 1, schema, "target", frozenset(target_ids),
-        legacy_suffix="各行をRELATION形式で返す。JSONや説明は出力しない。",
+        legacy_suffix=RELATION_ROW_TEMPLATE,
     )
 
 
@@ -61,7 +78,7 @@ def resolve_relation_records(records: list[dict[str, Any]], targets: list[dict[s
     manifest: list[dict[str, Any]] = []
     allowed_by_target = {item["id"]: set(item["missing_relation_fields"]) for item in targets}
     for record in records:
-        target = record.get("target")
+        target = _target_key(str(record.get("target", "")), targets)
         if target not in allowed_by_target:
             continue
         if "relationship" in allowed_by_target[target] and isinstance(record.get("relationship"), str):
@@ -91,10 +108,15 @@ def resolve_relation_records(records: list[dict[str, Any]], targets: list[dict[s
 
 
 def _target_key(raw: str, targets: list[dict[str, Any]]) -> str | None:
+    """The internal ID of a target written as its short ID (T1), its internal ID or its unique visible name."""
+    raw = raw.strip()
     direct = next((item["id"] for item in targets if item["id"] == raw), None)
     if direct:
         return direct
-    matches = [item["id"] for item in targets if item["name"] == raw]
+    alias = re.fullmatch(r"[Tt](\d+)", raw)
+    if alias and 1 <= int(alias[1]) <= len(targets):
+        return targets[int(alias[1]) - 1]["id"]
+    matches = [item["id"] for item in targets if item.get("name") == raw]
     return matches[0] if len(matches) == 1 else None
 
 
@@ -171,38 +193,34 @@ def _normalized_address(parts: list[str], registry: dict[str, Any]) -> tuple[str
 def parse_relation_response(content: str, targets: list[dict[str, Any]], registries: dict[str, dict[str, Any]]) -> tuple[dict[str, dict[str, str]], list[dict[str, Any]]]:
     relations: dict[str, dict[str, str]] = {}
     manifests: list[dict[str, Any]] = []
-    for line in content.splitlines():
-        parts = [part.strip() for part in line.strip().split("|")]
-        while len(parts) > 1 and parts[0] == parts[1] == "RELATION":
-            parts.pop(0)
-        if len(parts) < 4 or parts[0] != "RELATION":
-            continue
-        target_id = _target_key(parts[1], targets)
+    for parts in (row for line in content.splitlines() for row in relation_rows(line)):
+        target_id = _target_key(parts[1], targets) if len(parts) >= 4 else None
         if not target_id:
             continue
         allowed = next(item["missing_relation_fields"] for item in targets if item["id"] == target_id)
-        if parts[2] == "関係性" and "relationship" in allowed and parts[3]:
-            current = relations.setdefault(target_id, {})
-            relationship = parts[3].strip()
-            if "relationship" not in current:
-                current["relationship"] = relationship
-            elif current["relationship"] != relationship:
-                current.pop("relationship", None)
+        if parts[2] == "関係性":
+            if "relationship" in allowed and parts[3]:
+                _keep_unless_conflicting(relations.setdefault(target_id, {}), "relationship", parts[3].strip())
             continue
         if "address" not in allowed:
             continue
         value, manifest = _normalized_address(parts, registries[target_id])
         manifest["targetId"] = target_id
         manifests.append(manifest)
-        if value:
-            current = relations.setdefault(target_id, {})
-            if "address" not in current:
-                current["address"] = value
-            elif current["address"] != value:
-                current.pop("address", None)
-                manifest.update({"status": "rejected", "reason": "conflicting_address"})
+        if value and not _keep_unless_conflicting(relations.setdefault(target_id, {}), "address", value):
+            manifest.update({"status": "rejected", "reason": "conflicting_address"})
     return relations, manifests
 
 
+def _keep_unless_conflicting(current: dict[str, str], key: str, value: str) -> bool:
+    """The first value of a field is kept; a different second value removes it (False)."""
+    if key not in current:
+        current[key] = value
+    elif current[key] != value:
+        current.pop(key, None)
+        return False
+    return True
+
+
 deps.register(__name__, ["build_address_registries", "parse_relation_response", "prompt_address_options",
-                         "relation_record_contract", "resolve_relation_records"])
+                         "relation_record_contract", "resolve_relation_records", "target_alias"])

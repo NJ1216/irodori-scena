@@ -5,8 +5,8 @@ import { InformationTip } from "../shared/InformationTip";
 import type { VoiceDesign } from "./voiceDesign";
 import { voiceDesignAges, voiceDesignGenders, voiceDesignPitches, voiceDesignQualities, voiceDesignStyles } from "./voiceDesign";
 
-type Field = "age" | "gender" | "pitch" | "qualities" | "style" | "notes";
-type Props = { value: VoiceDesign; suggested: Set<Field>; notesError?: string; onChange: (value: VoiceDesign, field: Field) => void };
+type Field = "age" | "gender" | "pitch" | "qualities" | "style" | "notes" | "styleNotes";
+type Props = { value: VoiceDesign; suggested: Set<Field>; notesError?: string; styleNotesError?: string; expressionControl?: "emoji" | "tags"; onChange: (value: VoiceDesign, field: Field) => void };
 
 function Menu({ anchor, children, onClose }: { anchor: HTMLElement; children: React.ReactNode; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -45,12 +45,12 @@ function Menu({ anchor, children, onClose }: { anchor: HTMLElement; children: Re
   );
 }
 
-function SingleSelect({ label, value, options, suggested, onChange }: { label: string; value?: string; options: readonly string[]; suggested: boolean; onChange: (value?: string) => void }) {
+function SingleSelect({ label, value, options, suggested, className = "", onChange }: { label: string; value?: string; options: readonly string[]; suggested: boolean; className?: string; onChange: (value?: string) => void }) {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const id = useId();
   return (
-    <label className={`voice-design-select-field${suggested ? " is-ai-suggested" : ""}`}>
+    <label className={`voice-design-select-field${className ? ` ${className}` : ""}${suggested ? " is-ai-suggested" : ""}`}>
       <span>{label}</span>
       <button
         type="button"
@@ -108,11 +108,11 @@ function SingleSelect({ label, value, options, suggested, onChange }: { label: s
   );
 }
 
-function QualitySelect({ value, suggested, onChange }: { value: string[]; suggested: boolean; onChange: (value: string[]) => void }) {
+function QualitySelect({ value, suggested, className = "", onChange }: { value: string[]; suggested: boolean; className?: string; onChange: (value: string[]) => void }) {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   return (
-    <label className={`voice-design-select-field voice-design-quality-field${suggested ? " is-ai-suggested" : ""}`}>
+    <label className={`voice-design-select-field voice-design-quality-field${className ? ` ${className}` : ""}${suggested ? " is-ai-suggested" : ""}`}>
       <span>声質</span>
       <button
         type="button"
@@ -157,20 +157,58 @@ function QualitySelect({ value, suggested, onChange }: { value: string[]; sugges
   );
 }
 
-export function VoiceDesignForm({ value, suggested, notesError = "", onChange }: Props) {
-  const set = <K extends keyof VoiceDesign>(key: K, next: VoiceDesign[K], field: Field) => onChange({ ...value, [key]: next }, field);
+type NotesFieldProps = { field: "notes" | "styleNotes"; label: string; placeholder: string; value: string; suggested: boolean; error: string; onChange: (value: string) => void };
+
+function NotesField({ field, label, placeholder, value, suggested, error, onChange }: NotesFieldProps) {
   return (
-    <div className="voice-design-structured-grid">
+    <label className={`voice-design-field voice-design-notes-field${suggested ? " is-ai-suggested" : ""}`}>
+      <span>{label}</span>
+      <textarea value={value} data-validation-field={field} aria-invalid={Boolean(error) || undefined} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
+      <FieldError message={error} />
+    </label>
+  );
+}
+
+const styleNotesProps = { label: "話しぶりの追加要望", placeholder: "例: ゆっくり落ち着いて、語尾をやわらかく、はきはきと明るく" };
+
+/**
+ * v4.1 keeps one list under 追加要望・備考. v5 keeps the voice (who speaks) and the delivery (how it is spoken) apart
+ * in two groups; a v4.1 form still shows 話しぶりの追加要望 when it holds text, so nothing hidden is sent.
+ */
+export function VoiceDesignForm({ value, suggested, notesError = "", styleNotesError = "", expressionControl = "emoji", onChange }: Props) {
+  const set = <K extends keyof VoiceDesign>(key: K, next: VoiceDesign[K], field: Field) => onChange({ ...value, [key]: next }, field);
+  const split = expressionControl === "tags";
+  const styleNotes = value.styleNotes ?? "";
+  // Once shown on v4.1 it stays until the dialog closes, so clearing the text never unmounts the focused field.
+  const [styleNotesShown, setStyleNotesShown] = useState(false);
+  if (styleNotes && !styleNotesShown) setStyleNotesShown(true);
+  const styleSelect = (className?: string) => <SingleSelect label="話し方" value={value.style} options={voiceDesignStyles} suggested={suggested.has("style")} className={className} onChange={(next) => set("style", next, "style")} />;
+  const styleNotesField = <NotesField field="styleNotes" {...styleNotesProps} value={styleNotes} suggested={suggested.has("styleNotes")} error={styleNotesError} onChange={(next) => set("styleNotes", next, "styleNotes")} />;
+  const voiceFields = (
+    <>
       <SingleSelect label="年齢" value={value.age} options={voiceDesignAges} suggested={suggested.has("age")} onChange={(next) => set("age", next, "age")} />
       <SingleSelect label="性別" value={value.gender} options={voiceDesignGenders} suggested={suggested.has("gender")} onChange={(next) => set("gender", next, "gender")} />
       <SingleSelect label="声の高さ" value={value.pitch} options={voiceDesignPitches} suggested={suggested.has("pitch")} onChange={(next) => set("pitch", next, "pitch")} />
-      <QualitySelect value={value.qualities} suggested={suggested.has("qualities")} onChange={(next) => set("qualities", next, "qualities")} />
-      <SingleSelect label="話し方" value={value.style} options={voiceDesignStyles} suggested={suggested.has("style")} onChange={(next) => set("style", next, "style")} />
-      <label className={`voice-design-field voice-design-notes-field${suggested.has("notes") ? " is-ai-suggested" : ""}`}>
-        <span>追加要望・備考</span>
-        <textarea value={value.notes} data-validation-field="notes" aria-invalid={Boolean(notesError) || undefined} onChange={(event) => set("notes", event.target.value, "notes")} placeholder="選択肢にない特徴や補足" />
-        <FieldError message={notesError} />
-      </label>
+      <QualitySelect value={value.qualities} suggested={suggested.has("qualities")} className={split ? "is-full-row" : ""} onChange={(next) => set("qualities", next, "qualities")} />
+    </>
+  );
+  if (split)
+    return (
+      <div className="voice-design-structured-grid is-split">
+        <h4 className="voice-design-group-heading">声の特徴（だれの声か）</h4>
+        {voiceFields}
+        <NotesField field="notes" label="声の特徴の追加要望" placeholder="例: 少しかすれた声、鼻にかかった甘い声、よく通る澄んだ声" value={value.notes} suggested={suggested.has("notes")} error={notesError} onChange={(next) => set("notes", next, "notes")} />
+        <h4 className="voice-design-group-heading">話しぶり（どう話すか）</h4>
+        {styleSelect("is-full-row")}
+        {styleNotesField}
+      </div>
+    );
+  return (
+    <div className="voice-design-structured-grid">
+      {voiceFields}
+      {styleSelect()}
+      <NotesField field="notes" label="追加要望・備考" placeholder="選択肢にない特徴や補足" value={value.notes} suggested={suggested.has("notes")} error={notesError} onChange={(next) => set("notes", next, "notes")} />
+      {(styleNotes || styleNotesShown) && styleNotesField}
     </div>
   );
 }

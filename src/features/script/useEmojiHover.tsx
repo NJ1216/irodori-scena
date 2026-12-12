@@ -1,11 +1,10 @@
 import { useRef } from "react";
 import { useEmojiTooltip } from "../shared/EmojiTooltip";
 import { IRODORI_EMOJI_PALETTE } from "../shared/studio-utils";
+import { isReadingNode } from "./annotationDom";
 
 const effects = new Map<string, string>(IRODORI_EMOJI_PALETTE);
 const emojis = [...effects.keys()].sort((left, right) => right.length - left.length);
-const isReadingNode = (node: Node) => node.parentElement?.closest("rt") !== null;
-
 function emojiAtPointer(root: HTMLElement, x: number, y: number) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (node) => (isReadingNode(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
   let node: Node | null;

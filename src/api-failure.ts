@@ -1,4 +1,4 @@
-import { aiJobInputFailure } from "./api-input-errors";
+import { aiJobInputFailure, candidateInputFailure } from "./api-input-errors";
 import { ApiConnectionError, ApiError, apiFailureKind } from "./api-error";
 function errorDetailMessage(detail: unknown, fallback: string): string {
   if (typeof detail === "string" && detail.trim()) return detail;
@@ -21,7 +21,7 @@ function errorDetailMessage(detail: unknown, fallback: string): string {
   return fallback;
 }
 function codedApiFailure(code: string | undefined, technicalDetail: string): string | null {
-  const capabilityCodes = new Set(["tts_model_unsupported_voice_design", "tts_model_unsupported_combined_voice_design", "voice_design_sample_too_long", "voice_design_clip_too_long"]);
+  const capabilityCodes = new Set(["tts_model_unsupported_voice_design", "tts_model_unsupported_combined_voice_design", "voice_design_sample_too_long", "voice_design_clip_too_long", "voice_caption_too_long", "style_caption_too_long"]);
   if (code && capabilityCodes.has(code)) return technicalDetail;
   if (code && ["project_revision_conflict", "render_input_changed", "project_changed", "project_locked"].includes(code)) return technicalDetail;
   if (code === "operation_conflict") return technicalDetail === "詳細情報はありません。" ? "ほかの処理と重なりました。処理が終わってから、もう一度お試しください。" : technicalDetail;
@@ -46,6 +46,13 @@ function userFacingApiFailure(status: number, technicalDetail: string, path: str
   if (status >= 500) return "アプリ内の処理で問題が発生しました。もう一度試しても解決しない場合は、アプリを再起動してください。";
   return "処理を完了できませんでした。もう一度お試しください。";
 }
+/** The message of a caught value: an Error's message, a duck-typed `{ message }`, or the value as text. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  const message = (error as { message?: unknown } | null | undefined)?.message;
+  return typeof message === "string" ? message : String(error);
+}
+
 export function serviceConnectionFailure(error: unknown): Error {
   console.error("[SCENA API] service connection failed", error);
   return new ApiConnectionError("アプリのサービスに接続できません。アプリを開き直して、もう一度お試しください。");
@@ -55,7 +62,7 @@ export function responseFailure(status: number, body: { detail?: unknown }, path
   const errorCode = body.detail && typeof body.detail === "object" && !Array.isArray(body.detail) ? (body.detail as { code?: unknown }).code : undefined;
   const logDetail = status >= 500 && /^\/api\/lines\/[^/]+\/(generate|regenerate)$/.test(path) ? "internal generation error" : technicalDetail;
   console.error(`[SCENA API] ${method} ${path} failed (${status}): ${logDetail}`);
-  const inputFailure = path === "/api/ai/jobs" && status === 422 ? aiJobInputFailure(body.detail) : null;
+  const inputFailure = path === "/api/ai/jobs" && status === 422 ? aiJobInputFailure(body.detail) : (path === "/api/characters/candidates" || path === "/api/characters/voice-design/save") && status === 422 ? candidateInputFailure(body.detail) : null;
   const code = typeof errorCode === "string" ? errorCode : undefined;
   return new ApiError(inputFailure ?? userFacingApiFailure(status, technicalDetail, path, code), status, body.detail, code, apiFailureKind(path, method, status, body.detail));
 }

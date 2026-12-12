@@ -12,7 +12,8 @@ from fastapi.testclient import TestClient
 from server import application  # noqa: F401
 from server.modules import constants, lora_folder_inputs as folders, lora_routes  # noqa: F401
 from server.modules.lora_inputs import freeze_rows, input_audio_path
-from server.modules.lora_storage import digest, owned_path, write_json
+from server.modules.lora_storage import owned_path, write_json
+from server.modules.file_hash import file_sha256
 from server.registry import deps
 from test_lora_inputs import wav_bytes
 
@@ -48,7 +49,7 @@ class LoraFolderInputTests(unittest.TestCase):
         self.pair("two/voice", "二番")
         (self.source / "README.txt").write_text("学習本文にしない")
         (self.source / "other.txt").write_text("対応なし")
-        before = {path.relative_to(self.source): digest(path) for path in self.source.rglob("*") if path.is_file()}
+        before = {path.relative_to(self.source): file_sha256(path) for path in self.source.rglob("*") if path.is_file()}
         response = self.client.post("/api/lora/inputs/folder", json={"path": str(self.source)})
         self.assertEqual(response.status_code, 200)
         record = response.json()
@@ -57,7 +58,7 @@ class LoraFolderInputTests(unittest.TestCase):
         self.assertEqual([r["relativePath"] for r in record["rows"]], ["one/voice.wav", "two/voice.wav"])
         self.assertEqual([r["text"] for r in record["rows"]], ["一番", "二番"])
         self.assertEqual([r["caption"] for r in record["rows"]], ["", ""])
-        self.assertEqual(before, {path.relative_to(self.source): digest(path) for path in self.source.rglob("*") if path.is_file()})
+        self.assertEqual(before, {path.relative_to(self.source): file_sha256(path) for path in self.source.rglob("*") if path.is_file()})
         (self.source / "one/voice.wav").write_bytes(wav_bytes(2))
         preview = self.client.get(record["rows"][0]["audioUrl"])
         self.assertEqual(preview.content, wav_bytes(1))

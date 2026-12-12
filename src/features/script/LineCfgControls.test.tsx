@@ -1,7 +1,22 @@
+import type { ReactNode } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { DialogueLine } from "../../types";
+import { ModelCapabilitiesContext } from "../shared/ModelCapabilitiesContext";
 import { LineCfgControls } from "./LineCfgControls";
+
+const v5Capabilities = {
+  expressionControl: "tags" as const,
+  captionKind: "voice+style" as const,
+  cfgScales: [
+    { key: "textCfg", default: 3, scope: "line" as const },
+    { key: "voiceCfg", default: 5, scope: "line" as const },
+    { key: "styleCfg", default: 5, scope: "line" as const },
+    { key: "tagCfg", default: 5, scope: "line" as const },
+    { key: "voiceCaptionCfg", default: 3, scope: "voiceDesign" as const },
+  ],
+};
+const withV5 = (children: ReactNode) => <ModelCapabilitiesContext.Provider value={{ capabilities: v5Capabilities, selection: undefined }}>{children}</ModelCapabilitiesContext.Provider>;
 
 const line: DialogueLine = {
   id: "line",
@@ -105,5 +120,34 @@ describe("LineCfgControls", () => {
     expect(onSetSelected).toHaveBeenNthCalledWith(2, "textCfg", undefined);
     fireEvent.blur(input);
     expect(onUpdate).not.toHaveBeenCalled();
+  });
+
+  it("shows the three v4.1 controls with the same labels and defaults when no model is published", () => {
+    render(<LineCfgControls line={line} defaults={{ textCfg: 3, voiceCfg: 5 }} focused onUpdate={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "行ごとのCFG設定を表示" }));
+    const labels = screen.getAllByLabelText(/^発話行ごとの/).map((input) => input.getAttribute("aria-label"));
+    expect(labels).toEqual(["発話行ごとのtextCfg（台詞への追従）", "発話行ごとのvoiceCfg（基準ボイスへの追従）", "発話行ごとのcaptionCfg（ト書きへの追従）"]);
+    expect(screen.getAllByLabelText(/^発話行ごと/).map((input) => input.getAttribute("placeholder"))).toEqual(["3.0", "5.0", "3.0"]);
+  });
+
+  it("shows the line-scope scales of a v5 model in order, with the scale default as the inherited value", () => {
+    const onUpdate = vi.fn();
+    render(withV5(<LineCfgControls line={line} defaults={{ textCfg: 2, styleCfg: 7 }} focused onUpdate={onUpdate} />));
+    fireEvent.click(screen.getByRole("button", { name: "行ごとのCFG設定を表示" }));
+    const inputs = screen.getAllByLabelText(/^発話行ごと/);
+    expect(inputs.map((input) => input.getAttribute("aria-label"))).toEqual(["発話行ごとのtextCfg（台詞への追従）", "発話行ごとのvoiceCfg（基準ボイスへの追従）", "発話行ごとのstyleCfg（スタイル指定への追従）", "発話行ごとのtagCfg（タグへの追従）"]);
+    expect(inputs.map((input) => input.getAttribute("placeholder"))).toEqual(["2.0", "5.0", "7.0", "5.0"]);
+    fireEvent.change(inputs[3], { target: { value: "6.5" } });
+    fireEvent.blur(inputs[3]);
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith({ tagCfg: 6.5 });
+  });
+
+  it("keeps a stored styleCfg while the field is hidden on v4.1 and shows it again on v5", () => {
+    const props = { line: { ...line, styleCfg: 6.1 }, defaults: { textCfg: 3, voiceCfg: 5 }, focused: true, onUpdate: vi.fn() };
+    const v41 = render(<LineCfgControls {...props} />);
+    expect(screen.queryByLabelText(/styleCfg/)).not.toBeInTheDocument();
+    v41.unmount();
+    render(withV5(<LineCfgControls {...props} />));
+    expect(screen.getByLabelText("発話行ごとのstyleCfg（スタイル指定への追従）")).toHaveValue(6.1);
   });
 });

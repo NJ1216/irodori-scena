@@ -1,5 +1,5 @@
 import type { Character, CharacterProfile, ImagePromptPreferences, LlmConnection, StudioProject, VoiceCandidate, VoiceDesignEmotion } from "../../types";
-import type { VoiceDesign } from "./voiceDesign";
+import type { CandidateGenerationOptions, VoiceDesign } from "./voiceDesign";
 
 export type CharactersViewModelProps = {
   project: StudioProject;
@@ -15,21 +15,7 @@ export type CharactersViewModelProps = {
   onRemoveAvatar: (character: Character) => Promise<boolean>;
   onDelete: (character: Character, beforeDelete?: () => Promise<void>) => Promise<boolean>;
   onReorder: (characterIds: string[]) => Promise<boolean>;
-  onGenerateCandidates: (
-    keywords: string,
-    count: number,
-    sampleText: string,
-    options?: {
-      kind: "baseline" | "emotion";
-      emotion?: VoiceDesignEmotion;
-      referenceCandidateId?: string;
-      speechRate?: number;
-      textCfg?: number;
-      voiceCfg?: number;
-      captionCfg?: number;
-      voiceDesign?: VoiceDesign;
-    },
-  ) => Promise<boolean>;
+  onGenerateCandidates: (keywords: string, count: number, sampleText: string, options?: CandidateGenerationOptions) => Promise<boolean>;
   onImportVoiceDesignReference: (file: File, options?: { kind: "baseline" | "emotion"; emotion?: VoiceDesignEmotion; referenceCandidateId?: string }) => Promise<VoiceCandidate | null>;
   onSaveVoiceDesign: (payload: { baselineCandidateId: string; emotionCandidateIds: Partial<Record<VoiceDesignEmotion, string>>; name: string; profile: string; voiceKeywords: string; voiceDesign: VoiceDesign; characterId?: string }) => Promise<boolean>;
   onClearCandidates: () => Promise<void>;

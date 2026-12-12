@@ -14,7 +14,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 
 from server.app_deps import time
-from server.modules.tts_catalog import MODEL_SPECS
+from server.modules.tts_catalog import CAPABILITY_KEYS, MODEL_SPECS
 from server.registry import deps
 
 SCAN_MAX_DEPTH = 7
@@ -274,7 +274,7 @@ def _verify_library_model(job_id: str, library_id: str, model_value: str, codec_
             job.update(state="complete", stage="接続先を更新", modelId=duplicate["id"], duplicate=True)
             return
         model_id = spec["id"]
-        registry["models"].append({key: spec.get(key) for key in ("id", "displayName", "repo", "revision", "license", "modelCardUrl", "author", "releasedAt", "publisher", "provenance", "notice", "tagline", "description", "generation", "referenceVoice", "voiceDesign", "combinedReferenceCaption", "legacy", "recommendedOrder", "flowParameterization", "fixedSteps", "supportsRuntimeCfg", "supportsQualityPresets")} | {
+        registry["models"].append({key: spec.get(key) for key in ("id", "displayName", "repo", "revision", "license", "modelCardUrl", "author", "releasedAt", "publisher", "provenance", "notice", "tagline", "description", *CAPABILITY_KEYS)} | {
             "source": "external", "libraryId": library_id, "engineId": library["engineId"], "path": str(model),
             "codecPath": str(codec), "tokenizerPath": str(tokenizer), "codecRevision": spec["codecRevision"],
             "diskBytes": None, "verification": "verified", "installedAt": int(time.time()),

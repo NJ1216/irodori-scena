@@ -9,6 +9,8 @@ from server.modules.project_repository import cast_mutation
 from server.modules.voice_design import VOICE_DESIGN_AUDIO_QUALITY_SUFFIX, inference_caption  # noqa: F401
 from server.modules.voice_design import selected_voice_design_candidates, voice_design_keywords
 from server.modules.voice_design_generation import generate_candidate_clips
+from server.modules.voice_design_inputs import candidate_inputs
+from server.modules.voice_design_variation import candidate_guidance
 
 _voice_design_inference_caption = inference_caption
 
@@ -43,48 +45,41 @@ def create_candidates(request: deps.CandidateRequest) -> dict[str, Any]:
     keywords = (
         voice_design_keywords(request.voice_design.model_dump()) if request.voice_design else request.keywords.strip()
     )
-    reference = None
-    if request.kind == "emotion":
-        baseline = next(
-            (item for item in project.get("candidates", []) if item.get("id") == request.reference_candidate_id), None
-        )
-        if baseline is None or baseline.get("kind", "baseline") != "baseline":
-            raise HTTPException(status_code=422, detail="先に選択した基準ボイスが必要です。")
-        reference = Path(str(baseline.get("file", ""))).resolve()
-        if not reference.is_file():
-            raise HTTPException(status_code=404, detail="選択した基準ボイスのWAVが見つかりません。")
-        speech_rate = float(baseline.get("speechRate", 1.0))
-        text_cfg = float(baseline.get("textCfg", request.text_cfg))
-        voice_cfg = float(baseline.get("voiceCfg", request.voice_cfg))
-        caption_cfg = float(baseline.get("captionCfg", request.caption_cfg))
-    else:
-        speech_rate = request.speech_rate
-        text_cfg, voice_cfg, caption_cfg = request.text_cfg, request.voice_cfg, request.caption_cfg
     capabilities = deps.model_capabilities_for_selection(project.get("ttsSelection")) or {}
+    inputs = candidate_inputs(request, project, capabilities, keywords)
     supports_runtime_cfg = capabilities.get("supportsRuntimeCfg", True)
     effective_steps = int(capabilities.get("fixedSteps") or 40)
-    cfg_settings = ({"textCfg": text_cfg, "voiceCfg": voice_cfg, "captionCfg": caption_cfg} if supports_runtime_cfg else {})
     project_settings = project.get("settings", {})
     sampling_project_settings = project_settings if supports_runtime_cfg else {key: value for key, value in project_settings.items() if key not in {"textCfg", "voiceCfg", "captionCfg", "quality"}}
     candidates: list[dict[str, Any]] = []
     batch_id = deps.new_id("candidate_batch")
     seed = secrets.randbelow(2000000000)
+    # Step-3 (emotion) candidates after the first get their own guidance scales, so they do not sound alike.
+    vary = request.kind == "emotion" and request.count > 1 and bool(inputs.cfg)
+    guidance = (
+        candidate_guidance(inputs.cfg, request.count, seed, capabilities.get("captionKind") == "voice+style")
+        if vary
+        else [inputs.cfg] * request.count
+    )
     clips = generate_candidate_clips(
         deps.run_irodori,
         deps.validate_voice_design_clip,
         _discard_candidate_wavs,
         count=request.count,
-        text=deps.apply_pronunciation_dictionary(request.sample_text.strip(), ""),
-        caption=inference_caption(keywords),
+        candidate_cfgs=guidance if vary else None,
+        text=inputs.text,
+        caption=inputs.caption,
         output=deps.MEDIA_ROOT / "candidates" / f"{batch_id}.wav",
         seed=seed,
-        ref_wav=reference,
+        ref_wav=inputs.reference,
         quality="quality",
+        **({"caption_role": inputs.caption_role} if inputs.caption_role else {}),
+        **({"style_caption": inputs.style_caption} if inputs.style_caption else {}),
         generation_settings={
             **sampling_project_settings,
             "steps": effective_steps,
-            "speechRate": speech_rate,
-            **cfg_settings,
+            "speechRate": inputs.speech_rate,
+            **inputs.cfg,
         },
     )
     generated = [path for path, _duration in clips]
@@ -103,14 +98,13 @@ def create_candidates(request: deps.CandidateRequest) -> dict[str, Any]:
             "emotion": request.emotion,
             "referenceCandidateId": request.reference_candidate_id,
             "durationSeconds": round(duration, 2),
-            "speechRate": speech_rate,
+            "speechRate": inputs.speech_rate,
             "seed": seed + index - 1,
             "audioUrl": deps.media_url(output),
             "file": str(output),
             "createdAt": deps.now_ms(),
         }
-        if supports_runtime_cfg:
-            candidate.update(cfg_settings)
+        candidate.update(guidance[index - 1])
         candidates.append(candidate)
     with deps.VOICE_CANDIDATE_GENERATION_LOCK, deps.PROJECT_ROOT_LOCK:
         if generation_epoch != deps.VOICE_CANDIDATE_GENERATION_EPOCH:

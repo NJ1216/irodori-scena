@@ -2,26 +2,17 @@ from __future__ import annotations
 
 import scena_test_isolation  # noqa: F401
 import unittest
-import wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from audio_fixtures import write_wav
 from server.app import app as _registered_app  # noqa: F401
 from server.modules import constants, project_routes
 from server.modules.cue_mix import cue_mix_signature, render_cue_mix
 from server.modules.media_integrity import reconcile_project_media
-from server.modules.overlap_mix import overlap_cache_signatures, render_adjacent_overlap
-
-
-def write_wav(path: Path, frames: int) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(path), "wb") as audio:
-        audio.setnchannels(1)
-        audio.setsampwidth(2)
-        audio.setframerate(8_000)
-        audio.writeframes(b"\0\0" * frames)
+from server.modules.overlap_mix import overlap_cache_signatures, prepare_overlap_boundaries
 
 
 class MediaIntegrityTests(unittest.TestCase):
@@ -186,19 +177,7 @@ class MediaIntegrityTests(unittest.TestCase):
                 cue_root = media / "cache" / "cue-mixes"
                 overlap_root = media / "cache" / "overlap-mixes"
                 write_wav(cue_root / f"{cue_signature}.wav", 9_200)
-                with (
-                    patch(
-                        "server.modules.overlap_mix.render_overlap",
-                        return_value={
-                            "durationSeconds": 0.2,
-                            "preRollSeconds": 0.05,
-                            "postRollSeconds": 0.01,
-                            "followingGain": 1.0,
-                        },
-                    ),
-                ):
-                    rendered = render_adjacent_overlap(project, "line-0")
-                overlap_signature = str(rendered["signature"])
+                overlap_signature = str(prepare_overlap_boundaries(project)["line-0"]["signature"])
                 self.assertEqual(overlap_cache_signatures(project), {overlap_signature})
                 write_wav(overlap_root / f"{overlap_signature}.wav", 1_600)
                 (cue_root / "stale.wav").write_bytes(b"cache")

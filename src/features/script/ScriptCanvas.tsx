@@ -8,7 +8,7 @@ import { ScriptSearchBar } from "./ScriptSearchBar";
 import type { ScriptViewProps } from "./ScriptViewTypes";
 import { scriptLineMaps } from "./scriptLineNumbers";
 import type { useLineReorderDrag } from "./useLineReorderDrag";
-import { isMeanFlowSelection } from "../shared/ttsSampling";
+import { captionSupportedFor, useModelCapabilities } from "../shared/useModelCapabilities";
 import { adjustSelectedLineGaps } from "./lineGapBatch";
 import { adjustSelectedLineNumericField, type BatchLineNumericField } from "./lineNumericBatch";
 import { cancelRestoredScriptLineEffects, cancelScriptLineDeletionEffects, finishScriptLineCompaction, hiddenScriptLineIds, subscribeScriptLineDeletion } from "./scriptLineDeletionMotion";
@@ -71,7 +71,9 @@ export function ScriptCanvas({ view: props, rootRef, dragHandlers, onKeyDown }: 
   };
   const effectiveGapByLine = useMemo(() => projectEffectiveGaps(project), [project]);
   const totalLineCount = useMemo(() => project.scenes.reduce((count, scene) => count + scene.lines.length, 0), [project.scenes]);
-  const supportsRuntimeCfg = !isMeanFlowSelection(project.ttsSelection);
+  const { supportsRuntimeCfg, captionKind } = useModelCapabilities(project.ttsSelection);
+  const modelRepo = project.ttsSelection?.model?.repo;
+  const captionSupported = captionSupportedFor(modelRepo, captionKind);
   const { numbers: lineNumbers, references: lineReferences } = useMemo(() => scriptLineMaps(project), [project]);
   return (
     <section ref={rootRef} className="script-canvas" onKeyDown={onKeyDown} onContextMenu={(event) => openLineContextMenu(event, props, setMenu)} {...dragHandlers}>
@@ -100,7 +102,7 @@ export function ScriptCanvas({ view: props, rootRef, dragHandlers, onKeyDown }: 
                   supportsRuntimeCfg={supportsRuntimeCfg}
                   busy={props.busy}
                   generatingLineId={props.generatingLineId}
-                  captionSupported={!project.ttsSelection?.model?.repo.endsWith("-v3") && !project.ttsSelection?.model?.repo.endsWith("-v2")}
+                  captionSupported={captionSupported}
                   onCommitLineContent={props.onCommitLineContent}
                   onTextFocus={props.onTextFocus}
                   onUpdateScene={props.onUpdateScene}

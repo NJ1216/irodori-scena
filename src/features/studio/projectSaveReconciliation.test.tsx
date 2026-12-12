@@ -34,6 +34,17 @@ it("reflects the server's invalidated take after committing new text", async () 
   expect(line(result.current.project!).takes).toEqual(line(fixture).takes);
 });
 
+it("reflects the server's invalidated take after a base delivery edit", async () => {
+  const result = session();
+  await act(async () => {
+    result.current.editSession.updateLine(line(fixture).id, { baseDelivery: ["calm"] });
+    result.current.editSession.commitLine(line(fixture).id);
+    expect(await result.current.editSession.save()).toBe(true);
+  });
+  expect(mocks.patchProjectLine).toHaveBeenCalledExactlyOnceWith(line(fixture).id, 0, { baseDelivery: ["calm"] });
+  expect(line(result.current.project!).selectedTakeId).toBeNull();
+});
+
 it("keeps an explicitly selected take when its character is saved in the same patch", async () => {
   const result = session();
   const original = project();

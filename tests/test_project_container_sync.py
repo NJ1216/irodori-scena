@@ -17,7 +17,7 @@ from server.modules import constants, project_container
 from server.modules.media_integrity import reconcile_project_media
 
 
-class ProjectContainerTests(unittest.TestCase):
+class ProjectContainerSyncTests(unittest.TestCase):
     def _tree(self, root: Path) -> None:
         (root / "media/takes/line").mkdir(parents=True)
         (root / "media/cache/waves").mkdir(parents=True)

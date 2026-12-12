@@ -3,6 +3,7 @@ import type { Character, CharacterProfile, ImagePromptPreferences, VoiceCandidat
 import { deleteCharacter as deleteSavedCharacter } from "./deleteCharacter";
 import { adoptCandidateReference, replaceCharacterReference } from "./referenceVoiceActions";
 import type { CharacterActionModel } from "./studioCharacterActionTypes";
+import { errorMessage } from "../../api-failure";
 
 export function useCharacterPersistenceActions(model: CharacterActionModel) {
   const { editSession, setNotice, setStatusNotice, setBusy, stop } = model;
@@ -17,7 +18,7 @@ export function useCharacterPersistenceActions(model: CharacterActionModel) {
       setNotice(`「${character.name}」をキャストに登録しました`);
       return true;
     } catch (error) {
-      setNotice(`キャストを登録できませんでした: ${(error as Error).message}`);
+      setNotice(`キャストを登録できませんでした: ${errorMessage(error)}`);
       return false;
     } finally {
       setBusy(null);
@@ -35,7 +36,7 @@ export function useCharacterPersistenceActions(model: CharacterActionModel) {
       if (!character) return;
       setNotice(`「${character.name}」をWAVからキャストとして登録しました`);
     } catch (error) {
-      setNotice(`WAVを登録できませんでした: ${(error as Error).message}`);
+      setNotice(`WAVを登録できませんでした: ${errorMessage(error)}`);
     } finally {
       setBusy(null);
     }
@@ -58,7 +59,7 @@ export function useCharacterPersistenceActions(model: CharacterActionModel) {
       setNotice("キャストの順序を保存しました。");
       return true;
     } catch (error) {
-      setNotice(`キャストの順序を保存できませんでした: ${(error as Error).message}`);
+      setNotice(`キャストの順序を保存できませんでした: ${errorMessage(error)}`);
       return false;
     } finally {
       setBusy(null);
@@ -75,7 +76,7 @@ export function useCharacterPersistenceActions(model: CharacterActionModel) {
       setNotice(`「${updated.name}」の設定を更新しました。`);
       return true;
     } catch (error) {
-      setNotice(`キャスト設定を更新できませんでした: ${(error as Error).message}`);
+      setNotice(`キャスト設定を更新できませんでした: ${errorMessage(error)}`);
       return false;
     } finally {
       setBusy(null);
@@ -92,7 +93,7 @@ export function useCharacterPersistenceActions(model: CharacterActionModel) {
       setStatusNotice(`「${updated.name}」の画像を更新しました。`);
       return true;
     } catch (error) {
-      setNotice(`キャラクター画像を保存できませんでした: ${(error as Error).message}`);
+      setNotice(`キャラクター画像を保存できませんでした: ${errorMessage(error)}`);
       return false;
     } finally {
       setBusy(null);
@@ -109,7 +110,7 @@ export function useCharacterPersistenceActions(model: CharacterActionModel) {
       setStatusNotice(`「${updated.name}」の画像を解除しました。`);
       return true;
     } catch (error) {
-      setNotice(`キャラクター画像を解除できませんでした: ${(error as Error).message}`);
+      setNotice(`キャラクター画像を解除できませんでした: ${errorMessage(error)}`);
       return false;
     } finally {
       setBusy(null);

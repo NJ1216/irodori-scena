@@ -8,6 +8,7 @@ from functools import wraps
 from server.app_deps import json, shutil, Path, Any, urlsplit, HTTPException
 from server.registry import deps
 from pydantic import ValidationError
+from server.modules.base_delivery import drop_empty_base_delivery
 from server.modules.cast_identity import character_identity, matches_global_candidates
 from server.modules.project_portability import (
     materialize_cast_global_characters,
@@ -293,6 +294,7 @@ def _write_project_locked(
     source_project = project
     project = normalize_project_media_urls(json.loads(json.dumps(project, ensure_ascii=False)))
     project.pop("ttsSelection", None)
+    drop_empty_base_delivery(project)
     current_revision, persisted = _persisted_project_revision()
     if expected_revision is not None and expected_revision != current_revision:
         current_project = read_project()

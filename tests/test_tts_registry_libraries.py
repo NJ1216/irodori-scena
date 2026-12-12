@@ -3,78 +3,25 @@ from __future__ import annotations
 import scena_test_isolation  # noqa: F401
 import json
 import copy
-import tempfile
 import hashlib
-import os
+import threading
 import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-import keyring
 
-from fastapi.testclient import TestClient
 
 import server.app as app_module
 from server.modules import constants
+from tts_registry_case import TtsRegistryTestCase
+from server.modules.tts_catalog import CAPABILITY_KEYS
 from server.modules import inference as inference_module
 from server.modules import runtime_state
 from server.modules import tts_registry as tts_registry_module
 from server.modules import tts_disk_usage
 
 
-class TtsRegistryTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.temporary = tempfile.TemporaryDirectory()
-        self.root = Path(self.temporary.name)
-        self.patches = [
-            # Registry fixtures use dummy assets/Popen; a preparation thread
-            # must never outlive those patches and consume a sibling's mock.
-            patch("server.modules.tts_runtime.start_tts_prepare", return_value={}),
-            patch.dict(os.environ, {"HF_HOME": str(self.root / "empty-huggingface")}),
-            patch.object(keyring, "get_password", return_value=None),
-            patch.object(constants, "DATA_ROOT", self.root),
-            patch.object(constants, "APP_STATE_FILE", self.root / "app-state.json"),
-            patch.object(constants, "TTS_ASSETS_ROOT", self.root / "tts"),
-            patch.object(constants, "TTS_ENGINES_ROOT", self.root / "tts/engines"),
-            patch.object(constants, "TTS_ENVIRONMENTS_ROOT", self.root / "tts/environments"),
-            patch.object(constants, "TTS_MODELS_ROOT", self.root / "tts/models"),
-            patch.object(constants, "TTS_CODECS_ROOT", self.root / "tts/codecs"),
-            patch.object(constants, "TTS_DOWNLOADS_ROOT", self.root / "tts/downloads"),
-            patch.object(constants, "TTS_REGISTRY_FILE", self.root / "tts/registry.json"),
-            patch.object(constants, "PROJECT_FILE", self.root / "project.json"),
-            patch.object(constants, "MEDIA_ROOT", self.root / "media"),
-            patch.object(constants, "ACTIVE_PROJECT_ROOT", self.root),
-            patch.object(constants, "ACTIVE_PROJECT_PATH", None),
-            patch.object(constants, "CONNECTION_SETTINGS_FILE", self.root / "connection-settings.json"),
-        ]
-        for item in self.patches:
-            item.start()
-        app_module.ensure_data_root()
-        app_module.ensure_tts_storage()
-        self.client = TestClient(app_module.app)
-
-    def tearDown(self) -> None:
-        for item in reversed(self.patches):
-            item.stop()
-        self.temporary.cleanup()
-
-    def _external_library_fixture(self) -> tuple[Path, Path, Path, Path]:
-        root = self.root / "existing-library"
-        engine = root / "checkout"
-        model = root / "nested/models/standard"
-        codec = root / "shared/codec"
-        (engine / "irodori_tts").mkdir(parents=True)
-        (engine / ".venv/bin").mkdir(parents=True)
-        (model / "tokenizer").mkdir(parents=True)
-        codec.mkdir(parents=True)
-        (engine / "infer.py").write_text("", encoding="utf-8")
-        python = engine / ".venv/bin/python"
-        python.write_text("#!/bin/sh\n", encoding="utf-8")
-        python.chmod(0o755)
-        (model / "model.safetensors").write_bytes(b"known-model")
-        (codec / "weights.pth").write_bytes(b"known-codec")
-        return root, engine, model, codec
-
+class TtsRegistryLibraryTests(TtsRegistryTestCase):
     def test_external_library_scan_register_verify_and_disconnect_is_non_destructive(self) -> None:
         root, engine, model, codec = self._external_library_fixture()
         ignored = root / "ignored-link"
@@ -127,6 +74,51 @@ class TtsRegistryTests(unittest.TestCase):
         self.assertTrue((model / "model.safetensors").is_file())
         self.assertTrue((codec / "weights.pth").is_file())
         self.assertTrue((engine / "infer.py").is_file())
+
+    def _without_new_capability_keys(self) -> dict:
+        catalog = app_module.tts_catalog()
+        for key in ("expressionControl", "captionKind", "cfgScales"):
+            catalog["models"][0].pop(key)
+        return catalog
+
+    def _assert_old_capability_keys_intact(self, card: dict, spec: dict) -> None:
+        for key in CAPABILITY_KEYS[:10]:
+            self.assertEqual(card[key], spec[key], key)
+
+    def test_library_registration_tolerates_spec_without_new_capability_keys(self) -> None:
+        root, engine, model, codec = self._external_library_fixture()
+        registry = self.client.post("/api/tts/libraries", json={"root": str(root), "engine_path": str(engine)}).json()
+        library_id = registry["libraries"][0]["id"]
+        catalog = self._without_new_capability_keys()
+        catalog["models"][0]["modelSha256"] = hashlib.sha256(b"known-model").hexdigest()
+        catalog["models"][0]["codecSha256"] = hashlib.sha256(b"known-codec").hexdigest()
+        with patch.object(tts_registry_module, "tts_catalog", return_value=catalog):
+            job = self.client.post(f"/api/tts/libraries/{library_id}/models", json={"model_path": str(model), "codec_path": str(codec)}).json()
+            for _ in range(100):
+                job = self.client.get(f"/api/tts/library-model-jobs/{job['id']}").json()
+                if job["state"] not in {"queued", "running", "cancelling"}:
+                    break
+                time.sleep(0.01)
+        self.assertEqual(job["state"], "complete", job)
+        card = app_module.read_tts_registry()["models"][0]
+        self._assert_old_capability_keys_intact(card, catalog["models"][0])
+        self.assertIsNone(card["cfgScales"])
+
+    def test_managed_install_tolerates_spec_without_new_capability_keys(self) -> None:
+        from server.modules import tts_downloads
+        spec = self._without_new_capability_keys()["models"][0]
+        def fake_download(repo, revision, target, state, cancel, files=None):
+            (target / "tokenizer").mkdir(parents=True, exist_ok=True)
+            (target / "model.safetensors").write_bytes(b"m")
+            (target / "weights.pth").write_bytes(b"c")
+            (target / "dacvae").mkdir(exist_ok=True)
+        with patch.object(tts_downloads, "_download_hf_repo", side_effect=fake_download), \
+                patch.object(tts_downloads, "_download_legacy_tokenizer"), patch.object(tts_downloads, "ensure_watermark_assets"), \
+                patch.object(tts_downloads, "_sha256", side_effect=lambda path: spec["modelSha256"] if path.name == "model.safetensors" else spec["codecSha256"]):
+            tts_downloads._install_model(dict(spec), {}, threading.Event())
+        card = next(entry for entry in app_module.read_tts_registry()["models"] if entry["id"] == spec["id"])
+        self._assert_old_capability_keys_intact(card, spec)
+        self.assertIsNone(card["expressionControl"])
 
     def test_version_one_registry_migrates_with_empty_libraries(self) -> None:
         app_module.write_tts_registry({"version": 1, "engines": [], "models": [], "defaultEngineId": None, "defaultModelId": None})
@@ -270,7 +262,7 @@ class TtsRegistryTests(unittest.TestCase):
         })
         self.client.put("/api/project/tts-selection", json={"model_id": model["id"]}).raise_for_status()
 
-        with patch.object(runtime_state, "INFERENCE_WORKER", None), patch.object(inference_module.subprocess, "Popen") as popen:
+        with patch.object(runtime_state, "INFERENCE_WORKER", None), patch.object(inference_module.subprocess, "Popen") as popen, patch.object(inference_module, "_managed_watermark_dir", return_value=Path("watermark")):
             inference_module.inference_worker_locked(engine_path)
 
         environment = popen.call_args.kwargs["env"]
@@ -303,7 +295,7 @@ class TtsRegistryTests(unittest.TestCase):
             "libraries": [],
         })
 
-        with patch.object(runtime_state, "INFERENCE_WORKER", None), patch.object(inference_module.subprocess, "Popen") as popen:
+        with patch.object(runtime_state, "INFERENCE_WORKER", None), patch.object(inference_module.subprocess, "Popen") as popen, patch.object(inference_module, "_managed_watermark_dir", return_value=Path("watermark")):
             inference_module.inference_worker_locked(engine_path)
 
         self.assertEqual(popen.call_args.kwargs["env"]["IRODORI_TTS_TOKENIZER"], str(tokenizer_path))

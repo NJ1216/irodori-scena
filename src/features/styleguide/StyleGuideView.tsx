@@ -3,6 +3,8 @@ import { FoundationCatalog } from "./FoundationCatalog";
 import { StyleGuideIndex } from "./StyleGuideIndex";
 import { closeStyleGuide } from "./styleGuideNavigation";
 import { ControlsSection, CustomButtonsSection, InsertControlsSection, SurfacesSection } from "./StyleGuideBasicSections";
+import { ExpressionPrimitivesSection } from "./StyleGuideExpressionSection";
+import { LineDisplaySection } from "./StyleGuideLineDisplaySection";
 import { DialogsSection, FormsSection, ModelsSection } from "./StyleGuideFormSections";
 import { Section } from "./StyleGuideParts";
 import { AuditSection, FeedbackSection } from "./StyleGuideStateSections";
@@ -39,6 +41,8 @@ export function StyleGuideView() {
       <CustomButtonsSection />
       <InsertControlsSection />
       <FormsSection />
+      <ExpressionPrimitivesSection />
+      <LineDisplaySection />
       <ModelsSection />
       <DialogsSection />
       <FeedbackSection />

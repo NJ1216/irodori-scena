@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from huggingface_hub import try_to_load_from_cache
 from server.registry import deps
 from server.modules.tts_catalog import ENGINE_COMMIT, MODEL_REPO, MODEL_REVISION, CODEC_REVISION
-from server.modules.lora_storage import digest
+from server.modules.file_hash import file_sha256
 from server.scena_mlx_lora import supports_lora_model
 
 BASE_SHA256 = "c85de88c01700cb53538e706f128ebcb1b8513ad21d7d0e75f58bc82cdbf89f6"
@@ -41,7 +41,7 @@ def training_runtime(*, verify: bool = False) -> dict:
     if not python.is_file() or not (path / "train.py").is_file() or not codec.is_file():
         raise HTTPException(409, "固定版 PyTorch エンジンと Codec が必要です。")
     checkpoint = base_checkpoint()
-    if verify and (digest(checkpoint) != BASE_SHA256 or digest(path / "train.py") != TRAIN_SHA256):
+    if verify and (file_sha256(checkpoint) != BASE_SHA256 or file_sha256(path / "train.py") != TRAIN_SHA256):
         raise HTTPException(409, "本体モデルまたは trainer の検証に失敗しました。")
     return {"enginePath": str(path), "pythonPath": str(python), "checkpoint": str(checkpoint), "codec": str(codec),
             "baseModelRepo": MODEL_REPO, "baseModelRevision": MODEL_REVISION, "baseModelHash": BASE_SHA256}

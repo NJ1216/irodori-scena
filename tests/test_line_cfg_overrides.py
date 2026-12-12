@@ -3,22 +3,13 @@ from __future__ import annotations
 import scena_test_isolation  # noqa: F401
 import server.app  # noqa: F401  (registers the backend dependencies these modules read)
 import unittest
-import wave
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from audio_fixtures import write_silence
 from server.modules.export_service import line_render_signature
 from server.modules.script_routes import create_line_take
-
-
-def write_silence(path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(path), "wb") as audio:
-        audio.setnchannels(1)
-        audio.setsampwidth(2)
-        audio.setframerate(24_000)
-        audio.writeframes(b"\0\0" * 24)
 
 
 class LineCfgOverrideTests(unittest.TestCase):

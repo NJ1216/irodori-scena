@@ -235,13 +235,39 @@ test("excludes ruby readings when selecting the line text", async ({ page }) => 
   await page.locator(".ruby-popover input").fill("とうきょう");
   await page.locator(".ruby-popover input").press("Enter");
   await selectText(page, line, 0, 3);
-  await expect(line.locator("rt")).toHaveCSS("user-select", "none");
+  // WebKit (the desktop app) still names it -webkit-user-select.
+  expect(await line.locator("rt").evaluate((element) => getComputedStyle(element).userSelect || getComputedStyle(element).webkitUserSelect)).toBe("none");
   const copied = await line.evaluate((element) => {
     const clipboard = new DataTransfer();
     element.dispatchEvent(new ClipboardEvent("copy", { bubbles: true, cancelable: true, clipboardData: clipboard }));
     return clipboard.getData("text/plain");
   });
   expect(copied).toBe("東京へ");
+});
+
+test("a reading sits centred just above its base and never makes the line taller", async ({ page }) => {
+  const line = page.locator(".line-text-editor").first();
+  await line.fill("東京へ行く");
+  const plainHeight = await line.evaluate((element) => element.getBoundingClientRect().height);
+  await selectText(page, line, 0, 2);
+  await page.getByRole("button", { name: "読みを設定" }).click();
+  await page.locator(".ruby-popover input").fill("とうきょう");
+  await page.locator(".ruby-popover input").press("Enter");
+  await expect(line.locator("ruby rt")).toHaveText("とうきょう");
+  // Base, reading and line in one read, so a scroll between reads cannot skew them.
+  const box = await line.evaluate((element) => {
+    const base = element.querySelector(".ruby-base")!.getBoundingClientRect();
+    // The glyphs, not the box: the box is drawn scaled from its left edge, the text fills the unscaled width.
+    const range = document.createRange();
+    range.selectNodeContents(element.querySelector(".ruby-reading")!);
+    const reading = range.getBoundingClientRect();
+    return { height: element.getBoundingClientRect().height, gap: base.top - reading.bottom, offset: reading.left + reading.width / 2 - (base.left + base.width / 2) };
+  });
+  expect(box.height).toBe(plainHeight);
+  expect(box.gap).toBeGreaterThanOrEqual(-3);
+  expect(box.gap).toBeLessThan(2);
+  // Within 2 px: the reading box is centred, its glyphs may run a little shorter than its em-based width.
+  expect(Math.abs(box.offset)).toBeLessThan(2);
 });
 
 test("keeps native selection available for copy and hides the action outside it", async ({ page }) => {

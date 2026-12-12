@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from server.app_deps import Any, json, re
 from server.registry import deps
+from server.modules.json_scanning import iter_json_objects, whole_fence_content
 
 SUBJECT_TAGS = {"女性キャラクター": "1girl", "男性キャラクター": "1boy", "中性的・その他": "1other", "限定しない": "1person", "": "1person"}
 TAG_VALUES: dict[str, dict[str, str]] = {
@@ -165,31 +166,16 @@ def _custom_tag_records(value: Any) -> list[dict[str, Any]]:
     ]
 
 
-def _complete_json_objects(text: str) -> list[dict[str, Any]]:
-    decoder = json.JSONDecoder()
-    objects = []
-    for index, character in enumerate(text):
-        if character != "{":
-            continue
-        try:
-            value, _ = decoder.raw_decode(text, index)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(value, dict):
-            objects.append(value)
-    return objects
-
-
 def parse_custom_tags(value: str, expected: set[str]) -> dict[str, tuple[str, list[str]]]:
     text = value.replace("\r\n", "\n").strip()
-    fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL | re.IGNORECASE)
-    text = fence.group(1) if fence else text
+    fenced = whole_fence_content(text)
+    text = text if fenced is None else fenced
     candidates: list[dict[str, Any]] = []
     try:
         parsed = json.loads(text)
         candidates.extend(_custom_tag_records(parsed))
     except (TypeError, ValueError):
-        for parsed in _complete_json_objects(text):
+        for parsed in iter_json_objects(text):
             if "field" in parsed:
                 candidates.append(parsed)
             else:
@@ -241,6 +227,33 @@ def join_groups(groups: dict[str, list[str]]) -> str:
     return ", ".join(result)
 
 
+def custom_field_contract(custom: dict[str, str]) -> Any:
+    """The record contract of one conversion.
+
+    The contract's own schema (checked locally, and sent to Ollama's native format) allows tags as a string or an
+    array through a type list. Strict transports get the same two shapes as an anyOf, the union form the providers
+    document; a type list with two non-null types is not documented for OpenAI strict mode."""
+    fields = {
+        "field": {"type": "string", "enum": list(custom)},
+        "category": {"type": "string", "enum": list(GROUPS)},
+    }
+    schema = deps.strict_object({**fields, "tags": {"type": ["string", "array"], "items": {"type": "string"}}})
+    strict_item = deps.strict_object({
+        **fields, "tags": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+    })
+
+    def legacy(content):
+        return [{"field": field, "category": category, "tags": tags}
+                for field, (category, tags) in parse_custom_tags(content, set(custom)).items()]
+    return deps.LlmRecordContract(
+        "image-prompt", 1, schema, "field", frozenset(custom),
+        legacy_suffix="JSON {records:[{field,category,tags}]} を返す。tagsは文字列または文字列配列とする。",
+        legacy_parser=legacy,
+        record_extractor=lambda content: (legacy(content), not content.rstrip().endswith("}")),
+        strict_response_schema_override=deps.strict_object({"records": {"type": "array", "items": strict_item}}),
+    )
+
+
 def convert_custom_fields(request: deps.ImagePromptSuggestionRequest, custom: dict[str, str]) -> dict[str, tuple[str, list[str]]]:
     system = (
         "画像モデル用の短い英語Danbooruタグへ変換する。入力にない特徴を補わない。"
@@ -248,20 +261,7 @@ def convert_custom_fields(request: deps.ImagePromptSuggestionRequest, custom: di
         "requestだけは内容に応じて分類する。絵文字、注釈、未知キーは禁止。主体タグには人数を含めない。"
         "JSONはrecords配列で返す。各recordはfield, category, tagsを持ち、tagsは文字列または文字列配列にする。"
     )
-    schema = {"type": "object", "additionalProperties": False, "properties": {
-        "field": {"type": "string", "enum": list(custom)},
-        "category": {"type": "string", "enum": list(GROUPS)},
-        "tags": {"type": ["string", "array"], "items": {"type": "string"}},
-    }, "required": ["field", "category", "tags"]}
-    def legacy(content):
-        return [{"field": field, "category": category, "tags": tags}
-                for field, (category, tags) in parse_custom_tags(content, set(custom)).items()]
-    contract = deps.LlmRecordContract(
-        "image-prompt", 1, schema, "field", frozenset(custom),
-        legacy_suffix="JSON {records:[{field,category,tags}]} を返す。tagsは文字列または文字列配列とする。",
-        legacy_parser=legacy,
-        record_extractor=lambda content: (legacy(content), not content.rstrip().endswith("}")),
-    )
+    contract = custom_field_contract(custom)
     result = deps.complete_records(
         request, contract=contract, system=system, user={"custom_fields": custom}, max_tokens=900,
         temperature=0.2,

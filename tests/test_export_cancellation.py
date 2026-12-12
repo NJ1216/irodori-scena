@@ -11,7 +11,6 @@ import numpy as np
 
 from server.app import GenerationCancelled, render_overlap
 from server.modules.export_service import (
-    _individual_export,
     _prepare_export_lines,
     ensure_export_take,
     export_spoken_lines,
@@ -21,35 +20,6 @@ from server.modules.export_service import (
 
 
 class ExportCancellationTests(unittest.TestCase):
-    def test_individual_export_returns_ordered_wav_manifest_without_zip(self) -> None:
-        with TemporaryDirectory() as directory:
-            media_root = Path(directory) / "media"
-            first = media_root / "takes" / "line-1.wav"
-            second = media_root / "takes" / "line-2.wav"
-            first.parent.mkdir(parents=True)
-            first.write_bytes(b"first")
-            second.write_bytes(b"second")
-            project = {
-                "characters": [{"id": "cast-1", "name": "紗良"}],
-                "scenes": [{"lines": [
-                    {"id": "line-1", "text": "一行目", "characterId": "cast-1", "selectedTakeId": "take-1", "takes": [{"id": "take-1", "audioUrl": "/media/takes/line-1.wav"}]},
-                    {"id": "line-2", "text": "二行目", "characterId": "cast-1", "selectedTakeId": "take-2", "takes": [{"id": "take-2", "audioUrl": "/media/takes/line-2.wav"}]},
-                ]}],
-            }
-            with (
-                patch("server.modules.constants.MEDIA_ROOT", media_root),
-                patch("server.modules.project_repository.read_project", return_value=project),
-                patch("server.modules.export_service.update_export_job") as update_job,
-            ):
-                _individual_export("job-1", project, 0)
-            result = update_job.call_args.kwargs
-            self.assertEqual([item["fileName"] for item in result["files"]], ["0001_紗良.wav", "0002_紗良.wav"])
-            self.assertTrue(all(item["audioUrl"].endswith(".wav") for item in result["files"]))
-            self.assertTrue(all(Path(item["localPath"]).is_absolute() for item in result["files"]))
-            self.assertNotIn("audioUrl", result)
-            self.assertNotIn("fileName", result)
-            self.assertEqual(list((media_root / "exports").glob("*.zip")), [])
-
     def test_prepared_export_does_not_reload_or_generate_per_line(self) -> None:
         with TemporaryDirectory() as directory:
             media_root = Path(directory) / "media"

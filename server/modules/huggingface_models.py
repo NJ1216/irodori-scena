@@ -19,11 +19,16 @@ from huggingface_hub.errors import GatedRepoError, HfHubHTTPError, RepositoryNot
 from server.app_deps import HTTPException, keyring
 from server.modules.constants import MTP_TARGET_REPO, MTP_TARGET_REVISION
 from server.modules.huggingface_metadata import cached_size, fetch_metadata_sizes, inferred_tags
+from server.modules.huggingface_partials import (
+    RangeUnsupportedError, load_parallel_progress, parallel_segments, partial_progress, require_range_support,
+    resume_plan, write_partial_manifest,
+)
 from server.registry import deps
 from server.modules.llm_runtime_binding import serialized
 from server.modules.huggingface_search_order import hub_search_order, order_search_results
 from server.modules.huggingface_gguf_catalog import enrich_search_model
 from server.modules.huggingface_preparation import register_download, download_status, cancel_preparation, pinned_revision, pin_files, addition_active
+from server.modules.recommended_local_llm import pinned_mlx_repos, pinned_revisions, verify_pinned_hashes
 
 HF_ACCOUNT = "huggingface-token"
 HF_DOWNLOADS: dict[str, dict[str, Any]] = {}
@@ -34,16 +39,13 @@ HF_SEARCH_CACHE_SECONDS = 10 * 60
 HF_SEARCH_CACHE_LIMIT = 128
 PINNED_REVISIONS = {
     "mlx-community/gemma-4-31b-it-nvfp4": "a0a935b105621b98907915fa12f05348bb9c3c24",
+    **pinned_revisions(),
 }
 DOWNLOAD_CHUNK_BYTES = 1024 * 1024
 DOWNLOAD_PARALLELISM = 8
 MIN_PARALLEL_FILE_BYTES = 64 * 1024 * 1024
 PARTIAL_CACHE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
 PARTIAL_CHECKPOINT_BYTES = 16 * 1024 * 1024
-
-
-class _RangeUnsupportedError(Exception):
-    pass
 
 
 def _token() -> str | None:
@@ -76,6 +78,8 @@ def huggingface_token_status() -> dict[str, bool]:
 def _compatibility(model: Any) -> tuple[str, str | None]:
     tags = {str(tag).lower() for tag in (getattr(model, "tags", None) or [])}
     library = str(getattr(model, "library_name", "") or "").lower()
+    if str(model.id) in pinned_mlx_repos():
+        return "mlx", None
     if "gguf" in tags or library in {"transformers", "gguf"} and "mlx" not in tags:
         return "incompatible", "MLX形式ではありません。"
     if "mlx" in tags or library.startswith("mlx") or str(model.id).lower().startswith("mlx-community/"):
@@ -211,48 +215,6 @@ def cleanup_huggingface_download_cache() -> None:
     cleanup_stale_huggingface_partials()
 
 
-def _write_partial_manifest(path: Path, size: int, revision: str, completed: list[int]) -> None:
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps({"size": size, "revision": revision, "completed": completed}))
-    temporary.replace(path)
-
-
-def _partial_progress(partial: Path) -> int:
-    manifest = partial.with_suffix(partial.suffix + ".json")
-    if manifest.is_file():
-        try:
-            return sum(max(0, int(value)) for value in json.loads(manifest.read_text()).get("completed", []))
-        except (OSError, ValueError, TypeError, json.JSONDecodeError):
-            return 0
-    return partial.stat().st_size if partial.is_file() else 0
-
-
-def _require_range_support(url: str, token: str | None) -> None:
-    headers = {"Range": "bytes=0-0"}
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as response:
-        if getattr(response, "status", 200) != 206:
-            raise _RangeUnsupportedError
-
-
-def _load_parallel_progress(partial: Path, manifest: Path, file_size: int,
-                            revision: str, segments: list[tuple[int, int]]) -> list[int]:
-    completed = [0] * len(segments)
-    if manifest.is_file():
-        try:
-            saved = json.loads(manifest.read_text())
-            valid = saved.get("size") == file_size and saved.get("revision") == revision
-            if valid and len(saved.get("completed", [])) == len(segments):
-                return [min(int(value), segments[index][1]) for index, value in enumerate(saved["completed"])]
-        except (OSError, ValueError, TypeError, json.JSONDecodeError):
-            return completed
-    if partial.is_file() and partial.stat().st_size < file_size:
-        legacy_size = partial.stat().st_size
-        return [max(0, min(size, legacy_size - offset)) for offset, size in segments]
-    return completed
-
-
 def _parallel_download_file(repo_id: str, filename: str, revision: str, target: Path,
                             state: dict[str, Any], cancel: threading.Event, token: str | None,
                             file_size: int) -> None:
@@ -261,15 +223,14 @@ def _parallel_download_file(repo_id: str, filename: str, revision: str, target: 
     partial = destination.with_name(f"{destination.name}.part")
     manifest = partial.with_suffix(partial.suffix + ".json")
     url = hf_hub_url(repo_id, filename, revision=revision)
-    _require_range_support(url, token)
-    segment_size = max(MIN_PARALLEL_FILE_BYTES, (file_size + DOWNLOAD_PARALLELISM - 1) // DOWNLOAD_PARALLELISM)
-    segments = [(offset, min(segment_size, file_size - offset)) for offset in range(0, file_size, segment_size)]
-    completed = _load_parallel_progress(partial, manifest, file_size, revision, segments)
+    require_range_support(url, token)
+    segments = parallel_segments(file_size, DOWNLOAD_PARALLELISM, MIN_PARALLEL_FILE_BYTES)
+    completed = load_parallel_progress(partial, manifest, file_size, revision, segments)
     partial.touch(exist_ok=True)
     with partial.open("r+b") as output:
         output.truncate(file_size)
     lock = threading.Lock()
-    _write_partial_manifest(manifest, file_size, revision, completed)
+    write_partial_manifest(manifest, file_size, revision, completed)
     stop = threading.Event()
 
     def download_segment(index: int, offset: int, size: int) -> None:
@@ -283,7 +244,7 @@ def _parallel_download_file(repo_id: str, filename: str, revision: str, target: 
         with urllib.request.urlopen(request, timeout=60) as response, partial.open("r+b", buffering=0) as output:
             if getattr(response, "status", 200) != 206:
                 stop.set()
-                raise _RangeUnsupportedError
+                raise RangeUnsupportedError
             checkpoint = position
             while position < size:
                 if cancel.is_set() or stop.is_set():
@@ -305,7 +266,7 @@ def _parallel_download_file(repo_id: str, filename: str, revision: str, target: 
                     state["currentFile"] = f"{filename} ({sum(value == part[1] for value, part in zip(completed, segments, strict=True))}/{len(segments)})"
                     if position - checkpoint >= PARTIAL_CHECKPOINT_BYTES or position == size:
                         os.fsync(output.fileno())
-                        _write_partial_manifest(manifest, file_size, revision, completed)
+                        write_partial_manifest(manifest, file_size, revision, completed)
                         checkpoint = position
 
     try:
@@ -322,6 +283,12 @@ def _parallel_download_file(repo_id: str, filename: str, revision: str, target: 
     manifest.unlink(missing_ok=True)
 
 
+def download_resume_plan(root: Path, files: list[Any], revision: str, cancel: threading.Event,
+                         state: dict[str, Any]) -> tuple[int, list[Any]]:
+    return resume_plan(root, files, revision, cancel, state,
+                       parallelism=DOWNLOAD_PARALLELISM, minimum=MIN_PARALLEL_FILE_BYTES)
+
+
 def _download_file(repo_id: str, filename: str, revision: str, target: Path,
                    state: dict[str, Any], cancel: threading.Event, token: str | None = None,
                    file_size: int | None = None) -> None:
@@ -335,9 +302,9 @@ def _download_file(repo_id: str, filename: str, revision: str, target: Path,
         try:
             _parallel_download_file(repo_id, filename, revision, target, state, cancel, token, file_size)
             return
-        except _RangeUnsupportedError:
+        except RangeUnsupportedError:
             partial = destination.with_name(f"{destination.name}.part")
-            state["downloadedBytes"] = max(0, state["downloadedBytes"] - _partial_progress(partial))
+            state["downloadedBytes"] = max(0, state["downloadedBytes"] - partial_progress(partial))
             partial.unlink(missing_ok=True)
             partial.with_suffix(partial.suffix + ".json").unlink(missing_ok=True)
     partial = destination.with_name(f"{destination.name}.part")
@@ -387,6 +354,7 @@ def _download_repo(repo_id: str, state: dict[str, Any], cancel: threading.Event,
             files = [item for item in info.siblings or [] if item.rfilename in selected_files]
         else:
             files = [item for item in (info.siblings or []) if item.rfilename and not item.rfilename.startswith((".git/", "onnx/"))]
+        verify_pinned_hashes(repo_id, files)
         pin_files(state, target, files, info.sha)
         total = sum(int(item.size or 0) for item in files)
         state["totalBytes"] = total
@@ -394,18 +362,13 @@ def _download_repo(repo_id: str, state: dict[str, Any], cancel: threading.Event,
         if total and shutil.disk_usage(target).free < total + 2 * 1024**3:
             raise OSError("空き容量が不足しています。")
         state["state"] = "downloading"
-        state["downloadedBytes"] = sum(
-            (target / item.rfilename).stat().st_size if (target / item.rfilename).is_file()
-            else _partial_progress((target / item.rfilename).with_name(f"{Path(item.rfilename).name}.part"))
-            for item in files
-        )
-        for item in files:
+        revision = PINNED_REVISIONS.get(repo_id, info.sha)
+        state["downloadedBytes"], pending = download_resume_plan(target, files, revision, cancel, state)
+        for item in pending:
             if cancel.is_set():
                 raise InterruptedError
             state["currentFile"] = item.rfilename
-            revision = PINNED_REVISIONS.get(repo_id, info.sha)
             _download_file(repo_id, item.rfilename, revision, target, state, cancel, token, int(item.size or 0))
-        revision = PINNED_REVISIONS.get(repo_id, info.sha)
         (target / ".scena-model.json").write_text(json.dumps({"repo": repo_id, "revision": revision}, indent=2) + "\n")
         if not windows:
             deps.rebuild_local_llm_discovery()

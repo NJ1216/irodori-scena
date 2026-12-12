@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-from server.app_deps import threading, Any, Header, HTTPException, StreamingResponse
+from server.app_deps import threading, Any, Header, HTTPException
+from server.modules.draft_packet_budget import duration_character_target
+from server.modules.llm_expression_mode import with_expression_control
+from server.modules.progress_events import sse_response
 from server.registry import deps
 
 
@@ -23,7 +26,7 @@ def _new_draft_job(job_id: str, request: deps.DraftRequest, project: dict[str, A
         "currentChunkAcceptedCharacters": 0, "currentChunkTargetCharacters": 0,
         "requestedCharacters": 0, "receivedCharacters": 0, "receivedRecords": 0,
         "acceptedCharactersTotal": 0,
-        "targetCharacters": max(160, round(request.target_minutes * 360 * request.speech_rate)),
+        "targetCharacters": duration_character_target(request),
         "generatedCharacters": 0,
         "progressUpdatedAt": deps.now_ms(), "overallProgress": 0.0, "adaptiveYieldRatio": 1.0,
         "yieldSamples": 0, "lastYieldRatio": None, "loopDetected": "", "performanceAttempt": 0,
@@ -32,9 +35,7 @@ def _new_draft_job(job_id: str, request: deps.DraftRequest, project: dict[str, A
         "transitionTotal": 0, "performanceTextCorrections": 0, "contextFallbackReason": "", "usedTokens": 0,
         "tokenUsageAvailable": True,
         "targetReached": True, "lengthAccepted": True, "shortfallCharacters": 0,
-        "minimumAcceptableCharacters": deps.minimum_acceptable_characters(
-            max(160, round(request.target_minutes * 360 * request.speech_rate))
-        ),
+        "minimumAcceptableCharacters": deps.minimum_acceptable_characters(duration_character_target(request)),
         "actualCharacters": 0, "plannedBlocks": 0, "completedBlocks": 0, "supplementUsed": False,
         "plannedChapters": 0, "completedChapters": 0,
         "plannedDevelopments": 0, "completedDevelopments": 0,
@@ -59,6 +60,8 @@ def _new_draft_job(job_id: str, request: deps.DraftRequest, project: dict[str, A
 def start_ai_job(request: deps.AiJobApiRequest) -> dict[str, Any]:
     deps.evict_terminal_jobs(deps.DRAFT_JOBS, deps.DRAFT_JOBS_LOCK)
     request = deps.AiJobRequest.model_validate(request.model_dump())
+    # The generation is decided here, once; a later model switch never changes this job.
+    request = with_expression_control(request)
     if deps.active_draft_job() or deps.active_export_job():
         raise HTTPException(status_code=409, detail="別のAI処理またはエクスポートが進行中です。")
     if request.mode == "draft":
@@ -68,14 +71,17 @@ def start_ai_job(request: deps.AiJobApiRequest) -> dict[str, Any]:
             project = deps.read_project()
             characters = [deps.find_character(project, item) for item in draft.character_ids]
             job = _new_draft_job(job_id, draft, project)
-        job.update(provider=draft.provider, model=draft.model, operationId=job_id)
+        job.update(provider=draft.provider, model=draft.model, operationId=job_id, expressionControl=draft.expression_control)
         deps.begin_llm_operation(job_id, "AI台本生成", draft.provider, draft.model)
         worker = threading.Thread(target=deps.run_draft_job, args=(job_id, draft, characters), daemon=True)
     else:
         direction = deps.resolve_logical_llm_request(request.direction_request())
         job_id = deps.new_id("ai_job")
         job = _new_direction_job(job_id, direction)
-        job.update(provider=direction.provider, model=direction.model, operationId=job_id)
+        job.update(
+            provider=direction.provider, model=direction.model, operationId=job_id,
+            expressionControl=direction.expression_control,
+        )
         deps.begin_llm_operation(job_id, "AI演出", direction.provider, direction.model)
         worker = threading.Thread(target=deps.run_ai_direction, args=(job_id, direction), daemon=True)
     with deps.DRAFT_JOBS_LOCK:
@@ -98,14 +104,7 @@ def get_ai_job(job_id: str) -> dict[str, Any]:
 
 @deps.app.get("/api/ai/jobs/{job_id}/events")
 def stream_ai_job(job_id: str, last_event_id: str | None = Header(default=None, alias="Last-Event-ID")):
-    # Resolve once before creating a streaming response so unknown IDs remain a
-    # normal JSON 404 instead of failing after response headers were sent.
-    get_ai_job(job_id)
-    sequence = int(last_event_id) if last_event_id and last_event_id.isdigit() else 0
-    return StreamingResponse(
-        deps.stream_progress(get_ai_job, job_id, sequence), media_type="text/event-stream",
-        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
-    )
+    return sse_response(get_ai_job, job_id, last_event_id)
 
 
 @deps.app.post("/api/ai/jobs/{job_id}/cancel")
@@ -124,56 +123,6 @@ def cancel_ai_job(job_id: str) -> dict[str, Any]:
     else:
         message = "AI演出をキャンセルしました。台本は変更していません。"
     deps.update_draft_job(job_id, status="cancelled", phase="cancelled", message=message, completedAt=deps.now_ms())
-    with deps.DRAFT_JOBS_LOCK:
-        return deps.public_draft_job(deps.DRAFT_JOBS[job_id])
-
-
-def start_draft_job(request: deps.DraftRequest) -> dict[str, Any]:
-    deps.evict_terminal_jobs(deps.DRAFT_JOBS, deps.DRAFT_JOBS_LOCK)
-    if deps.active_draft_job():
-        raise HTTPException(status_code=409, detail="別のAI台本生成が進行中です。完了を待ってください。")
-    job_id = deps.new_id("draft_job")
-    with deps.PROJECT_ROOT_LOCK:
-        project = deps.read_project()
-        characters = [deps.find_character(project, item) for item in request.character_ids]
-        job = _new_draft_job(job_id, request, project)
-    with deps.DRAFT_JOBS_LOCK:
-        deps.DRAFT_JOBS[job_id] = job
-        initial = deps.public_draft_job(job)
-    deps.PROGRESS_EVENTS.observe(initial)
-    worker = threading.Thread(target=deps.run_draft_job, args=(job_id, request, characters), daemon=True)
-    worker.start()
-    return initial
-
-
-def get_draft_job(job_id: str) -> dict[str, Any]:
-    deps.evict_terminal_jobs(deps.DRAFT_JOBS, deps.DRAFT_JOBS_LOCK)
-    with deps.DRAFT_JOBS_LOCK:
-        job = deps.DRAFT_JOBS.get(job_id)
-        if job is None:
-            deps.raise_missing(job_id, "Draft job not found. Restart the draft if the server was restarted.")
-        return deps.public_draft_job(job)
-
-
-def cancel_draft_job(job_id: str) -> dict[str, Any]:
-    with deps.DRAFT_JOBS_LOCK:
-        job = deps.DRAFT_JOBS.get(job_id)
-        if job is None:
-            raise HTTPException(
-                status_code=404, detail="Draft job not found. Restart the draft if the server was restarted."
-            )
-        if job.get("status") not in {"planning", "generating"} or job.get("_saveCommitted"):
-            raise HTTPException(status_code=409, detail="This draft job is no longer running.")
-        job["cancelRequested"] = True
-    deps.close_draft_llm_response(job_id)
-    deps.rollback_cancelled_draft(job_id)
-    deps.update_draft_job(
-        job_id,
-        status="cancelled",
-        phase="cancelled",
-        message="生成をキャンセルしました。台本は変更していません。",
-        completedAt=deps.now_ms(),
-    )
     with deps.DRAFT_JOBS_LOCK:
         return deps.public_draft_job(deps.DRAFT_JOBS[job_id])
 
@@ -238,12 +187,17 @@ def get_export_job(job_id: str, after_update: int = 0) -> dict[str, Any]:
 
 @deps.app.get("/api/exports/jobs/{job_id}/events")
 def stream_export_job(job_id: str, last_event_id: str | None = Header(default=None, alias="Last-Event-ID")):
-    get_export_job(job_id)
-    sequence = int(last_event_id) if last_event_id and last_event_id.isdigit() else 0
-    return StreamingResponse(
-        deps.stream_progress(get_export_job, job_id, sequence), media_type="text/event-stream",
-        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
-    )
+    return sse_response(get_export_job, job_id, last_event_id)
+
+
+_EXPORT_RUNNING = {"preparing", "generating", "aligning", "writing"}
+
+
+def _request_export_cancel(job: dict[str, Any]) -> dict[str, Any]:
+    """Flag a running export for cancellation; the caller holds EXPORT_JOBS_LOCK."""
+    job["cancelRequested"] = True
+    job["message"] = "キャンセルを受け付けました。現在の発話行を完了後に停止します…"
+    return deps.public_export_job(job)
 
 
 @deps.app.post("/api/exports/jobs/{job_id}/cancel")
@@ -254,11 +208,9 @@ def cancel_export_job(job_id: str) -> dict[str, Any]:
             raise HTTPException(
                 status_code=404, detail="Export job not found. Restart the export if the server was restarted."
             )
-        if job.get("status") not in {"preparing", "generating", "aligning", "writing"}:
+        if job.get("status") not in _EXPORT_RUNNING:
             raise HTTPException(status_code=409, detail="This export job is no longer running.")
-        job["cancelRequested"] = True
-        job["message"] = "キャンセルを受け付けました。現在の発話行を完了後に停止します…"
-        public = deps.public_export_job(job)
+        public = _request_export_cancel(job)
     deps.PROGRESS_EVENTS.observe(public)
     return public
 
@@ -267,19 +219,17 @@ def cancel_export_job(job_id: str) -> dict[str, Any]:
 def cancel_active_export_job() -> dict[str, Any]:
     with deps.EXPORT_JOBS_LOCK:
         job = next(
-            (item for item in deps.EXPORT_JOBS.values() if item.get("status") in {"preparing", "generating", "aligning", "writing"}),
+            (item for item in deps.EXPORT_JOBS.values() if item.get("status") in _EXPORT_RUNNING),
             None,
         )
         if job is None:
             raise HTTPException(status_code=409, detail="停止できるエクスポートはありません。")
-        job["cancelRequested"] = True
-        job["message"] = "キャンセルを受け付けました。現在の発話行を完了後に停止します…"
-        public = deps.public_export_job(job)
+        public = _request_export_cancel(job)
     deps.PROGRESS_EVENTS.observe(public)
     return public
 
 
 deps.register(
     __name__,
-    ["cancel_active_export_job", "cancel_ai_job", "cancel_draft_job", "cancel_export_job", "get_ai_job", "get_draft_job", "get_export_job", "start_ai_job", "start_draft_job", "start_export_job", "stream_ai_job", "stream_export_job"],
+    ["cancel_active_export_job", "cancel_ai_job", "cancel_export_job", "get_ai_job", "get_export_job", "start_ai_job", "start_export_job", "stream_ai_job", "stream_export_job"],
 )

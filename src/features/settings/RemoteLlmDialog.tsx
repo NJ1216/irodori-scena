@@ -5,6 +5,7 @@ import { DialogFooter, DialogHeader, ModalBackdrop } from "../shared/overlays";
 import { DropdownIndicator } from "../shared/DropdownIndicator";
 import { isWindows } from "../shared/platform";
 import { ANTHROPIC_BASE_URL } from "./llmCardPresentation";
+import { errorMessage } from "../../api-failure";
 
 // "anthropic" is a dialog choice only: it is saved as an OpenAI-compatible endpoint
 // with the official URL, which the server translates to the Anthropic Messages API.
@@ -97,7 +98,7 @@ function useRemoteLlmForm(onClose: () => void, onAdded: (value: LlmRegistry) => 
       setModels([]);
       setChecked(true);
       setFailed(true);
-      setMessage(`モデル一覧を取得できませんでした: ${(error as Error).message} モデル名を直接入力して追加できます。`);
+      setMessage(`モデル一覧を取得できませんでした: ${errorMessage(error)} モデル名を直接入力して追加できます。`);
     }
   };
   const add = async () => {
@@ -111,7 +112,7 @@ function useRemoteLlmForm(onClose: () => void, onAdded: (value: LlmRegistry) => 
       onAdded(result.registry);
       onClose();
     } catch (error) {
-      setMessage(`追加できませんでした: ${(error as Error).message}`);
+      setMessage(`追加できませんでした: ${errorMessage(error)}`);
     }
   };
   const changeProvider = (next: Provider) => {

@@ -3,9 +3,12 @@ import { api } from "../../api";
 import type { DraftJob, StudioProject } from "../../types";
 import type { ProjectEditSession, ProjectOperation } from "../studio/projectEditSession";
 import { IRODORI_EMOJI_PALETTE } from "../shared/studio-utils";
-import { buildDirectionLines, type RangeKey, type Removal, type Setting, type TakeMode } from "./aiDirectionLines";
+import { buildDirectionLines, shownSettings, type RangeKey, type Removal, type Setting, type TakeMode } from "./aiDirectionLines";
 import { useAiDirectionProgress } from "./useAiDirectionProgress";
 import { useInlineValidation } from "../shared/useInlineValidation";
+import { useModelCapabilities } from "../shared/useModelCapabilities";
+import { directionExpressionFields, expressionActivity } from "./aiDirectionPayload";
+import { errorMessage } from "../../api-failure";
 
 type CompleteHandler = (project: StudioProject, lineIds: string[], takeMode: TakeMode, operation: ProjectOperation) => void;
 
@@ -18,8 +21,8 @@ type Options = {
 };
 
 function useSettingToggles() {
-  const [selected, setSelected] = useState<Record<Setting, boolean>>({ emoji: true, rate: true, gap: true, direction: true });
-  const [removed, setRemoved] = useState<Record<Removal, boolean>>({ emoji: false, rate: false, gap: false, direction: false });
+  const [selected, setSelected] = useState<Record<Setting, boolean>>({ emoji: true, sound: true, scope: true, rate: true, gap: true, direction: true });
+  const [removed, setRemoved] = useState<Record<Removal, boolean>>({ emoji: false, sound: false, scope: false, rate: false, gap: false, direction: false });
   const toggleDirectionMode = (key: Setting) => {
     if (selected[key]) {
       setSelected((value) => ({ ...value, [key]: false }));
@@ -47,7 +50,10 @@ export function useAiDirectionForm({ project, projectSession, onClose, onComplet
   const [end, setEnd] = useState(Math.max(0, lines.length - 1));
   const [overwriteExisting, setOverwriteExisting] = useState(false);
   const { selected, removed, toggleDirectionMode } = useSettingToggles();
+  const { expressionControl } = useModelCapabilities();
+  const tags = expressionControl === "tags";
   const [castEmoji, setCastEmoji] = useState<Record<string, boolean>>({});
+  const [castTag, setCastTag] = useState<Record<string, boolean>>({});
   const [allowed, setAllowed] = useState<string[]>(IRODORI_EMOJI_PALETTE.map(([emoji]) => emoji));
   const { ranges, setRange: setRangeDraft } = useRangeDrafts();
   const validation = useInlineValidation();
@@ -62,7 +68,7 @@ export function useAiDirectionForm({ project, projectSession, onClose, onComplet
   useAiDirectionProgress({ running, job, setJob, operation, projectSession, takeMode, onClose, onComplete, onNotice });
   const targetCastIds = [...new Set(lines.slice(start, end + 1).map((line) => line.characterId))];
   const targetCasts = targetCastIds.map((id) => project.characters.find((character) => character.id === id)).filter((character) => character !== undefined);
-  const emojiActive = selected.emoji && targetCastIds.some((id) => castEmoji[id] ?? true);
+  const { emojiActive, tagActive, castStep } = expressionActivity(tags, selected, targetCastIds, castEmoji, castTag);
   const parsedRanges = [ranges.rateMin, ranges.rateMax, ranges.gapMin, ranges.gapMax].map(Number);
   const validRange = (min: string, max: string) => min.trim() !== "" && max.trim() !== "" && Number.isFinite(Number(min)) && Number.isFinite(Number(max)) && Number(min) <= Number(max);
   const invalidRange = selected.rate && !validRange(ranges.rateMin, ranges.rateMax) ? "rate" : selected.gap && !validRange(ranges.gapMin, ranges.gapMax) ? "gap" : null;
@@ -77,17 +83,15 @@ export function useAiDirectionForm({ project, projectSession, onClose, onComplet
         return api.startAiJob({
           mode: "direction",
           line_ids: lines.slice(start, end + 1).map((line) => line.id),
-          emoji_expressions: emojiActive,
-          cast_settings: selected.emoji ? Object.fromEntries(targetCastIds.map((id) => [id, { emoji_expressions: castEmoji[id] ?? true }])) : {},
+          ...directionExpressionFields({ control: expressionControl, selected, removed, castIds: targetCastIds, castEmoji, castTag }),
           direction_speech_rate: selected.rate,
           gap_seconds: selected.gap,
           stage_direction: selected.direction,
-          remove_emoji_expressions: removed.emoji,
           remove_speech_rate: removed.rate,
           remove_gap_seconds: removed.gap,
           remove_stage_direction: removed.direction,
           overwrite_existing: overwriteExisting,
-          allowed_emojis: allowed,
+          ...(tags ? {} : { allowed_emojis: allowed }),
           speech_rate_min: selected.rate ? parsedRanges[0] : 0.85,
           speech_rate_max: selected.rate ? parsedRanges[1] : 1.35,
           gap_min: selected.gap ? parsedRanges[2] : 0,
@@ -96,10 +100,10 @@ export function useAiDirectionForm({ project, projectSession, onClose, onComplet
       });
       if (result) setJob(result);
     } catch (error) {
-      onNotice(`AI演出を開始できません: ${(error as Error).message}`);
+      onNotice(`AI演出を開始できません: ${errorMessage(error)}`);
     }
   };
-  const enabled = emojiActive || selected.rate || selected.gap || selected.direction || Object.values(removed).some(Boolean);
+  const enabled = emojiActive || tagActive || selected.rate || selected.gap || selected.direction || shownSettings(tags).some((key) => removed[key]);
   return {
     lines,
     start,
@@ -113,6 +117,9 @@ export function useAiDirectionForm({ project, projectSession, onClose, onComplet
     toggleDirectionMode,
     castEmoji,
     setCastEmoji,
+    castTag,
+    setCastTag,
+    tags,
     allowed,
     setAllowed,
     ranges,
@@ -124,6 +131,7 @@ export function useAiDirectionForm({ project, projectSession, onClose, onComplet
     running,
     targetCasts,
     emojiActive,
+    castStep,
     rangeError: validation.fieldError("rate") || validation.fieldError("gap"),
     rangeErrorField: validation.fieldError("rate") ? ("rate" as const) : validation.fieldError("gap") ? ("gap" as const) : null,
     execute,

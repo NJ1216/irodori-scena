@@ -10,6 +10,11 @@
 @import "./styles/shell-and-draft.css";
 @import "./styles/character-picker.css";
 @import "./styles/primitives.css";
+@import "./styles/expression-primitives.css";
+@import "./styles/expression-palette.css";
+@import "./styles/expression-text.css";
+@import "./styles/base-delivery.css";
+@import "./styles/scope-name.css";
 @import "./styles/centered-notice.css";
 @import "./styles/toast.css";
 @import "./styles/scrollbar.css";

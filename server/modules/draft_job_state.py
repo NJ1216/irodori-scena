@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from server.app_deps import Any, shutil
 from server.registry import deps
+from server.modules.export_estimates import draft_playback_seconds
 from server.modules.job_publication import public_job
 
 
@@ -66,7 +67,7 @@ def public_draft_job(job: dict[str, Any]) -> dict[str, Any]:
         "usedDialogueBatchSizes", "retryInputTokens", "developmentAcceptance",
         "dialogueBatchShrinkReasons", "dialogueBatchHistory", "estimatedResentInputTokensSaved",
         "benchmarkRequiredSourceSchema", "benchmarkSeed",
-        "_projectRoot", "_projectId", "_saveCommitted",
+        "_projectRoot", "_projectId", "_saveCommitted", "expressionControl",
     }
     return public_job(job, internal)
 
@@ -92,7 +93,9 @@ def record_draft_llm_usage(job_id: str | None, usage: Any, *, input_estimate: in
         return
     with deps.DRAFT_JOBS_LOCK:
         job = deps.DRAFT_JOBS.get(job_id)
-        if job is None:
+        if job is None:  # another job kind (the script assistant) has only its session-usage operation
+            deps.record_llm_call(operation_id=job_id, usage=usage, input_estimate=input_estimate,
+                                 output_text=output_text, provider=provider, model=model, failed=failed)
             return
         call = deps.record_llm_call(operation_id=job_id, usage=usage, input_estimate=input_estimate,
                                     output_text=output_text, provider=provider or job.get("provider", ""),
@@ -189,7 +192,7 @@ def append_directed_draft(
                 "index": index + 1,
                 "title": str(chunk["scenes"][0].get("title", "Scene")),
                 "spokenCharacters": int(chunk["spoken"]),
-                "estimatedSeconds": deps.estimated_draft_seconds(chunk["scenes"]),
+                "estimatedSeconds": draft_playback_seconds(chunk["scenes"], project.get("settings") or {}),
                 "discardedDuplicates": int(chunk["discarded_duplicates"]),
             }
             for index, chunk in enumerate(chunks)

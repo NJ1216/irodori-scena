@@ -29,7 +29,7 @@ class ProjectAtomicWriteTests(unittest.TestCase):
                 patch.object(constants, "ACTIVE_PROJECT_PATH", container),
                 patch("server.modules.project_pronunciation_snapshot.project_pronunciation_snapshot", return_value=[]),
                 patch("server.modules.project_container.sync_container") as sync,
-                patch("server.modules.derived_audio_preparation.refresh_overlap_preparation") as refresh,
+                patch("server.modules.derived_audio_requests.refresh_overlap_preparation") as refresh,
             ):
                 saved = project_repository.write_project(workspace.default_project())
 

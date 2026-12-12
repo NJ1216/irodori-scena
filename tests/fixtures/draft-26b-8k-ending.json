@@ -1,0 +1,233 @@
+{
+ "source": "ai_job_f4ca3339a221 dialogue-45-request.json (Gemma 4 26B-A4B 4-bit, built-in oMLX, context 8,192); call 46 (the ending D8.2, 262 characters) failed with draft_context_insufficient at 6,557 estimated input tokens",
+ "context": 8192,
+ "systemCharacters": 6499,
+ "inputTokenEstimate": 6532,
+ "failedInputTokenEstimate": 6557,
+ "failedRequested": 262,
+ "sections": [
+  {
+   "request_settings": {
+    "protocol_version": "scena-integrated-draft-forward-v3",
+    "performance_ranges": {
+     "speech_rate": [
+      0.85,
+      1.35
+     ],
+     "gap_seconds": [
+      -2,
+      5
+     ],
+     "negative_gap_allowed": true
+    },
+    "tags_enabled_by_cast": {
+     "A": true,
+     "B": true
+    },
+    "simultaneous_cues_enabled": true,
+    "filler_guidance": "各発話では participating_casts の preferences.fillers に従う。「多めに自然に入れる」のキャストだけ、考える間・話題転換・反応にフィラーをやや多めに織り交ぜる。ただし毎文には入れず、他のキャストには必要な箇所だけにする。"
+   }
+  },
+  {
+   "story_bible_and_global_outline": {
+    "story_bible": "封印から目覚めた巫女・ことはと、彼女を救い研究パートナーとなった考古科学者・御上悠希。再会のひととき、二人は過ぎ去った時間と、これから向き合うべき運命について、静かに、しかし確かな絆を確かめ合う。",
+    "global_chapter_outline": [
+     {
+      "chapter": 1,
+      "title": "再会の静寂",
+      "objective": "再会の場面における二人の空気感と、現在の関係性の提示。",
+      "closing_state": "二人の間に、安らぎと信頼が漂っている。"
+     },
+     {
+      "chapter": 2,
+      "title": "古の記憶と現代の光",
+      "objective": "ことはの過去と、悠希が彼女を救ったことの意味を深掘りする。",
+      "closing_state": "過去を語ることで、二人の魂がより深く結びつく。"
+     },
+     {
+      "chapter": 3,
+      "title": "白桃の甘い休息",
+      "objective": "二人の日常的な趣味や好物を通じた、人間味のある交流。",
+      "closing_state": "食後の余韻の中で、次の話題へと移る。"
+     },
+     {
+      "chapter": 4,
+      "title": "知の探求と祈りの形",
+      "objective": "科学者と巫女という、対照的な二人の視点のぶつかり合いと融合。",
+      "closing_state": "異なる二人の価値観が、一つの調和を見せる。"
+     },
+     {
+      "chapter": 5,
+      "title": "夜風に揺れる影",
+      "objective": "夜の静寂の中で、二人が抱える「責任」と「孤独」を語る。",
+      "closing_state": "夜の静寂が、二人の対話を包み込む。"
+     },
+     {
+      "chapter": 6,
+      "title": "運命の結び目",
+      "objective": "二人の関係の核心、すなわち「救い」と「守護」の再定義。",
+      "closing_state": "激しい感情の揺れが、静かな納得へと変わる。"
+     },
+     {
+      "chapter": 7,
+      "title": "明日への導き",
+      "objective": "未来に向けた、二人の新たな関係性の確立。",
+      "closing_state": "夜明けの光が、二人の行く先を照らす。"
+     },
+     {
+      "chapter": 8,
+      "title": "白桃の香る夜明け",
+      "objective": "物語の結末。二人の日常が続くことへの祝福。",
+      "closing_state": "二人の穏やかな生活が続いていく予感の中で、幕が閉じる。"
+     }
+    ]
+   }
+  },
+  {
+   "accepted_dialogue_so_far": {
+    "recent_complete_lines": "A|ええ。この光が、私たちの歩む道筋を照らし続けてくれますわ。\nB|……私たちは、ただの守護者でも、研究者でもなく。……運命の結び目を解き、新たな形へと編み直す存在なのです。\nA|ええ。……貴方の積み上げた知恵と、私の祈りが重なり合うとき。……その先にある未来を、共に歩んでまいりましょう。\nB|……光のなかで、あなたの手を見つめていると。……私たちが紡いできた時間が、確かな質量を持って迫ってくるようです。\nB|……科学が捉える現象も、祈りが届ける奇跡も。……今はどちらも、私たちの未来を形作る等価な力として、静かに共鳴していますね。\nA|ええ。……貴方が未来を築くための理を、私が守るべき理として……その双方が、一つの円を描くように。……これからは、共に歩んでまいりましょう。\nB|……こうして、夜の帳が下りていくのを眺めていると。……かつての理屈では測れなかった、新しい時代の足音が聞こえてくるようです。\nA|ええ。……私たちが歩むべき道は、もはや過去の残影ではありません。……貴方が見据える未来と、私が祈る明日が、一つの道となり得るのですから。\nB|……窓から差し込む光が、こんなにも温かいとは。まるで新しい世界が、そこにあるかのようですね。\nA|ええ。……白桃の香りが漂うこの静かな時間が、私たちの守るべき日常なのですね。\nB|……朝の光が、すべてを新しく塗り替えていくようです。まるで、今日という日が私たちのために用意されたかのように。\nA|ええ。……この穏やかな光こそが、私たちが共に歩むべき真実の姿。……今はただ、この平穏を慈しみましょう。\nB|眩しいほどですね。……この光のなかで、私たちはまた、新しい日常の一歩を刻み始める。\nA|ええ。……白桃の香る穏やかな朝が、これからも私たちの傍にありますように。\nB|ふふ、本当ですね。……この穏やかな朝の光こそが、私たちが守り抜くべき、一番の宝物なのかもしれません。\nA|ええ。……白桃の香りが、今日も私たちを優しく包んでくれますわ。……さあ、新しい一日の始まりです。",
+    "accepted_spoken_characters": 7934,
+    "resent_recent_line_count": 16,
+    "omitted_earlier_line_count": 141
+   }
+  },
+  {
+   "previous_chapter_state": "この章の確定済みの最新発話は accepted_dialogue_so_far の末尾にある。文脈としてだけ読み、書き写さず、その後から続ける。"
+  },
+  {
+   "current_packet": [
+    {
+     "title": "白桃の香る夜明け",
+     "objective": "物語の結末。二人の日常が続くことへの祝福。",
+     "beats": [
+      "D8.2|開始状態: 朝の光の中で、二人が微笑み合い、日常の営みを再開する。 / 目的: 日常への帰還と、変わらぬ絆の確認。 / 終了状態: 二人の関係が、永遠に続く静かな物語として結ばれる。"
+     ],
+     "continuity_requirements": [
+      "これまでに確立した人物設定と関係性を守る。"
+     ],
+     "opening_state": "朝の光が満ち、新しい一日が始まる。|二人が、再び日常の平穏の中に身を置く。|二人の絆は変わらず、共に歩む未来が確かなものとして示される。|light",
+     "closing_state": "二人の穏やかな生活が続いていく予感の中で、幕が閉じる。",
+     "novelty_requirement": "日常こそが、守るべき最大の価値であることを示す。",
+     "mandatory_completion": true,
+     "final_conclusion": false
+    }
+   ]
+  },
+  {
+   "completion_ledger": {
+    "completed_sources": [
+     {
+      "source_id": "D1.1"
+     },
+     {
+      "source_id": "D1.2"
+     },
+     {
+      "source_id": "D1.3"
+     },
+     {
+      "source_id": "D2.1"
+     },
+     {
+      "source_id": "D2.2"
+     },
+     {
+      "source_id": "D2.3"
+     },
+     {
+      "source_id": "D3.1"
+     },
+     {
+      "source_id": "D3.2"
+     },
+     {
+      "source_id": "D3.3"
+     },
+     {
+      "source_id": "D4.1"
+     },
+     {
+      "source_id": "D4.2"
+     },
+     {
+      "source_id": "D4.3"
+     },
+     {
+      "source_id": "D5.1"
+     },
+     {
+      "source_id": "D5.2"
+     },
+     {
+      "source_id": "D5.3"
+     },
+     {
+      "source_id": "D6.1",
+      "development": "開始状態: 悠希が「救った」ことへの責任と、ことはが「生き残った」ことへの葛藤をぶつける。 / 目的: 運命的な対峙と、感情の爆発。 / 終了状態: 二人の心が、過去の因縁を超えて、今この瞬間のために結ばれる。"
+     },
+     {
+      "source_id": "D6.2",
+      "development": "技術スロット1: 開始状態を具体化する。開始: 直前の終了状態 / 進展: 二人の関係の核心、すなわち「救い」と「守護」の再定義。 / 終了: 次の状態へ移る"
+     },
+     {
+      "source_id": "D6.3",
+      "development": "技術スロット2: 関係と状況を深化させる。開始: 直前の終了状態 / 進展: 二人の関係の核心、すなわち「救い」と「守護」の再定義。 / 終了: 次の状態へ移る"
+     }
+    ],
+    "completed_chapters": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "confirmed_closing_states": [
+     {
+      "chapter": 1,
+      "state": "二人の間に、安らぎと信頼が漂っている。"
+     },
+     {
+      "chapter": 2,
+      "state": "過去を語ることで、二人の魂がより深く結びつく。"
+     },
+     {
+      "chapter": 3,
+      "state": "食後の余韻の中で、次の話題へと移る。"
+     },
+     {
+      "chapter": 4,
+      "state": "異なる二人の価値観が、一つの調和を見せる。"
+     },
+     {
+      "chapter": 5,
+      "state": "夜の静寂が、二人の対話を包み込む。"
+     },
+     {
+      "chapter": 6,
+      "state": "激しい感情の揺れが、静かな納得へと変わる。"
+     },
+     {
+      "chapter": 7,
+      "state": "夜明けの光が、二人の行く先を照らす。"
+     }
+    ]
+   }
+  },
+  {
+   "current_request": {
+    "minimum_new_spoken_characters": 81,
+    "target_new_spoken_characters": 86,
+    "source_target_characters": {
+     "D8.2": 86
+    },
+    "recommended_new_line_count": 2,
+    "maximum_new_spoken_characters": 91,
+    "source_recommended_line_count": {
+     "D8.2": 2
+    }
+   }
+  }
+ ]
+}

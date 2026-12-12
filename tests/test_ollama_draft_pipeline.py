@@ -20,6 +20,9 @@ class OllamaDraftPipelineTests(unittest.TestCase):
         self.stack = ExitStack()
         self.addCleanup(self.stack.close)
         self.directory = Path(self.stack.enter_context(tempfile.TemporaryDirectory()))
+        # These cases exercise the hierarchical pipeline with 1-minute targets, which would otherwise take the one-call
+        # short-draft path (tests/test_draft_single_stage.py covers that path).
+        self.stack.enter_context(patch("server.modules.draft_forward_job.single_stage_eligible", return_value=False))
         # Isolate filesystem settings and resource management, never completion or save.
         self.stack.enter_context(patch("server.modules.windows_external_memory._is_windows_local", return_value=False))
         self.stack.enter_context(patch("server.modules.llm_registry.resolve_llm_settings", return_value={"temperature": .8}))
@@ -51,6 +54,8 @@ class OllamaDraftPipelineTests(unittest.TestCase):
         return deps.DRAFT_JOBS[self.job_id]
 
     def test_cold_and_loaded_keep_32k_seed_and_saved_lines(self):
+        # A cold model is loaded at the job's need (a 1-minute draft: 16,384) instead of Ollama's own default; a model
+        # already loaded at 32,768 is kept (never reloaded or shrunk). Every call sends the job's allocation.
         def respond(payload):
             return (outline() if "records" in payload["format"]["properties"] else dialogue(payload), "stop")
         for loaded in (False, True):
@@ -63,10 +68,10 @@ class OllamaDraftPipelineTests(unittest.TestCase):
                 self.assertEqual(any(path == "/api/generate" for path, _ in sends), not loaded)
                 for path, payload in sends:
                     if path == "/api/generate":
-                        self.assertNotIn("options", payload)
+                        self.assertEqual(payload["options"], {"num_ctx": 16384})
                         self.assertNotIn("prompt", payload)
                     else:
-                        self.assertEqual(payload["options"]["num_ctx"], 32768)
+                        self.assertEqual(payload["options"]["num_ctx"], 32768 if loaded else 16384)
                         self.assertEqual(payload["options"]["seed"], 42)
                         self.assertFalse(payload["think"])
                 for item in job["dialogueBatchHistory"]:
@@ -84,7 +89,8 @@ class OllamaDraftPipelineTests(unittest.TestCase):
             calls += 1
             sources = json.loads(dialogue(payload, tag=str(calls)))
             for source, scene in sources.items():
-                scene["lines"][0]["text"] = f"{source}の話を進めます。その{calls}。"
+                # Unique per call for the duplicate filter, and as long as requested so the ending holds its share.
+                scene["lines"][0]["text"] = f"{source}の話を進めます。その{calls}。" + scene["lines"][0]["text"]
             content = json.dumps(sources, ensure_ascii=False)
             if calls == 2:
                 sources = json.loads(content)
@@ -191,10 +197,9 @@ class OllamaDraftPipelineTests(unittest.TestCase):
             chunks=[{"scenes": [{"id": "saved-scene", "title": "完了", "lines": [line]}],
                      "spoken": 7, "discarded_duplicates": 0}], script_cast_contexts={})
         saved = deps.read_project()
-        for cancel in (deps.cancel_draft_job, deps.cancel_ai_job):
-            with self.assertRaises(HTTPException) as error:
-                cancel(self.job_id)
-            self.assertEqual(error.exception.status_code, 409)
+        with self.assertRaises(HTTPException) as error:
+            deps.cancel_ai_job(self.job_id)
+        self.assertEqual(error.exception.status_code, 409)
         self.assertEqual(deps.read_project(), saved)
         self.assertNotIn("_saveCommitted", deps.public_draft_job(deps.DRAFT_JOBS[self.job_id]))
 
@@ -282,24 +287,21 @@ class OllamaDraftPipelineTests(unittest.TestCase):
         with OllamaServer(respond) as server:
             request = deps.DraftRequest(provider="ollama", base_url=server.base_url, model="fixture",
                 character_ids=["a"], target_minutes=1, theme="開始後にプロジェクトを切り替える検証。")
-            for unified in (False, True):
-                with self.subTest(unified=unified):
-                    deps.activate_project_root(original_root, persist=False)
-                    with patch("server.modules.job_routes.threading.Thread.start"):
-                        initial = (deps.start_ai_job(deps.AiJobRequest(mode="draft", **request.model_dump()))
-                                   if unified else deps.start_draft_job(request))
-                    self.job_id = initial["id"]
-                    self.addCleanup(lambda job_id=self.job_id: deps.DRAFT_JOBS.pop(job_id, None))
-                    deps.activate_project_root(self.directory / "switched-before-worker", persist=False)
-                    other = deps.default_project()
-                    other["characters"] = self.characters
-                    deps.write_project(other)
-                    other = deps.read_project()
-                    deps.run_draft_job(self.job_id, request, self.characters)
-                    job = deps.DRAFT_JOBS[self.job_id]
-                    self.assertEqual(job["failureCode"], "draft_project_changed")
-                    self.assertEqual(deps.read_project(), other)
-                    self.assertNotIn("_projectId", initial)
+            deps.activate_project_root(original_root, persist=False)
+            with patch("server.modules.job_routes.threading.Thread.start"):
+                initial = deps.start_ai_job(deps.AiJobRequest(mode="draft", **request.model_dump()))
+            self.job_id = initial["id"]
+            self.addCleanup(lambda job_id=self.job_id: deps.DRAFT_JOBS.pop(job_id, None))
+            deps.activate_project_root(self.directory / "switched-before-worker", persist=False)
+            other = deps.default_project()
+            other["characters"] = self.characters
+            deps.write_project(other)
+            other = deps.read_project()
+            deps.run_draft_job(self.job_id, request, self.characters)
+            job = deps.DRAFT_JOBS[self.job_id]
+            self.assertEqual(job["failureCode"], "draft_project_changed")
+            self.assertEqual(deps.read_project(), other)
+            self.assertNotIn("_projectId", initial)
 
     def test_removing_repeated_last_line_does_not_reopen_completed_scene(self):
         calls, first_line = 0, None
@@ -336,10 +338,12 @@ class OllamaDraftPipelineTests(unittest.TestCase):
         with OllamaServer(respond) as server:
             job = self.run_job(server)
         self.assertEqual(calls, 3)
-        self.assertEqual(job["completedDevelopments"], 2)
+        # D1.2 was left open but the same response went on to the ending: it counts as finished (moved_on,
+        # docs/notes/ai-draft-pipeline.md), and nothing is generated after the ending.
+        self.assertEqual(job["completedDevelopments"], 3)
         self.assertEqual(job["appendedLines"], 3)
-        self.assertEqual(job["completedChapters"], 0)
-        self.assertIn("incomplete_developments", job["partialReason"])
+        self.assertEqual(job["completedChapters"], 1)
+        self.assertNotIn("incomplete_developments", job["partialReason"] or "")
 
 
 if __name__ == "__main__":

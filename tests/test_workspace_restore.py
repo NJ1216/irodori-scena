@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import scena_test_isolation  # noqa: F401
+from scena_test_isolation import patched_project_roots
 import json
 import unittest
 from pathlib import Path
@@ -31,12 +32,9 @@ class WorkspaceRestoreTests(unittest.TestCase):
                 scratch.write_text(json.dumps(workspace.default_project()), encoding="utf-8")
                 scratch_bytes = scratch.read_bytes()
                 with (
-                    patch.object(constants, "DATA_ROOT", data),
-                    patch.object(constants, "APP_STATE_FILE", state),
-                    patch.object(constants, "ACTIVE_PROJECT_ROOT", data),
-                    patch.object(constants, "ACTIVE_PROJECT_PATH", None),
-                    patch.object(constants, "PROJECT_FILE", scratch),
-                    patch.object(constants, "MEDIA_ROOT", data / "media"),
+                    patched_project_roots(
+                        data, scratch, data / "media", APP_STATE_FILE=state, ACTIVE_PROJECT_PATH=None
+                    ),
                 ):
                     cache = project_container.working_root(saved)
                     cache.mkdir(parents=True)
@@ -67,12 +65,9 @@ class WorkspaceRestoreTests(unittest.TestCase):
             state.write_text(json.dumps({"activeProjectPath": str(saved)}), encoding="utf-8")
             original = saved.read_bytes()
             with (
-                patch.object(constants, "DATA_ROOT", data),
-                patch.object(constants, "APP_STATE_FILE", state),
-                patch.object(constants, "ACTIVE_PROJECT_ROOT", data),
-                patch.object(constants, "ACTIVE_PROJECT_PATH", None),
-                patch.object(constants, "PROJECT_FILE", data / "project.json"),
-                patch.object(constants, "MEDIA_ROOT", data / "media"),
+                patched_project_roots(
+                    data, data / "project.json", data / "media", APP_STATE_FILE=state, ACTIVE_PROJECT_PATH=None
+                ),
             ):
                 try:
                     workspace.restore_active_workspace()

@@ -27,6 +27,17 @@ describe("project save intent", () => {
   });
 });
 
+it("sends a base delivery change, including clearing it with an empty list, as a line patch", () => {
+  const original = base();
+  const line = original.scenes[0].lines[0];
+  const withBase = structuredClone(original);
+  withBase.scenes[0].lines[0].baseDelivery = ["calm", "calm, measured narration"];
+  expect(inferSaveIntent(original, withBase)).toEqual({ kind: "line", lineId: line.id, changes: { baseDelivery: ["calm", "calm, measured narration"] } });
+  const cleared = structuredClone(withBase);
+  cleared.scenes[0].lines[0].baseDelivery = [];
+  expect(inferSaveIntent(withBase, cleared)).toEqual({ kind: "line", lineId: line.id, changes: { baseDelivery: [] } });
+});
+
 it.each(["speechRate", "gapSeconds"] as const)("uses a full save when clearing %s, alone or with another edit", (key) => {
   for (const otherEdit of [false, true]) {
     const original = base();
@@ -64,4 +75,25 @@ it("preserves a removed project field alongside a title edit", () => {
   delete next.scriptCastContexts;
   next.title = "edited";
   expect(inferSaveIntent(original, next)).toEqual({ kind: "full" });
+});
+
+it.each(["textCfg", "voiceCfg", "captionCfg"] as const)("keeps a %s line edit on the full save because the server line patch does not accept it", (key) => {
+  const original = base();
+  const next = structuredClone(original);
+  next.scenes[0].lines[0][key] = 6.5;
+  expect(inferSaveIntent(original, next)).toEqual({ kind: "full" });
+});
+
+it.each(["styleCfg", "tagCfg"] as const)("saves a %s edit on one line as a line patch", (key) => {
+  const original = base();
+  const next = structuredClone(original);
+  next.scenes[0].lines[0][key] = 6.5;
+  expect(inferSaveIntent(original, next)).toEqual({ kind: "line", lineId: next.scenes[0].lines[0].id, changes: { [key]: 6.5 } });
+});
+
+it("saves project styleCfg, tagCfg and tagExpressions edits as settings patches", () => {
+  const original = base();
+  expect(inferSaveIntent(original, { ...original, settings: { ...original.settings, tagCfg: 4.5 } })).toEqual({ kind: "settings", changes: { tagCfg: 4.5 } });
+  expect(inferSaveIntent(original, { ...original, settings: { ...original.settings, styleCfg: 2 } })).toEqual({ kind: "settings", changes: { styleCfg: 2 } });
+  expect(inferSaveIntent(original, { ...original, settings: { ...original.settings, tagExpressions: true } })).toEqual({ kind: "settings", changes: { tagExpressions: true } });
 });

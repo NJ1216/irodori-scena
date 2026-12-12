@@ -3,75 +3,18 @@ from __future__ import annotations
 import scena_test_isolation  # noqa: F401
 import json
 import copy
-import tempfile
-import os
 import time
 import unittest
-from pathlib import Path
 from unittest.mock import patch
-import keyring
 
-from fastapi.testclient import TestClient
 
 import server.app as app_module
-from server.modules import constants
 from server.modules import inference as inference_module
 from server.modules import tts_libraries as tts_libraries_module
+from tts_registry_case import TtsRegistryTestCase
 
 
-class TtsRegistryTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.temporary = tempfile.TemporaryDirectory()
-        self.root = Path(self.temporary.name)
-        self.patches = [
-            # Registry fixtures use dummy assets/Popen; a preparation thread
-            # must never outlive those patches and consume a sibling's mock.
-            patch("server.modules.tts_runtime.start_tts_prepare", return_value={}),
-            patch.dict(os.environ, {"HF_HOME": str(self.root / "empty-huggingface")}),
-            patch.object(keyring, "get_password", return_value=None),
-            patch.object(constants, "DATA_ROOT", self.root),
-            patch.object(constants, "APP_STATE_FILE", self.root / "app-state.json"),
-            patch.object(constants, "TTS_ASSETS_ROOT", self.root / "tts"),
-            patch.object(constants, "TTS_ENGINES_ROOT", self.root / "tts/engines"),
-            patch.object(constants, "TTS_ENVIRONMENTS_ROOT", self.root / "tts/environments"),
-            patch.object(constants, "TTS_MODELS_ROOT", self.root / "tts/models"),
-            patch.object(constants, "TTS_CODECS_ROOT", self.root / "tts/codecs"),
-            patch.object(constants, "TTS_DOWNLOADS_ROOT", self.root / "tts/downloads"),
-            patch.object(constants, "TTS_REGISTRY_FILE", self.root / "tts/registry.json"),
-            patch.object(constants, "PROJECT_FILE", self.root / "project.json"),
-            patch.object(constants, "MEDIA_ROOT", self.root / "media"),
-            patch.object(constants, "ACTIVE_PROJECT_ROOT", self.root),
-            patch.object(constants, "ACTIVE_PROJECT_PATH", None),
-            patch.object(constants, "CONNECTION_SETTINGS_FILE", self.root / "connection-settings.json"),
-        ]
-        for item in self.patches:
-            item.start()
-        app_module.ensure_data_root()
-        app_module.ensure_tts_storage()
-        self.client = TestClient(app_module.app)
-
-    def tearDown(self) -> None:
-        for item in reversed(self.patches):
-            item.stop()
-        self.temporary.cleanup()
-
-    def _external_library_fixture(self) -> tuple[Path, Path, Path, Path]:
-        root = self.root / "existing-library"
-        engine = root / "checkout"
-        model = root / "nested/models/standard"
-        codec = root / "shared/codec"
-        (engine / "irodori_tts").mkdir(parents=True)
-        (engine / ".venv/bin").mkdir(parents=True)
-        (model / "tokenizer").mkdir(parents=True)
-        codec.mkdir(parents=True)
-        (engine / "infer.py").write_text("", encoding="utf-8")
-        python = engine / ".venv/bin/python"
-        python.write_text("#!/bin/sh\n", encoding="utf-8")
-        python.chmod(0o755)
-        (model / "model.safetensors").write_bytes(b"known-model")
-        (codec / "weights.pth").write_bytes(b"known-codec")
-        return root, engine, model, codec
-
+class TtsRegistryCatalogTests(TtsRegistryTestCase):
     def test_catalog_pins_revisions_and_enables_hashed_install(self) -> None:
         catalog = self.client.get("/api/tts/catalog").json()
         self.assertEqual(catalog["version"], 2)
@@ -81,10 +24,10 @@ class TtsRegistryTests(unittest.TestCase):
         self.assertEqual(catalog["engines"][0]["archiveSha256"], "38ab365dae85483713196125438068a51b831451817a2e7447e04ec2bcde6f9b")
         self.assertEqual(catalog["models"][0]["revision"], "2b28324dc263ed5e6638b3cf3dd94c82ead07b4b")
         self.assertTrue(catalog["engines"][0]["installable"])
-        self.assertEqual([item["generation"] for item in catalog["models"]], ["v4.1", "v4.1-mf", "v4.1", "v4", "v3", "v3", "v4"])
-        self.assertEqual([item["recommendedOrder"] for item in catalog["models"]], list(range(1, 8)))
-        self.assertEqual([item["legacy"] for item in catalog["models"]], [False, False, False, True, True, True, False])
-        self.assertEqual([item["generation"] for item in catalog["models"] if not item["legacy"]], ["v4.1", "v4.1-mf", "v4.1", "v4"])
+        self.assertEqual([item["generation"] for item in catalog["models"]], ["v4.1", "v4.1-mf", "v4.1", "v4", "v3", "v3", "v4", "v5"])
+        self.assertEqual([item["recommendedOrder"] for item in catalog["models"]], list(range(1, 9)))
+        self.assertEqual([item["legacy"] for item in catalog["models"]], [False, False, False, True, True, True, False, False])
+        self.assertEqual([item["generation"] for item in catalog["models"] if not item["legacy"]], ["v4.1", "v4.1-mf", "v4.1", "v4", "v5"])
         self.assertEqual(
             [(item["author"], item["releasedAt"]) for item in catalog["models"][:3]],
             [("Aratako", "2026-08-11"), ("Aratako", "2026-09-12"), ("phasefield-audio", "2026-09-04")],
@@ -111,7 +54,7 @@ class TtsRegistryTests(unittest.TestCase):
         self.assertTrue(all("durationPrediction" not in item for item in catalog["models"]))
         self.assertFalse(any("v2" in item["repo"].lower() for item in catalog["models"]))
         capabilities = [(item["referenceVoice"], item["voiceDesign"], item["combinedReferenceCaption"]) for item in catalog["models"]]
-        self.assertEqual(capabilities, [(True, True, True), (True, True, True), (True, True, True), (True, True, True), (True, True, True), (True, False, False), (True, True, True)])
+        self.assertEqual(capabilities, [(True, True, True), (True, True, True), (True, True, True), (True, True, True), (True, True, True), (True, False, False), (True, True, True), (True, True, True)])
         variants = catalog["models"][0]["variants"]
         self.assertEqual([item["id"] for item in variants if item.get("visible", True)], ["pytorch-fp32", "mlx-fp16", "mlx-8bit", "mlx-fp32"])
         derived = next(item for item in variants if item["id"] == "mlx-fp32")

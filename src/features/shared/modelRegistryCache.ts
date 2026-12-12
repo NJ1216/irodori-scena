@@ -50,9 +50,19 @@ function persist() {
 
 restore();
 
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((listener) => listener());
+
 export const modelRegistryCache = {
   llm: () => llmRegistry,
   tts: () => ttsRegistry,
+  /** Calls `listener` whenever the TTS registry is replaced or the cache is reset; returns the unsubscribe function. */
+  subscribe: (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
   ttsIsFresh: () => ttsRegistryFresh,
   catalog: () => ttsCatalog,
   setLlm: (value: LlmRegistry) => {
@@ -63,6 +73,7 @@ export const modelRegistryCache = {
     ttsRegistry = value;
     ttsRegistryFresh = true;
     persist();
+    emit();
   },
   setCatalog: (value: TtsCatalog) => {
     ttsCatalog = value;
@@ -74,5 +85,6 @@ export const modelRegistryCache = {
     ttsCatalog = null;
     ttsRegistryFresh = false;
     globalThis.localStorage?.removeItem(STORAGE_KEY);
+    emit();
   },
 };

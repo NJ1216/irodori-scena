@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import re
 
-from server.app_deps import Any, Callable, HTTPException, Path, http, json, os, time
+from server.app_deps import Any, Callable, Path, http, json, os, time
 from server.registry import deps
+from server.modules.llm_degeneration import StreamDegenerationStop
+from server.modules.llm_usage_ledger import llm_usage_scope
 from server.modules.windows_external_memory import windows_accelerator_handoff
 
 
@@ -308,35 +310,50 @@ def ollama_native_completion(
             deps.close_openai_http_post(connection)
 
 
-def ollama_native_json_result(
-    request: Any, *, system: str, user: dict[str, Any], max_tokens: int, allow_plain_draft: bool,
-    return_content: bool, debug_response_path: Path | None, should_cancel: Callable[[], bool] | None,
-    job_id: str | None, sampling: dict[str, Any], benchmark_seed: int | None = None,
-) -> dict[str, Any] | str:
+def _native_result(
+    request: Any, *, system: str, user: dict[str, Any], max_tokens: int, sampling: dict[str, Any], stream: bool,
+    debug_response_path: Path | None, should_cancel: Callable[[], bool] | None, job_id: str | None,
+    benchmark_seed: int | None, on_progress: Callable[[str], None] | None = None,
+    loop_detector: Callable[[str], str | None] | None = None,
+) -> str:
+    """One prepared native chat call recorded in the usage ledger; returns the sanitized text."""
     deps.DRAFT_LLM_THREAD_CONTEXT.provider_usage = None
     if debug_response_path is not None:
         deps.write_draft_debug_request(
             debug_response_path, request=request, system=system, user=user, max_tokens=max_tokens, sampling=sampling
         )
-    content = ""
-    usage: int | None = None
+    stopped: StreamDegenerationStop | None = None
     try:
-        content, usage = ollama_native_completion(
-            request, system=system, user=user, max_tokens=max_tokens, sampling=sampling, stream=False,
-            should_cancel=should_cancel, job_id=job_id,
-            benchmark_seed=benchmark_seed, debug_response_path=debug_response_path, prepared=True,
-        )
+        with llm_usage_scope(job_id, system=system, user=user, provider=request.provider, model=request.model,
+                             from_thread_context=True, track_failure=False) as ledger:
+            try:
+                ledger.output_text, ledger.total = ollama_native_completion(
+                    request, system=system, user=user, max_tokens=max_tokens, sampling=sampling, stream=stream,
+                    on_progress=on_progress, loop_detector=loop_detector, should_cancel=should_cancel, job_id=job_id,
+                    benchmark_seed=benchmark_seed, debug_response_path=debug_response_path, prepared=True,
+                )
+            except StreamDegenerationStop as stop:  # the usage ledger counts the kept text, then the stop goes on
+                ledger.output_text, stopped = stop.content, stop
     finally:
-        metrics = getattr(deps.DRAFT_LLM_THREAD_CONTEXT, "provider_usage", None)
-        deps.record_draft_llm_usage(job_id, metrics if isinstance(metrics, dict) else usage, input_estimate=deps.estimate_llm_input_tokens(system, user),
-                                    output_text=content, provider=request.provider, model=request.model)
         deps.DRAFT_LLM_THREAD_CONTEXT.provider_usage = None
+    if stopped is not None:
+        raise stopped
+    return ledger.output_text
+
+
+def ollama_native_json_result(
+    request: Any, *, system: str, user: dict[str, Any], max_tokens: int, allow_plain_draft: bool,
+    return_content: bool, debug_response_path: Path | None, should_cancel: Callable[[], bool] | None,
+    job_id: str | None, sampling: dict[str, Any], benchmark_seed: int | None = None,
+) -> dict[str, Any] | str:
+    content = _native_result(
+        request, system=system, user=user, max_tokens=max_tokens, sampling=sampling, stream=False,
+        debug_response_path=debug_response_path, should_cancel=should_cancel, job_id=job_id,
+        benchmark_seed=benchmark_seed,
+    )
     if return_content:
         return content
-    try:
-        return deps.extract_draft_response(content) if allow_plain_draft else deps.extract_json(content)
-    except HTTPException as error:
-        raise RuntimeError(str(error.detail)) from error
+    return deps.parse_json_content(content, allow_plain_draft=allow_plain_draft)
 
 
 def ollama_native_stream_result(
@@ -345,24 +362,11 @@ def ollama_native_stream_result(
     should_cancel: Callable[[], bool] | None, job_id: str | None, sampling: dict[str, Any],
     benchmark_seed: int | None = None,
 ) -> str:
-    deps.DRAFT_LLM_THREAD_CONTEXT.provider_usage = None
-    if debug_response_path is not None:
-        deps.write_draft_debug_request(
-            debug_response_path, request=request, system=system, user=user, max_tokens=max_tokens, sampling=sampling
-        )
-    content = ""
-    usage: int | None = None
-    try:
-        content, usage = ollama_native_completion(
-            request, system=system, user=user, max_tokens=max_tokens, sampling=sampling, stream=True,
-            on_progress=on_progress, loop_detector=loop_detector, should_cancel=should_cancel, job_id=job_id,
-            benchmark_seed=benchmark_seed, debug_response_path=debug_response_path, prepared=True,
-        )
-    finally:
-        metrics = getattr(deps.DRAFT_LLM_THREAD_CONTEXT, "provider_usage", None)
-        deps.record_draft_llm_usage(job_id, metrics if isinstance(metrics, dict) else usage, input_estimate=deps.estimate_llm_input_tokens(system, user),
-                                    output_text=content, provider=request.provider, model=request.model)
-        deps.DRAFT_LLM_THREAD_CONTEXT.provider_usage = None
+    content = _native_result(
+        request, system=system, user=user, max_tokens=max_tokens, sampling=sampling, stream=True,
+        debug_response_path=debug_response_path, should_cancel=should_cancel, job_id=job_id,
+        benchmark_seed=benchmark_seed, on_progress=on_progress, loop_detector=loop_detector,
+    )
     if on_progress:
         on_progress(content)
     if not content.strip():

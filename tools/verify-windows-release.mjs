@@ -13,6 +13,7 @@ const required = [
   ["environment-manager/uv.exe", "src-tauri/resources/environment-manager/uv.exe"],
   "scena-api-runtime/_internal/server/irodori_worker.py",
   "scena-api-runtime/_internal/server/irodori_runtime_layout.py",
+  "scena-api-runtime/_internal/server/irodori_watermark.py",
   "scena-api-runtime/_internal/server/irodori_host.py",
   "scena-api-runtime/_internal/server/irodori_load_adapter.py",
   "scena-api-runtime/_internal/server/irodori_acceleration_adapter.py",
@@ -21,6 +22,7 @@ const required = [
   "scena-api-runtime/_internal/server/irodori_cuda_graphs.py",
   "scena-api-runtime/_internal/server/catalogs/rhubarb-runtime.json",
   "scena-api-runtime/_internal/server/catalogs/llama-cpp-runtime.json",
+  "scena-api-runtime/_internal/server/catalogs/expression-tags.json",
 ].map((item) => (Array.isArray(item) ? item : [item, join("src-tauri/binaries/scena-api", item.replace("scena-api-runtime/", ""))]));
 
 const sha256 = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");

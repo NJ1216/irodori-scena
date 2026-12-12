@@ -4,12 +4,13 @@ from pathlib import Path
 from typing import Any, Callable
 
 from server.draft_protocol import parse_dialogue_protocol
+from server.modules.dialogue_text_hygiene import cast_speaker_names
 from server.modules.script_assistant_cast_composition import (
     cast_composition_changes,
     mask_cast_composition_rows,
 )
 from server.modules.script_assistant_prompt import _author_instruction, _system_prompt
-from server.modules.script_assistant_fitting import largest_fitting_prefix, output_reservation
+from server.modules.script_assistant_fitting import largest_fitting_prefix, line_output_reservation
 from server.registry import deps
 
 
@@ -63,7 +64,9 @@ def generate_cast_composition_rows(
                 "immutable_rows_inside_selection": context["anchors"],
                 "preceding_processed_rows": processed_tail, "following_three_rows": following,
                 "original_target_rows": [
-                    mask_cast_composition_rows([row], start_index=originals.index(row) + 1)[0]
+                    mask_cast_composition_rows(
+                        [row], start_index=originals.index(row) + 1, tags=request.expression_control == "tags",
+                    )[0]
                     for row in candidate
                 ],
                 "nearby_other_speakers": [
@@ -86,7 +89,7 @@ def generate_cast_composition_rows(
         try:
             raw = call(
                 request, job_id, system=system, user=generation_context,
-                max_tokens=output_reservation(len(batch)), temperature=0.35,
+                max_tokens=line_output_reservation(len(batch)), temperature=0.35,
                 path=debug / f"group-{group_index}-cast-{id_to_alias.get(character_id)}-{call_index}.txt",
                 feature="script-assistant-dialogue",
             )
@@ -94,10 +97,11 @@ def generate_cast_composition_rows(
             raise
         except Exception as error:
             if rows or reviewed_count:
-                return rows, reviewed_count, f"後続区間を確認できなかったため部分提案です: {error}"
+                return rows, reviewed_count, f"後続区間を確認できなかったため部分提案です: {deps.user_facing_message(error)}"
             raise
         parsed = parse_dialogue_protocol(
             raw, allowed_speakers=set(request.character_ids), speaker_aliases=alias_to_id,
+            speaker_names=cast_speaker_names(cast),
         ).get("lines", [])
         accepted = direct_rows(request, parsed, originals)
         changes, reviewed = cast_composition_changes(request.operation, accepted, originals)

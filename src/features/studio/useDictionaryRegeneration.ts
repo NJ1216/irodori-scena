@@ -5,6 +5,7 @@ import { createRenderJob, enqueueRenderJobs, nextRenderSequence } from "./render
 import type { StudioPlaybackActions } from "./useStudioPlayback";
 import type { StudioLineActions } from "./useStudioLineActions";
 import type { StudioState } from "./useStudioState";
+import { errorMessage } from "../../api-failure";
 
 type RegenerationMode = "append" | "replace";
 type DictionaryRegenerationModel = Pick<StudioState, "projectRef" | "editSession" | "setBusy" | "setBatchGeneratingLineId" | "setNotice" | "setStatusNotice" | "autoGenerateEnabledRef" | "autoRenderQueue" | "processAutoRenderQueueRef"> & Pick<StudioPlaybackActions, "stop">;
@@ -57,7 +58,7 @@ export function useDictionaryRegeneration(model: DictionaryRegenerationActions) 
         if (!take) return;
         completed += 1;
       } catch (error) {
-        failure = (error as Error).message;
+        failure = errorMessage(error);
         break;
       }
     }

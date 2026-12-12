@@ -6,6 +6,7 @@ import { ResettableRangeInput } from "../shared/ResettableRangeInput";
 import { avatarImageUrl } from "../shared/studio-utils";
 import { llmPresets, type DraftCastSettings, type DraftComposerState } from "../studio/types";
 import { DraftPerformanceSettings } from "./DraftPerformanceSettings";
+import { useModelCapabilities } from "../shared/useModelCapabilities";
 import { draftCastSettingsFor } from "./draftCastSettings";
 
 type SetComposer = Dispatch<SetStateAction<DraftComposerState>>;
@@ -33,14 +34,26 @@ export function DraftCastPicker({ characters, selectedIds, onToggle }: { charact
   );
 }
 
-const options: { label: string; checked: (value: DraftCastSettings) => boolean; patch: (checked: boolean) => Partial<DraftCastSettings> }[] = [
-  { label: "表情EMOJIを使う", checked: (value) => value.emojiExpressions, patch: (checked) => ({ emojiExpressions: checked }) },
+type CastOption = { label: string; checked: (value: DraftCastSettings) => boolean; patch: (checked: boolean) => Partial<DraftCastSettings> };
+
+const emojiOption: CastOption = { label: "表情EMOJIを使う", checked: (value) => value.emojiExpressions, patch: (checked) => ({ emojiExpressions: checked }) };
+const tagOptions: CastOption[] = [
+  { label: "表情タグを使う", checked: (value) => value.tagExpressions, patch: (checked) => ({ tagExpressions: checked }) },
+  { label: "音タグを使う", checked: (value) => value.soundTags, patch: (checked) => ({ soundTags: checked }) },
+  { label: "範囲タグを使う", checked: (value) => value.scopeTags, patch: (checked) => ({ scopeTags: checked }) },
+];
+
+const otherOptions: CastOption[] = [
   { label: "フィラーを多めに入れる", checked: (value) => value.fillerRichness, patch: (checked) => ({ fillerRichness: checked }) },
   { label: "メインキャスト", checked: (value) => value.appearancePriority === "main", patch: (checked) => ({ appearancePriority: checked ? "main" : "standard" }) },
   { label: "サブキャスト", checked: (value) => value.appearancePriority === "supporting", patch: (checked) => ({ appearancePriority: checked ? "supporting" : "standard" }) },
 ];
 
-export function CastSettingsTable({ characters, settings, onChange, showPriority = true }: { characters: Character[]; settings: Record<string, DraftCastSettings>; onChange: (characterId: string, patch: Partial<DraftCastSettings>) => void; showPriority?: boolean }) {
+export function CastSettingsTable({ characters, settings, onChange, showPriority = true, tagKinds = true }: { characters: Character[]; settings: Record<string, DraftCastSettings>; onChange: (characterId: string, patch: Partial<DraftCastSettings>) => void; showPriority?: boolean; tagKinds?: boolean }) {
+  const { expressionControl } = useModelCapabilities();
+  const expressionOptions = expressionControl === "tags" ? (tagKinds ? tagOptions : tagOptions.slice(0, 1)) : [emojiOption];
+  // Without the priority rows only the expression rows and the filler row remain.
+  const options = [...expressionOptions, ...(showPriority ? otherOptions : otherOptions.slice(0, 1))];
   return (
     <div className="draft-cast-settings-table-wrap">
       <table className="draft-cast-settings-table">
@@ -56,7 +69,7 @@ export function CastSettingsTable({ characters, settings, onChange, showPriority
           </tr>
         </thead>
         <tbody>
-          {(showPriority ? options : options.slice(0, 2)).map((option) => (
+          {options.map((option) => (
             <tr key={option.label}>
               <th scope="row">{option.label}</th>
               {characters.map((character) => {

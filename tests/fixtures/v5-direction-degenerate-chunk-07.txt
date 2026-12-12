@@ -1,0 +1,11 @@
+{
+  "records": [
+    {"line": "L181", "tags": "curious@line_start", "base": "curious", "rate":      
+  "L181|base=curious|rate=1.0|gap=0.7|direction=興味津々で|tags=curious@line_start",
+  "gap":  
+  "L182|base=smug|rate=1.05|gap=0.7|direction=ニヤリと笑って|tags=smug@line_start",
+  "direction": "ニヤリと笑って",
+  "cue": "L182"
+}
+]
+}

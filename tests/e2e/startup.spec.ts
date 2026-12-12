@@ -25,7 +25,7 @@ test("opens the development style guide and its live token audit", async ({ page
   await expect(page.getByRole("heading", { name: "フォーム" })).toBeVisible();
   await expect(page.getByLabel("話者")).toHaveValue("aoi");
   await expect(page.getByLabel("話者")).toHaveCSS("border-radius", "16px");
-  await expect(page.getByLabel("話し方")).toHaveCSS("border-radius", "16px");
+  await expect(page.getByLabel("話し方", { exact: true })).toHaveCSS("border-radius", "16px");
   await expect(page.getByLabel("自動生成を有効にする")).toBeChecked();
   await expect(page.getByLabel("自動生成を有効にする")).toHaveCSS("appearance", "none");
   await expect(page.getByLabel("バランス")).toHaveCSS("border-radius", "50%");
@@ -44,6 +44,10 @@ test("opens the development style guide and its live token audit", async ({ page
   await expect(lineInsert).toHaveCSS("background-color", "rgb(119, 114, 176)");
   await aiInsert.hover();
   await expect(aiInsert).toHaveCSS("background-color", "rgb(80, 135, 129)");
+  await expect(page.getByRole("heading", { name: "表情パレットの部品" })).toBeVisible();
+  await expect(page.getByRole("tablist", { name: "見本のタブ" }).getByRole("tab")).toHaveCount(3);
+  await expect(page.getByTestId("expression-tag-palette").getByRole("button", { name: "落ち着いて" })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "見本の検索" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "トークン未使用のCSS値" })).toBeVisible();
   await expect(page.getByRole("table")).toBeVisible();
   await page.getByRole("button", { name: "アプリへ戻る" }).click();

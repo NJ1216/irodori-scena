@@ -1,0 +1,1550 @@
+{
+ "30min": {
+  "job": "ai_job_2aca2b8c9db1",
+  "plannedDevelopments": 16,
+  "completed": [
+   "D1.2",
+   "D2.1",
+   "D2.2",
+   "D3.2",
+   "D5.1",
+   "D5.2",
+   "D6.1",
+   "D7.2",
+   "D8.1",
+   "D8.2"
+  ],
+  "finalizedIncomplete": [
+   "D1.1",
+   "D3.1",
+   "D4.1",
+   "D4.2",
+   "D6.2",
+   "D7.1"
+  ],
+  "calls": [
+   {
+    "call": 1,
+    "sources": [
+     "D1.1"
+    ],
+    "reported": [],
+    "finish": "stop",
+    "targets": {
+     "D1.1": 320
+    },
+    "requested": 320,
+    "rawSources": [
+     "D1.1"
+    ],
+    "new": {
+     "D1.1": 271
+    },
+    "kept": 8,
+    "discarded": 0,
+    "accepted": 271
+   },
+   {
+    "call": 2,
+    "sources": [
+     "D1.1"
+    ],
+    "reported": [],
+    "finish": "degeneration_stop",
+    "targets": {
+     "D1.1": 80
+    },
+    "requested": 80,
+    "rawSources": [
+     "D1.1"
+    ],
+    "new": {
+     "D1.1": 162
+    },
+    "kept": 3,
+    "discarded": 0,
+    "accepted": 162
+   },
+   {
+    "call": 3,
+    "sources": [
+     "D1.2"
+    ],
+    "reported": [],
+    "finish": "stop",
+    "targets": {
+     "D1.2": 586
+    },
+    "requested": 586,
+    "rawSources": [
+     "D1.2"
+    ],
+    "new": {
+     "D1.2": 425
+    },
+    "kept": 14,
+    "discarded": 0,
+    "accepted": 425
+   },
+   {
+    "call": 4,
+    "sources": [
+     "D1.2"
+    ],
+    "reported": [
+     "D1.2"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D1.2": 161
+    },
+    "requested": 161,
+    "rawSources": [
+     "D1.2"
+    ],
+    "new": {
+     "D1.2": 194
+    },
+    "kept": 5,
+    "discarded": 0,
+    "accepted": 194
+   },
+   {
+    "call": 5,
+    "sources": [
+     "D2.1",
+     "D2.2"
+    ],
+    "reported": [],
+    "finish": "degeneration_stop",
+    "targets": {
+     "D2.1": 586,
+     "D2.2": 586
+    },
+    "requested": 1172,
+    "rawSources": [
+     "D2.1"
+    ],
+    "new": {
+     "D2.1": 137
+    },
+    "kept": 4,
+    "discarded": 0,
+    "accepted": 137
+   },
+   {
+    "call": 6,
+    "sources": [
+     "D2.1"
+    ],
+    "reported": [
+     "D2.1"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D2.1": 449
+    },
+    "requested": 449,
+    "rawSources": [
+     "D2.1"
+    ],
+    "new": {
+     "D2.1": 404
+    },
+    "kept": 13,
+    "discarded": 0,
+    "accepted": 404
+   },
+   {
+    "call": 7,
+    "sources": [
+     "D2.2"
+    ],
+    "reported": [
+     "D2.2"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D2.2": 586
+    },
+    "requested": 586,
+    "rawSources": [
+     "D2.2"
+    ],
+    "new": {
+     "D2.2": 487
+    },
+    "kept": 18,
+    "discarded": 0,
+    "accepted": 487
+   },
+   {
+    "call": 8,
+    "sources": [
+     "D3.1",
+     "D3.2",
+     "D4.1"
+    ],
+    "reported": [
+     "D3.2"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D3.1": 586,
+     "D3.2": 586,
+     "D4.1": 586
+    },
+    "requested": 1758,
+    "rawSources": [
+     "D3.1",
+     "D3.2",
+     "D4.1"
+    ],
+    "new": {
+     "D3.1": 116,
+     "D3.2": 258,
+     "D4.1": 178
+    },
+    "kept": 18,
+    "discarded": 0,
+    "accepted": 552
+   },
+   {
+    "call": 9,
+    "sources": [
+     "D4.1"
+    ],
+    "reported": [],
+    "finish": "stop",
+    "targets": {
+     "D4.1": 460
+    },
+    "requested": 460,
+    "rawSources": [
+     "D4.1"
+    ],
+    "new": {
+     "D4.1": 493
+    },
+    "kept": 16,
+    "discarded": 1,
+    "accepted": 493
+   },
+   {
+    "call": 10,
+    "sources": [
+     "D4.2"
+    ],
+    "reported": [],
+    "finish": "stop",
+    "targets": {
+     "D4.2": 653
+    },
+    "requested": 653,
+    "rawSources": [
+     "D4.2"
+    ],
+    "new": {
+     "D4.2": 781
+    },
+    "kept": 22,
+    "discarded": 0,
+    "accepted": 781
+   },
+   {
+    "call": 11,
+    "sources": [
+     "D5.1"
+    ],
+    "reported": [
+     "D5.1"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D5.1": 634
+    },
+    "requested": 634,
+    "rawSources": [
+     "D5.1"
+    ],
+    "new": {
+     "D5.1": 552
+    },
+    "kept": 15,
+    "discarded": 0,
+    "accepted": 552
+   },
+   {
+    "call": 12,
+    "sources": [
+     "D5.2",
+     "D6.1"
+    ],
+    "reported": [
+     "D5.2",
+     "D6.1"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D5.2": 659,
+     "D6.1": 658
+    },
+    "requested": 1317,
+    "rawSources": [
+     "D5.2",
+     "D6.1"
+    ],
+    "new": {
+     "D5.2": 345,
+     "D6.1": 321
+    },
+    "kept": 22,
+    "discarded": 2,
+    "accepted": 666
+   },
+   {
+    "call": 13,
+    "sources": [
+     "D6.2"
+    ],
+    "reported": [],
+    "finish": "stop",
+    "targets": {
+     "D6.2": 837
+    },
+    "requested": 837,
+    "rawSources": [
+     "D6.2"
+    ],
+    "new": {
+     "D6.2": 460
+    },
+    "kept": 14,
+    "discarded": 0,
+    "accepted": 460
+   },
+   {
+    "call": 14,
+    "sources": [
+     "D6.2"
+    ],
+    "reported": [],
+    "finish": "degeneration_stop",
+    "targets": {
+     "D6.2": 193
+    },
+    "requested": 193,
+    "rawSources": [
+     "D6.2"
+    ],
+    "new": {
+     "D6.2": 323
+    },
+    "kept": 6,
+    "discarded": 0,
+    "accepted": 323
+   },
+   {
+    "call": 15,
+    "sources": [
+     "D7.1"
+    ],
+    "reported": [],
+    "finish": "stop",
+    "targets": {
+     "D7.1": 870
+    },
+    "requested": 870,
+    "rawSources": [
+     "D7.1"
+    ],
+    "new": {
+     "D7.1": 465
+    },
+    "kept": 11,
+    "discarded": 0,
+    "accepted": 465
+   },
+   {
+    "call": 16,
+    "sources": [
+     "D7.1"
+    ],
+    "reported": [],
+    "finish": "degeneration_stop",
+    "targets": {
+     "D7.1": 200
+    },
+    "requested": 200,
+    "rawSources": [
+     "D7.1"
+    ],
+    "new": {
+     "D7.1": 184
+    },
+    "kept": 6,
+    "discarded": 0,
+    "accepted": 184
+   },
+   {
+    "call": 17,
+    "sources": [
+     "D7.2"
+    ],
+    "reported": [
+     "D7.2"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D7.2": 900
+    },
+    "requested": 900,
+    "rawSources": [
+     "D7.2"
+    ],
+    "new": {
+     "D7.2": 684
+    },
+    "kept": 17,
+    "discarded": 0,
+    "accepted": 684
+   },
+   {
+    "call": 18,
+    "sources": [
+     "D8.1"
+    ],
+    "reported": [
+     "D8.1"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D8.1": 900
+    },
+    "requested": 900,
+    "rawSources": [
+     "D8.1"
+    ],
+    "new": {
+     "D8.1": 387
+    },
+    "kept": 10,
+    "discarded": 0,
+    "accepted": 387
+   },
+   {
+    "call": 19,
+    "sources": [
+     "D8.2"
+    ],
+    "reported": [
+     "D8.2"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D8.2": 600
+    },
+    "requested": 600,
+    "rawSources": [
+     "D8.2"
+    ],
+    "new": {
+     "D8.2": 370
+    },
+    "kept": 10,
+    "discarded": 0,
+    "accepted": 370
+   }
+  ]
+ },
+ "60min": {
+  "job": "ai_job_3b8b35164bb1",
+  "plannedDevelopments": 46,
+  "completed": [
+   "D1.1",
+   "D1.2",
+   "D1.3",
+   "D1.6",
+   "D2.1",
+   "D2.3",
+   "D2.4",
+   "D2.6",
+   "D3.2",
+   "D3.4",
+   "D3.5",
+   "D3.6",
+   "D4.1",
+   "D4.4",
+   "D4.5",
+   "D4.6",
+   "D5.1",
+   "D5.3",
+   "D5.5",
+   "D6.1",
+   "D5.6",
+   "D6.2",
+   "D6.3",
+   "D6.4",
+   "D6.5",
+   "D6.6",
+   "D7.1",
+   "D7.2",
+   "D7.3",
+   "D7.4",
+   "D7.5",
+   "D8.2",
+   "D8.1",
+   "D8.3",
+   "D8.4",
+   "D8.5"
+  ],
+  "finalizedIncomplete": [
+   "D1.4",
+   "D1.5",
+   "D2.2",
+   "D2.5",
+   "D3.1",
+   "D3.3",
+   "D4.2",
+   "D4.3",
+   "D5.2",
+   "D5.4"
+  ],
+  "calls": [
+   {
+    "call": 1,
+    "sources": [
+     "D1.1"
+    ],
+    "reported": [
+     "D1.1"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D1.1": 320
+    },
+    "requested": 320,
+    "rawSources": [
+     "D1.1"
+    ],
+    "new": {
+     "D1.1": 267
+    },
+    "kept": 8,
+    "discarded": 0,
+    "accepted": 267
+   },
+   {
+    "call": 2,
+    "sources": [
+     "D1.2",
+     "D1.3"
+    ],
+    "reported": [
+     "D1.2",
+     "D1.3"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D1.2": 391,
+     "D1.3": 391
+    },
+    "requested": 782,
+    "rawSources": [
+     "D1.2",
+     "D1.3"
+    ],
+    "new": {
+     "D1.2": 158,
+     "D1.3": 165
+    },
+    "kept": 10,
+    "discarded": 0,
+    "accepted": 323
+   },
+   {
+    "call": 3,
+    "sources": [
+     "D1.4",
+     "D1.5",
+     "D1.6"
+    ],
+    "reported": [
+     "D1.6"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D1.4": 399,
+     "D1.5": 399,
+     "D1.6": 399
+    },
+    "requested": 1197,
+    "rawSources": [
+     "D1.4",
+     "D1.5",
+     "D1.6"
+    ],
+    "new": {
+     "D1.4": 196,
+     "D1.5": 265,
+     "D1.6": 186
+    },
+    "kept": 15,
+    "discarded": 0,
+    "accepted": 647
+   },
+   {
+    "call": 4,
+    "sources": [
+     "D2.1"
+    ],
+    "reported": [
+     "D2.1"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D2.1": 415
+    },
+    "requested": 415,
+    "rawSources": [
+     "D2.1"
+    ],
+    "new": {
+     "D2.1": 458
+    },
+    "kept": 10,
+    "discarded": 0,
+    "accepted": 458
+   },
+   {
+    "call": 5,
+    "sources": [
+     "D2.2",
+     "D2.3"
+    ],
+    "reported": [
+     "D2.3"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D2.2": 414,
+     "D2.3": 414
+    },
+    "requested": 828,
+    "rawSources": [
+     "D2.2",
+     "D2.3"
+    ],
+    "new": {
+     "D2.2": 264,
+     "D2.3": 267
+    },
+    "kept": 14,
+    "discarded": 0,
+    "accepted": 531
+   },
+   {
+    "call": 6,
+    "sources": [
+     "D2.4"
+    ],
+    "reported": [
+     "D2.4"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D2.4": 422
+    },
+    "requested": 422,
+    "rawSources": [
+     "D2.4"
+    ],
+    "new": {
+     "D2.4": 434
+    },
+    "kept": 11,
+    "discarded": 0,
+    "accepted": 434
+   },
+   {
+    "call": 7,
+    "sources": [
+     "D2.5",
+     "D2.6"
+    ],
+    "reported": [
+     "D2.6"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D2.5": 421,
+     "D2.6": 421
+    },
+    "requested": 842,
+    "rawSources": [
+     "D2.5",
+     "D2.6"
+    ],
+    "new": {
+     "D2.5": 319,
+     "D2.6": 344
+    },
+    "kept": 22,
+    "discarded": 0,
+    "accepted": 663
+   },
+   {
+    "call": 8,
+    "sources": [
+     "D3.1"
+    ],
+    "reported": [],
+    "finish": "stop",
+    "targets": {
+     "D3.1": 423
+    },
+    "requested": 423,
+    "rawSources": [
+     "D3.1"
+    ],
+    "new": {
+     "D3.1": 353
+    },
+    "kept": 12,
+    "discarded": 0,
+    "accepted": 353
+   },
+   {
+    "call": 9,
+    "sources": [
+     "D3.1"
+    ],
+    "reported": [],
+    "finish": "stop",
+    "targets": {
+     "D3.1": 87
+    },
+    "requested": 87,
+    "rawSources": [
+     "D3.1"
+    ],
+    "new": {
+     "D3.1": 147
+    },
+    "kept": 3,
+    "discarded": 0,
+    "accepted": 147
+   },
+   {
+    "call": 10,
+    "sources": [
+     "D3.2"
+    ],
+    "reported": [
+     "D3.2"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D3.2": 424
+    },
+    "requested": 424,
+    "rawSources": [
+     "D3.2"
+    ],
+    "new": {
+     "D3.2": 422
+    },
+    "kept": 13,
+    "discarded": 0,
+    "accepted": 422
+   },
+   {
+    "call": 11,
+    "sources": [
+     "D3.3",
+     "D3.4"
+    ],
+    "reported": [
+     "D3.4"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D3.3": 426,
+     "D3.4": 426
+    },
+    "requested": 852,
+    "rawSources": [
+     "D3.3",
+     "D3.4"
+    ],
+    "new": {
+     "D3.3": 368,
+     "D3.4": 275
+    },
+    "kept": 18,
+    "discarded": 0,
+    "accepted": 643
+   },
+   {
+    "call": 12,
+    "sources": [
+     "D3.5"
+    ],
+    "reported": [
+     "D3.5"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D3.5": 435
+    },
+    "requested": 435,
+    "rawSources": [
+     "D3.5"
+    ],
+    "new": {
+     "D3.5": 543
+    },
+    "kept": 14,
+    "discarded": 0,
+    "accepted": 543
+   },
+   {
+    "call": 13,
+    "sources": [
+     "D3.6",
+     "D4.1"
+    ],
+    "reported": [
+     "D3.6"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D3.6": 429,
+     "D4.1": 645
+    },
+    "requested": 1074,
+    "rawSources": [
+     "D3.6",
+     "D4.1"
+    ],
+    "new": {
+     "D3.6": 150,
+     "D4.1": 415
+    },
+    "kept": 16,
+    "discarded": 0,
+    "accepted": 565
+   },
+   {
+    "call": 14,
+    "sources": [
+     "D4.1"
+    ],
+    "reported": [
+     "D4.1"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D4.1": 189
+    },
+    "requested": 189,
+    "rawSources": [
+     "D4.1"
+    ],
+    "new": {
+     "D4.1": 5
+    },
+    "kept": 1,
+    "discarded": 5,
+    "accepted": 5
+   },
+   {
+    "call": 15,
+    "sources": [
+     "D4.2"
+    ],
+    "reported": [],
+    "finish": "stop",
+    "targets": {
+     "D4.2": 443
+    },
+    "requested": 443,
+    "rawSources": [
+     "D4.2"
+    ],
+    "new": {
+     "D4.2": 297
+    },
+    "kept": 14,
+    "discarded": 0,
+    "accepted": 297
+   },
+   {
+    "call": 16,
+    "sources": [
+     "D4.2"
+    ],
+    "reported": [],
+    "finish": "degeneration_stop",
+    "targets": {
+     "D4.2": 104
+    },
+    "requested": 104,
+    "rawSources": [
+     "D4.2"
+    ],
+    "new": {
+     "D4.2": 103
+    },
+    "kept": 3,
+    "discarded": 0,
+    "accepted": 103
+   },
+   {
+    "call": 17,
+    "sources": [
+     "D4.3"
+    ],
+    "reported": [],
+    "finish": "degeneration_stop",
+    "targets": {
+     "D4.3": 439
+    },
+    "requested": 439,
+    "rawSources": [
+     "D4.3"
+    ],
+    "new": {
+     "D4.3": 491
+    },
+    "kept": 14,
+    "discarded": 0,
+    "accepted": 491
+   },
+   {
+    "call": 18,
+    "sources": [
+     "D4.4"
+    ],
+    "reported": [
+     "D4.4"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D4.4": 437
+    },
+    "requested": 437,
+    "rawSources": [
+     "D4.4"
+    ],
+    "new": {
+     "D4.4": 553
+    },
+    "kept": 14,
+    "discarded": 0,
+    "accepted": 553
+   },
+   {
+    "call": 19,
+    "sources": [
+     "D4.5",
+     "D4.6"
+    ],
+    "reported": [],
+    "finish": "stop",
+    "targets": {
+     "D4.5": 427,
+     "D4.6": 427
+    },
+    "requested": 854,
+    "rawSources": [
+     "D4.5",
+     "D4.6"
+    ],
+    "new": {
+     "D4.5": 40
+    },
+    "kept": 3,
+    "discarded": 15,
+    "accepted": 40
+   },
+   {
+    "call": 20,
+    "sources": [
+     "D4.5"
+    ],
+    "reported": [
+     "D4.5"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D4.5": 383
+    },
+    "requested": 383,
+    "rawSources": [
+     "D4.5"
+    ],
+    "new": {
+     "D4.5": 44
+    },
+    "kept": 1,
+    "discarded": 11,
+    "accepted": 44
+   },
+   {
+    "call": 21,
+    "sources": [
+     "D4.6"
+    ],
+    "reported": [
+     "D4.6"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D4.6": 442
+    },
+    "requested": 442,
+    "rawSources": [
+     "D4.6"
+    ],
+    "new": {
+     "D4.6": 452
+    },
+    "kept": 11,
+    "discarded": 2,
+    "accepted": 452
+   },
+   {
+    "call": 22,
+    "sources": [
+     "D5.1"
+    ],
+    "reported": [
+     "D5.1"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D5.1": 268
+    },
+    "requested": 268,
+    "rawSources": [
+     "D5.1"
+    ],
+    "new": {
+     "D5.1": 280
+    },
+    "kept": 8,
+    "discarded": 0,
+    "accepted": 280
+   },
+   {
+    "call": 23,
+    "sources": [
+     "D5.2",
+     "D5.3"
+    ],
+    "reported": [
+     "D5.3"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D5.2": 445,
+     "D5.3": 445
+    },
+    "requested": 890,
+    "rawSources": [
+     "D5.2",
+     "D5.3"
+    ],
+    "new": {
+     "D5.2": 500,
+     "D5.3": 467
+    },
+    "kept": 25,
+    "discarded": 0,
+    "accepted": 967
+   },
+   {
+    "call": 24,
+    "sources": [
+     "D5.4"
+    ],
+    "reported": [],
+    "finish": "stop",
+    "targets": {
+     "D5.4": 446
+    },
+    "requested": 446,
+    "rawSources": [
+     "D5.4"
+    ],
+    "new": {},
+    "kept": 0,
+    "discarded": 10,
+    "accepted": 0
+   },
+   {
+    "call": 25,
+    "sources": [
+     "D5.5"
+    ],
+    "reported": [
+     "D5.5"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D5.5": 471
+    },
+    "requested": 471,
+    "rawSources": [
+     "D5.5"
+    ],
+    "new": {
+     "D5.5": 289
+    },
+    "kept": 6,
+    "discarded": 0,
+    "accepted": 289
+   },
+   {
+    "call": 26,
+    "sources": [
+     "D5.6",
+     "D6.1"
+    ],
+    "reported": [
+     "D6.1"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D5.6": 484,
+     "D6.1": 484
+    },
+    "requested": 968,
+    "rawSources": [
+     "D5.6",
+     "D6.1"
+    ],
+    "new": {
+     "D6.1": 364
+    },
+    "kept": 10,
+    "discarded": 3,
+    "accepted": 364
+   },
+   {
+    "call": 27,
+    "sources": [
+     "D5.6"
+    ],
+    "reported": [
+     "D5.6"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D5.6": 492
+    },
+    "requested": 492,
+    "rawSources": [
+     "D5.6"
+    ],
+    "new": {
+     "D5.6": 358
+    },
+    "kept": 10,
+    "discarded": 0,
+    "accepted": 358
+   },
+   {
+    "call": 28,
+    "sources": [
+     "D6.2",
+     "D6.3"
+    ],
+    "reported": [],
+    "finish": "degeneration_stop",
+    "targets": {
+     "D6.2": 499,
+     "D6.3": 499
+    },
+    "requested": 998,
+    "rawSources": [
+     "D6.2"
+    ],
+    "new": {
+     "D6.2": 288
+    },
+    "kept": 8,
+    "discarded": 0,
+    "accepted": 288
+   },
+   {
+    "call": 29,
+    "sources": [
+     "D6.2"
+    ],
+    "reported": [
+     "D6.2"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D6.2": 131
+    },
+    "requested": 131,
+    "rawSources": [
+     "D6.2"
+    ],
+    "new": {
+     "D6.2": 147
+    },
+    "kept": 4,
+    "discarded": 0,
+    "accepted": 147
+   },
+   {
+    "call": 30,
+    "sources": [
+     "D6.3"
+    ],
+    "reported": [
+     "D6.3"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D6.3": 507
+    },
+    "requested": 507,
+    "rawSources": [
+     "D6.3"
+    ],
+    "new": {
+     "D6.3": 343
+    },
+    "kept": 10,
+    "discarded": 1,
+    "accepted": 343
+   },
+   {
+    "call": 31,
+    "sources": [
+     "D6.4"
+    ],
+    "reported": [
+     "D6.4"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D6.4": 521
+    },
+    "requested": 521,
+    "rawSources": [
+     "D6.4"
+    ],
+    "new": {
+     "D6.4": 360
+    },
+    "kept": 11,
+    "discarded": 4,
+    "accepted": 360
+   },
+   {
+    "call": 32,
+    "sources": [
+     "D6.5"
+    ],
+    "reported": [
+     "D6.5"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D6.5": 536
+    },
+    "requested": 536,
+    "rawSources": [
+     "D6.5"
+    ],
+    "new": {
+     "D6.5": 45
+    },
+    "kept": 2,
+    "discarded": 14,
+    "accepted": 45
+   },
+   {
+    "call": 33,
+    "sources": [
+     "D6.6"
+    ],
+    "reported": [
+     "D6.6"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D6.6": 583
+    },
+    "requested": 583,
+    "rawSources": [
+     "D6.6"
+    ],
+    "new": {
+     "D6.6": 444
+    },
+    "kept": 10,
+    "discarded": 1,
+    "accepted": 444
+   },
+   {
+    "call": 34,
+    "sources": [
+     "D7.1"
+    ],
+    "reported": [
+     "D7.1"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D7.1": 900
+    },
+    "requested": 900,
+    "rawSources": [
+     "D7.1"
+    ],
+    "new": {
+     "D7.1": 106
+    },
+    "kept": 3,
+    "discarded": 15,
+    "accepted": 106
+   },
+   {
+    "call": 35,
+    "sources": [
+     "D7.2"
+    ],
+    "reported": [],
+    "finish": "degeneration_stop",
+    "targets": {
+     "D7.2": 705
+    },
+    "requested": 705,
+    "rawSources": [
+     "D7.2"
+    ],
+    "new": {
+     "D7.2": 37
+    },
+    "kept": 2,
+    "discarded": 10,
+    "accepted": 37
+   },
+   {
+    "call": 36,
+    "sources": [
+     "D7.2"
+    ],
+    "reported": [
+     "D7.2"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D7.2": 641
+    },
+    "requested": 641,
+    "rawSources": [
+     "D7.2"
+    ],
+    "new": {},
+    "kept": 0,
+    "discarded": 10,
+    "accepted": 0
+   },
+   {
+    "call": 37,
+    "sources": [
+     "D7.3"
+    ],
+    "reported": [
+     "D7.3"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D7.3": 801
+    },
+    "requested": 801,
+    "rawSources": [
+     "D7.3"
+    ],
+    "new": {
+     "D7.3": 11
+    },
+    "kept": 1,
+    "discarded": 21,
+    "accepted": 11
+   },
+   {
+    "call": 38,
+    "sources": [
+     "D7.4"
+    ],
+    "reported": [
+     "D7.4"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D7.4": 900
+    },
+    "requested": 900,
+    "rawSources": [
+     "D7.4"
+    ],
+    "new": {
+     "D7.4": 414
+    },
+    "kept": 11,
+    "discarded": 1,
+    "accepted": 414
+   },
+   {
+    "call": 39,
+    "sources": [
+     "D7.5"
+    ],
+    "reported": [
+     "D7.5"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D7.5": 900
+    },
+    "requested": 900,
+    "rawSources": [
+     "D7.5"
+    ],
+    "new": {
+     "D7.5": 205
+    },
+    "kept": 7,
+    "discarded": 0,
+    "accepted": 205
+   },
+   {
+    "call": 40,
+    "sources": [
+     "D8.1",
+     "D8.2"
+    ],
+    "reported": [
+     "D8.2"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D8.1": 900,
+     "D8.2": 900
+    },
+    "requested": 1800,
+    "rawSources": [
+     "D8.1",
+     "D8.2"
+    ],
+    "new": {
+     "D8.2": 160
+    },
+    "kept": 4,
+    "discarded": 21,
+    "accepted": 160
+   },
+   {
+    "call": 41,
+    "sources": [
+     "D8.1"
+    ],
+    "reported": [
+     "D8.1"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D8.1": 900
+    },
+    "requested": 900,
+    "rawSources": [
+     "D8.1"
+    ],
+    "new": {
+     "D8.1": 38
+    },
+    "kept": 1,
+    "discarded": 7,
+    "accepted": 38
+   },
+   {
+    "call": 42,
+    "sources": [
+     "D8.3"
+    ],
+    "reported": [
+     "D8.3"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D8.3": 900
+    },
+    "requested": 900,
+    "rawSources": [
+     "D8.3"
+    ],
+    "new": {
+     "D8.3": 20
+    },
+    "kept": 1,
+    "discarded": 7,
+    "accepted": 20
+   },
+   {
+    "call": 43,
+    "sources": [
+     "D8.4"
+    ],
+    "reported": [
+     "D8.4"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D8.4": 900
+    },
+    "requested": 900,
+    "rawSources": [
+     "D8.4"
+    ],
+    "new": {
+     "D8.4": 316
+    },
+    "kept": 8,
+    "discarded": 0,
+    "accepted": 316
+   },
+   {
+    "call": 44,
+    "sources": [
+     "D8.5"
+    ],
+    "reported": [
+     "D8.5"
+    ],
+    "finish": "stop",
+    "targets": {
+     "D8.5": 600
+    },
+    "requested": 600,
+    "rawSources": [
+     "D8.5"
+    ],
+    "new": {
+     "D8.5": 189
+    },
+    "kept": 7,
+    "discarded": 10,
+    "accepted": 189
+   }
+  ]
+ }
+}

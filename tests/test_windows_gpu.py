@@ -13,6 +13,19 @@ class WindowsGpuTests(unittest.TestCase):
         self.assertEqual(_select_nvml_snapshot([(125, 200, 100), (-4, 10, 200)]), (100, (100, 100)))
         self.assertIsNone(_select_nvml_snapshot([(float("nan"), 0, 100), (10, 0, 0)]))
 
+    def test_nvidia_vram_total_is_the_largest_installed_device(self):
+        from server.modules import windows_gpu
+
+        def memory_info(handle, reference):
+            reference._obj.total = handle
+            return 0
+
+        library = type("Library", (), {"nvmlDeviceGetMemoryInfo": staticmethod(memory_info)})
+        with patch.object(windows_gpu, "_nvml_devices", return_value=(library, [6 * 1024**3, 8 * 1024**3, 0])):
+            self.assertEqual(windows_gpu.nvidia_vram_total_bytes(), 8 * 1024**3)
+        with patch.object(windows_gpu, "_nvml_devices", return_value=(library, [])):
+            self.assertIsNone(windows_gpu.nvidia_vram_total_bytes())
+
     def test_windows_uses_cached_nvidia_sample_without_ioreg(self):
         targets = []
 

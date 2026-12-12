@@ -3,23 +3,23 @@
 from __future__ import annotations
 
 from server.app_deps import json, re, Any
+from server.modules.dialogue_text_hygiene import strip_invisible_characters, strip_reasoning_wrappers
+from server.modules.json_scanning import loads_or_none, whole_fence_content
+from server.modules.llm_tag_policy import direction_prose
 from server.modules.llm_transport_wrappers import unwrap_harmony_final
 from server.registry import deps
 
 
 def _text(value: object) -> str:
-    text = str(value or "").replace("\r\n", "\n").replace("\ufeff", "").strip()
+    text = strip_invisible_characters(strip_reasoning_wrappers(value)).replace("\r\n", "\n").strip()
     text = unwrap_harmony_final(text)
-    fenced = re.fullmatch(r"```(?:json|text|markdown)?\s*(.*?)\s*```", text, re.DOTALL | re.IGNORECASE)
-    return fenced.group(1).strip() if fenced else text
+    fenced = whole_fence_content(text, ("json", "text", "markdown"))
+    return text if fenced is None else fenced.strip()
 
 
 def _json_or_text(value: object, key: str | None = None) -> str:
     text = _text(value)
-    try:
-        parsed = json.loads(text)
-    except (TypeError, ValueError):
-        return text
+    parsed = loads_or_none(text)
     if key and isinstance(parsed, dict) and isinstance(parsed.get(key), str):
         return _text(parsed[key])
     if isinstance(parsed, list) and all(isinstance(item, str) for item in parsed):
@@ -29,25 +29,23 @@ def _json_or_text(value: object, key: str | None = None) -> str:
 
 def _lines(value: object, key: str | None = None) -> list[str]:
     bullet = r"(?:[-*•・]|[0-9０-９]+[.)．、]|[（(][0-9０-９]+[）)])\s*"
+    # Bold markers go first: removing a bullet first would eat one star of a leading "**label**".
     return [
-        re.sub(rf"^\s*{bullet}", "", line).strip().replace("**", "")
+        re.sub(rf"^\s*{bullet}", "", line.replace("**", "")).strip()
         for line in _json_or_text(value, key).splitlines()
         if line.strip()
     ]
 
 
 def _accepted_tts_caption(value: object) -> str:
-    caption = deps.strip_draft_emojis(str(value or "")).strip()
+    caption = direction_prose(deps.strip_draft_emojis(str(value or "")), "emoji").strip()
     return "" if deps.prohibited_negative_tts_caption_reason(caption) else caption
 
 
 def normalize_suggested_theme(raw: object) -> str | None:
     """Remove transport wrappers without rewriting the model's creative brief."""
     text = _text(raw)
-    try:
-        parsed = json.loads(text)
-    except (TypeError, ValueError):
-        parsed = None
+    parsed = loads_or_none(text)
     if isinstance(parsed, str):
         text = _text(parsed)
     elif isinstance(parsed, dict):
@@ -61,10 +59,7 @@ def normalize_suggested_theme(raw: object) -> str | None:
 
 def parse_instruction(raw: object) -> str | None:
     text = _text(raw)
-    try:
-        parsed = json.loads(text)
-    except (TypeError, ValueError):
-        parsed = None
+    parsed = loads_or_none(text)
     if isinstance(parsed, str):
         return parsed.strip() or None
     if isinstance(parsed, dict) and isinstance(parsed.get("instruction"), str):
@@ -80,8 +75,9 @@ def parse_instruction(raw: object) -> str | None:
     return lines[0] if len(lines) == 1 and "|" not in lines[0] else None
 
 
-def parse_voice_design(raw: object) -> dict[str, str] | None:
-    return deps.parse_voice_design_response(raw, text=_text, lines=_lines)
+def parse_voice_design(raw: object, labels: frozenset[str] | set[str] | None = None) -> dict[str, str] | None:
+    extra = {} if labels is None else {"labels": labels}
+    return deps.parse_voice_design_response(raw, text=_text, lines=_lines, **extra)
 
 
 def parse_line_annotations(value: str) -> list[dict[str, str]] | None:
@@ -133,10 +129,7 @@ def _json_generated_lines(parsed: object) -> list[dict[str, Any]] | None:
     return list({json.dumps(item, ensure_ascii=False, sort_keys=True): item for item in converted}.values()) or None
 def parse_generated_lines(raw: object) -> list[dict[str, Any]] | None:
     text = _text(raw)
-    try:
-        parsed = json.loads(text)
-    except (TypeError, ValueError):
-        parsed = None
+    parsed = loads_or_none(text)
     json_lines = _json_generated_lines(parsed)
     if json_lines is not None:
         return json_lines

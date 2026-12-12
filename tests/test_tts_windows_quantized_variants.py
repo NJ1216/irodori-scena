@@ -43,7 +43,8 @@ class WindowsQuantizedVariantTests(unittest.TestCase):
             "server.modules.tts_windows_quantized_variants.cuda_compute_capability", return_value=(8, 9)
         ):
             models = {item["repo"]: item for item in tts_catalog()["models"]}
-        for repo in ("Aratako/Irodori-TTS-v4.1-Small", "Aratako/Irodori-TTS-v4-Small", "phasefield-audio/Irodori-TTS-v4.1-Anime", "Aratako/Irodori-TTS-v4-Large"):
+        for repo in ("Aratako/Irodori-TTS-v4.1-Small", "Aratako/Irodori-TTS-v4-Small", "phasefield-audio/Irodori-TTS-v4.1-Anime", "Aratako/Irodori-TTS-v4-Large",
+                     "Aratako/Irodori-TTS-v5-Small"):
             visible = [item for item in models[repo]["variants"] if item["visible"]]
             self.assertEqual([item["precision"] for item in visible], ["W8A16", "FP32", "W8A8", "W4A16", "FP8/BF16", "FP8 Dynamic"])
             self.assertEqual(min(visible, key=lambda item: item["recommendedOrder"])["precision"], "W8A16")
@@ -60,6 +61,48 @@ class WindowsQuantizedVariantTests(unittest.TestCase):
         })
         self.assertEqual({entry["path"] for entry in variant["artifactFiles"]}, set(variant["downloadFiles"]))
         self.assertEqual(variant["computePrecision"], "bf16")
+
+    def test_v5_quantized_variants_follow_the_gpu_matrix_and_recommendation(self) -> None:
+        expectations = {(6, 1): [False] * 5, (7, 5): [True, True, False, False, False],
+                        (8, 6): [True, True, True, False, False], (8, 9): [True] * 5}
+        for capability, available in expectations.items():
+            with self.subTest(capability=capability):
+                variants = windows_quantized_variants("Aratako/Irodori-TTS-v5-Small", capability)
+                self.assertEqual([item["available"] for item in variants], available)
+                self.assertEqual([item["preferred"] for item in variants][0], capability >= (8, 0))
+        for capability, expected in [((7, 5), "FP32"), ((8, 0), "W8A16"), ((12, 0), "W8A16")]:
+            with self.subTest(recommended=capability), patch("server.modules.tts_catalog.sys.platform", "win32"), patch(
+                "server.modules.tts_windows_quantized_variants.cuda_compute_capability", return_value=capability
+            ):
+                model = next(item for item in tts_catalog()["models"] if item["repo"] == "Aratako/Irodori-TTS-v5-Small")
+                available = [item for item in model["variants"] if item["visible"] and item["available"]]
+                self.assertEqual(min(available, key=lambda item: item["recommendedOrder"])["precision"], expected)
+                engines = {tuple(item["supportedEngineIds"]) for item in model["variants"]}
+                self.assertEqual(engines, {tuple(model["supportedEngineIds"])})
+
+    def test_v5_quantized_files_are_pinned_and_hidden_off_windows(self) -> None:
+        variants = windows_quantized_variants("Aratako/Irodori-TTS-v5-Small", (8, 9))
+        self.assertEqual({item["repo"] for item in variants}, {"Aratako/Irodori-TTS-v5-Small-Quantized"})
+        self.assertEqual({item["revision"] for item in variants}, {"7d55569c9b1c54fc2713a4cf93e8d7d21187b3f1"})
+        w8a16 = variants[0]
+        self.assertEqual(w8a16["checkpointFile"], "int8-weight-only/model.safetensors")
+        self.assertEqual(w8a16["computePrecision"], "bf16")
+        self.assertEqual(w8a16["modelSha256"], "8aa5745e21f6271ccbcc70946f5002defa1f9070966b309c54c9e5dd0e68f9ea")
+        artifacts = {entry["path"]: entry["sha256"] for entry in w8a16["artifactFiles"]}
+        self.assertEqual(artifacts, {
+            "int8-weight-only/model.safetensors": "8aa5745e21f6271ccbcc70946f5002defa1f9070966b309c54c9e5dd0e68f9ea",
+            "README.md": "58ee0d4fbd75207b69d511bc91f06860679377b95be4a392f369e2510f284d4e",
+            "tokenizer/tokenizer.json": "49db3a9c8fd42d33e573900414a3533867ba50119853cea8efeca9c451b2d785",
+            "tokenizer/tokenizer_config.json": "f099107fde98d0c2d77a759f0f0212ae941ae2c55251be1f95147e0d0a9dc877",
+        })
+        self.assertEqual(w8a16["sizeBytes"], 1421459076 + 4995 + 6721090 + 928)
+        self.assertEqual([item["quantization"] for item in variants],
+                         ["int8-weight-only", "int8-dynamic", "int4-weight-only", "float8-weight-only", "float8-dynamic"])
+        with patch("server.modules.tts_catalog.sys.platform", "darwin"), patch(
+            "server.modules.tts_windows_quantized_variants.sys.platform", "darwin"
+        ):
+            model = next(item for item in tts_catalog()["models"] if item["repo"] == "Aratako/Irodori-TTS-v5-Small")
+        self.assertEqual([item["precision"] for item in model["variants"] if item["visible"]], ["FP32"])
 
     def test_anime_quantized_files_are_pinned_to_its_existing_revision(self) -> None:
         variants = windows_quantized_variants("phasefield-audio/Irodori-TTS-v4.1-Anime", (8, 9))

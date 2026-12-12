@@ -21,6 +21,8 @@ from typing import Any
 from server.app_deps import HTTPException
 from server.registry import deps
 from server.modules.llm_runtime_binding import serialized, require_load_available
+from server.modules.value_checks import is_int
+from server.modules.omlx_hot_cache import decide_hot_cache, hot_cache_needs_restart
 
 RUNTIME_LOCK = threading.RLock()
 RUNTIME_PROCESS: subprocess.Popen[str] | None = None
@@ -30,8 +32,10 @@ RUNTIME_ERROR: str | None = None
 RUNTIME_API_KEY = ""
 RUNTIME_MEMORY_GUARD = "safe"
 RUNTIME_ID: str | None = None
+RUNTIME_SIZED_MODEL: str | None = None  # oMLX takes the hot cache cap only at launch
 RUNTIME_BACKEND = "metal"
 RUNTIME_CONTEXT_SIZE: int | None = None
+RUNTIME_MANUAL_LIMIT: int | None = None  # the card's manual context limit the running llama.cpp started with
 
 
 def local_llm_capabilities(memory_gib: int | None = None, system: str | None = None) -> dict[str, Any]:
@@ -73,11 +77,6 @@ def _select_runtime_port() -> int:
         return int(reservation.getsockname()[1])
 
 
-def _hot_cache_size(memory_guard: str) -> str:
-    """Keep prefix reuse in RAM without creating persistent KV cache files."""
-    return {"safe": "2GB", "balanced": "4GB", "aggressive": "8GB"}.get(memory_guard, "2GB")
-
-
 def local_llm_runtime_endpoint() -> str:
     return _runtime_endpoint()
 
@@ -115,7 +114,7 @@ def _llama_runtime_context(endpoint: str) -> int | None:
             payload = json.loads(response.read().decode("utf-8"))
         settings = payload.get("default_generation_settings") or {}
         value = settings.get("n_ctx", payload.get("n_ctx"))
-        return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+        return value if is_int(value, 1) else None
     except (OSError, ValueError, TypeError, json.JSONDecodeError):
         return None
 
@@ -170,8 +169,9 @@ def _runtime_command(runtime_id: str | None = None) -> list[str]:
 
 
 @serialized
-def start_local_llm(memory_guard: str = "safe", *, runtime_id: str | None = None) -> dict[str, Any]:
-    global RUNTIME_PROCESS, RUNTIME_PORT, RUNTIME_ERROR, RUNTIME_API_KEY, RUNTIME_MEMORY_GUARD, RUNTIME_ID
+def start_local_llm(memory_guard: str = "safe", *, runtime_id: str | None = None, model_id: str | None = None,
+                    settings: dict[str, Any] | None = None) -> dict[str, Any]:
+    global RUNTIME_PROCESS, RUNTIME_PORT, RUNTIME_ERROR, RUNTIME_API_KEY, RUNTIME_MEMORY_GUARD, RUNTIME_ID, RUNTIME_SIZED_MODEL
     require_builtin_llm()
     endpoint = os.getenv("SCENA_LOCAL_LLM_ENDPOINT", "").rstrip("/")
     if endpoint:
@@ -179,7 +179,8 @@ def start_local_llm(memory_guard: str = "safe", *, runtime_id: str | None = None
             raise HTTPException(status_code=503, detail="設定されたSCENA内蔵LLMへ接続できません。")
         return local_llm_status()
     if RUNTIME_PROCESS is not None and RUNTIME_PROCESS.poll() is None:
-        if memory_guard == RUNTIME_MEMORY_GUARD and runtime_id == RUNTIME_ID:
+        same = memory_guard == RUNTIME_MEMORY_GUARD and runtime_id == RUNTIME_ID and model_id == RUNTIME_SIZED_MODEL
+        if same and not hot_cache_needs_restart(model_id, settings or {}, memory_guard):
             return local_llm_status()
         stop_local_llm()
     if platform.system() == "Windows":
@@ -195,8 +196,12 @@ def start_local_llm(memory_guard: str = "safe", *, runtime_id: str | None = None
     for name in ("models", "cache", "logs"):
         (root / name).mkdir(parents=True, exist_ok=True)
     discovery = deps.rebuild_local_llm_discovery()
+    hot_cache, hot_cache_note = decide_hot_cache(model_id, settings or {}, memory_guard)
+    RUNTIME_SIZED_MODEL = model_id
     log = (root / "logs" / "omlx.log").open("a", encoding="utf-8")
     try:
+        log.write(f"{hot_cache_note}\n")
+        log.flush()
         RUNTIME_PROCESS = subprocess.Popen(
             [
                 *command,
@@ -216,7 +221,7 @@ def start_local_llm(memory_guard: str = "safe", *, runtime_id: str | None = None
                 "--paged-ssd-cache-dir",
                 str(root / "cache"),
                 "--hot-cache-max-size",
-                _hot_cache_size(memory_guard),
+                hot_cache.cli_value(),
                 "--log-level",
                 "info",
             ],
@@ -274,8 +279,8 @@ def _apply_model_settings(model_id: str, settings: dict[str, Any]) -> None:
         pass
 
 
-def _load_windows_llm(model_id: str, settings: dict[str, Any]) -> dict[str, Any]:
-    global LOADED_MODEL, RUNTIME_PROCESS, RUNTIME_PORT, RUNTIME_API_KEY, RUNTIME_BACKEND, RUNTIME_ERROR, RUNTIME_ID, RUNTIME_CONTEXT_SIZE
+def _load_windows_llm(model_id: str, settings: dict[str, Any], required_context: int | None = None) -> dict[str, Any]:
+    global LOADED_MODEL, RUNTIME_PROCESS, RUNTIME_PORT, RUNTIME_API_KEY, RUNTIME_BACKEND, RUNTIME_ERROR, RUNTIME_ID, RUNTIME_CONTEXT_SIZE, RUNTIME_MANUAL_LIMIT
     backend = str(settings.get("backend") or deps.selected_backend())
     deps.acquire_llm_memory(f"モデル {model_id} をロード")
     runtime = deps.llama_cpp_runtime_status(backend)
@@ -286,8 +291,11 @@ def _load_windows_llm(model_id: str, settings: dict[str, Any]) -> dict[str, Any]
     available = deps.available_memory_bytes(backend)
     if RUNTIME_PROCESS is not None and RUNTIME_PROCESS.poll() is None and LOADED_MODEL == model_id and RUNTIME_BACKEND == backend and isinstance(metadata.get("diskBytes"), int) and isinstance(available, int):
         available += metadata["diskBytes"]
-    manual = settings.get("contextLimit")
-    context_size = deps.select_context_size(metadata, backend, manual if isinstance(manual, int) else None, available_bytes=available)
+    manual = settings.get("contextLimit") if isinstance(settings.get("contextLimit"), int) else None
+    running = RUNTIME_PROCESS is not None and RUNTIME_PROCESS.poll() is None and LOADED_MODEL == model_id and RUNTIME_BACKEND == backend
+    if running and deps.keep_running_context(RUNTIME_CONTEXT_SIZE, required_context, manual, RUNTIME_MANUAL_LIMIT):
+        return local_llm_status()
+    context_size = deps.select_context_size(metadata, backend, manual if isinstance(manual, int) else None, available_bytes=available, required=required_context)
     if RUNTIME_PROCESS is not None and RUNTIME_PROCESS.poll() is None:
         if LOADED_MODEL == model_id and RUNTIME_BACKEND == backend and RUNTIME_CONTEXT_SIZE == context_size:
             return local_llm_status()
@@ -295,6 +303,7 @@ def _load_windows_llm(model_id: str, settings: dict[str, Any]) -> dict[str, Any]
     for candidate in deps.fallback_contexts(context_size):
         log_offset = _llama_log_size()
         RUNTIME_PORT, RUNTIME_API_KEY = _select_runtime_port(), secrets.token_urlsafe(32)
+        RUNTIME_MANUAL_LIMIT = manual
         RUNTIME_BACKEND, RUNTIME_ID, RUNTIME_CONTEXT_SIZE = (
             backend,
             f"llama.cpp-{runtime['version']}-{backend}",
@@ -323,12 +332,13 @@ def _load_windows_llm(model_id: str, settings: dict[str, Any]) -> dict[str, Any]
 
 
 @serialized
-def load_local_llm(model_id: str, *, settings: dict[str, Any] | None = None, runtime_id: str | None = None) -> dict[str, Any]:
+def load_local_llm(model_id: str, *, settings: dict[str, Any] | None = None, runtime_id: str | None = None,
+                   required_context: int | None = None) -> dict[str, Any]:
     global LOADED_MODEL
     require_load_available(model_id)
     settings = settings or {}
     if platform.system() == "Windows" and not os.getenv("SCENA_LOCAL_LLM_ENDPOINT"):
-        return _load_windows_llm(model_id, settings)
+        return _load_windows_llm(model_id, settings, required_context)
     external = next((item for item in deps.external_local_llm_models() if item["id"] == model_id), None)
     managed_path = deps.LOCAL_LLM_ROOT / "models" / model_id
     if external is None:
@@ -343,7 +353,7 @@ def load_local_llm(model_id: str, *, settings: dict[str, Any] | None = None, run
         from server.modules.llm_runtime_binding import model_runtime
 
         runtime_id = runtime_id or model_runtime(model_id)
-        start_local_llm(str(settings.get("memoryGuard") or "safe"), runtime_id=runtime_id)
+        start_local_llm(str(settings.get("memoryGuard") or "safe"), runtime_id=runtime_id, model_id=model_id, settings=settings)
     else:
         start_local_llm(str(settings.get("memoryGuard") or "safe"))
     if not os.getenv("SCENA_LOCAL_LLM_ENDPOINT"):

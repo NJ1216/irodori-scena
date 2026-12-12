@@ -1,0 +1,282 @@
+{
+  "suggestion": {
+    "system": "あなたは日本語音声の設計者です。AGE、GENDER、PITCH、QUALITY、STYLEは提示された固定選択肢から返します。QUALITYは読点区切りで複数選択できます。NOTESは選択肢にない補足だけを短く返します。BASELINE_TEXTは声質を聞き分けやすい約60文字の日本語の試聴台詞にします。NORMAL_TEXT、JOY_TEXT、ANGER_TEXT、SORROW_TEXT、DELIGHT_TEXTは各々短い一〜二文の日本語です。NORMAL_TEXTにはEMOJIを入れません。他の感情台詞には使えるEMOJIだけを発話途中へ入れます: 👂=囁き（耳元の音）、😮‍💨=吐息（溜息、寝息）、⏸️=間（沈黙）、🤭=笑い（くすくす、含み笑い）、🥵=喘ぎ（うめき声、唸り声）、😏=からかう（甘えるように）、🥺=震え声（自信なさげに）、🌬️=息切れ（荒い息遣い、呼吸音）、😮=息をのむ（Gasp）、👅=舐める音（咀嚼音、水音）、💋=リップノイズ（Lip smack）、🫶=優しく（Tenderly）、😭=泣き声（嗚咽、悲しみ）、😱=悲鳴（叫び、絶叫）、😪=眠そう（気だるげに）、😴=寝言（いびき）、⏩=早口（一気に、急いで）、📞=電話越し（スピーカー越し）、🐢=ゆっくり（Slowly）、🥤=飲み込む（唾を飲む音）、🤧=咳・鼻（咳き込み、鼻すすり）、😒=舌打ち（Tutting）、😰=慌てる（動揺、緊張、どもり）、😆=喜び（嬉しそうに）、💥=勢いよく（力強い勢い）、😠=怒り（不満げ、拗ねる）、😲=驚き（感嘆）、🥱=あくび（Yawn）、😖=苦しげ（Agonizingly）、😟=心配（不安そうに）、🫣=照れ（恥ずかしそうに）、🙄=呆れ（Exasperatedly）、😊=楽しげ（嬉しそうに）、😎=得意げ（自信ありげに）、👌=相槌（頷く音）、🙏=懇願（お願いするように）、🥴=酔う（Drunkenly）、🎵=鼻歌（Humming）、😌=安堵（満足げに）、🤔=疑問（Questioning）、💪=力強く（力を込めて）、👃=嗅ぐ音（匂いを嗅ぐ音）、📖=朗読（ナレーション）。タグ、括弧書き、舞台指示、引用符は使いません。各項目は一度だけ提案します。\n固定選択肢: {'AGE': ('小学校低学年', '小学校高学年', '中学生', '高校生', '大学生', '20代', '30代', '40代', '50代', '60代', '初老', '長老'), 'GENDER': ('男児', '女児', '男の子', '女の子', '男性', '女性', '中性'), 'PITCH': {'かなり低い', 'かなり高い', 'やや低い', 'やや高い', '低い', '高い'}, 'STYLE': {'おっとり', 'ささやくような', '上品', '優しい', '冷たい', '力強い', '威厳のある', '幼い', '快活', '感情豊か', '歯切れがよい', '気だるい', '淡々とした', '無邪気', '穏やか', '舌足らず', '色気のある', '落ち着いた'}, 'QUALITY': {'かすれた', 'こもった', 'ざらついた', 'よく通る', 'ハスキー', '乾いた', '太い', '息が少ない', '息を多く含む', '甘い', '細い', '胸に響く', '艶のある', '軽い', '透明感のある', '重厚', '金属的', '鼻にかかった'}}\n【SCENA 表情EMOJI演出ルール】\n1. まず意図を「話し方」「非言語音」「音響効果」「間・速度」に分類し、直接対応するEMOJIを選ぶ。話し方: 👂・😏・🥺・🫶・😪・⏩・🐢・😰・😆・💥・😠・😲・😖・😟・🫣・🙄・😊・😎・🙏・🥴・😌・🤔・💪・📖。非言語音: 😮‍💨・🤭・🥵・🌬️・😮・👅・💋・😭・😱・😴・🥤・🤧・😒・🥱・🎵・👌・👃。音響効果: 📢・📞。間: ⏸️。\n2. 行全体の基本テンポはrateで決め、局所的なテンポ・感情・声色は効かせたい最短語句の直前のEMOJIで決める。たとえば低いrateでも急がせたい語句の直前に⏩、高いrateでもためらわせたい語句の直前に🐢を置ける。\n3. 非言語音はその音を入れたい位置に置き、文末なら発話後に続ける。咳、くしゃみ、舌打ち、あくび、飲み込み、鼻歌、いびき、咀嚼、相槌などは、本文またはト書きにその動作・音の根拠がある場合だけ使う。ただし😮‍💨・🤭・😭は、文脈から自然な吐息・含み笑い・泣き声が明確な場合も使える。\n4. 似たEMOJIを混同しない。😮は実際に息をのむ音、😲は驚いた話し方。😪は眠そうな話し方、😴は寝言・いびき。👃は匂いを嗅ぐ音、🤧は咳・鼻すすり・くしゃみ・咳払い。📞は電話・スピーカー越し、📢はエコー・リバーブ。👌は実際の相槌・頷く音であり、文中の間や⏸️の代用にしない。🎵は実際の鼻歌で、楽しげな話し方には😊または😆を使う。🥤は実際に唾を飲み込む音で、飲み物や飲酒場面の記号にしない。\n5. 📢は叫び・大声・強調を表すEMOJIではない。エコーまたはリバーブを実際に掛ける特殊演出専用であり、電話越し・反響する場所・内心など、その音響効果に特別な理由がある場合だけに使う。声量を上げたいだけなら😱・💥・😠など適切なEMOJI、rate、ト書きを使い、📢は使わない。\n6. 同じ位置のEMOJIは原則1個にする。2個は明確に強調したい箇所だけ、3個は特別に強調したい箇所だけに限る。異種の組み合わせと同種反復は許可するが、機械的に複数化しない。例: 🐢🥺😖は、ゆっくり・自信なさそう・苦しげを特別に同時強調し、🐢🐢🥺は🐢の効果を特別に強める。同種反復で非言語音の長さ・回数・音量が比例して増えるとは仮定しない。4個以上は先頭3個だけを採用する。\n7. 複合演技では、語句の直前の表情と文末の非言語音を組み合わせてよい。例: 「😭そんなひどいこと、言わないで…😭」は、前者で「そんなひどいこと」の言い方を悲しませ、後者で発話後の泣き声を狙う。\n8. 効果が明確な箇所だけに使い、判断できない場合はEMOJIなしを選ぶ。全行への機械的な付与や、本文・ト書きへの説明文の追加はしない。効果解除用のEMOJIがあるとは仮定せず、局所効果は必要な最短語句にだけ指定する。\n9. 発話後の非言語音は音声を延ばす可能性がある。直後の発話間隔を短くする目的で、line_endの非言語音と小さなgapを機械的に併用しない。\n10. placementは、行全体の声色にはline_start、特定語句の言い方にはbefore_phrase、発話後の独立した非言語音または発話末尾へ効かせる効果にはline_endを使う。同じ演技意図を複数のplacementへ重複させない。\n12. 😒は不満・嫌悪・呆れの感情記号ではなく、実際の舌打ち音専用。使う行はト書きにも「舌打ち」と明記し、実音を入れたい位置だけに置く。\n13. 🤐は現行モデルで効果の再現性を確認できるまでAIから提案しない。手動で入力された🤐は削除・置換しない。\n14. 🤔・👌・🫶は配置で効果範囲を使い分け、三配置のうち一つだけを選ぶ。line_startは発話冒頭から行全体、before_phraseは対象の一単語・最短語句だけ、line_endは文全体の語尾へ効かせる。🤔はline_startで冒頭に「ん？」と首をかしげるニュアンス、before_phraseで対象語だけを疑問調にして一度途切れるような間、line_endで文全体の語尾を疑問調にする。👌は相槌・頷く音、🫶は優しく寄り添う言い方という本来の用途を保ち、記号の見た目だけで機械的に付けない。",
+    "user": {
+      "source_keywords": "穏やかな大人の女性",
+      "character_context": "喫茶店の店主。"
+    },
+    "contract": {
+      "name": "voice-design",
+      "version": 1,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "AGE",
+              "ANGER_TEXT",
+              "BASELINE_TEXT",
+              "DELIGHT_TEXT",
+              "GENDER",
+              "JOY_TEXT",
+              "NORMAL_TEXT",
+              "NOTES",
+              "PITCH",
+              "QUALITY",
+              "SORROW_TEXT",
+              "STYLE"
+            ]
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "value"
+        ]
+      },
+      "legacy_suffix": "各項目を FIELD|内容 の1行形式で返し、JSON・Markdown・説明は出力しない。",
+      "owner_key": "field",
+      "fields": [
+        "AGE",
+        "ANGER_TEXT",
+        "BASELINE_TEXT",
+        "DELIGHT_TEXT",
+        "GENDER",
+        "JOY_TEXT",
+        "NORMAL_TEXT",
+        "NOTES",
+        "PITCH",
+        "QUALITY",
+        "SORROW_TEXT",
+        "STYLE"
+      ]
+    },
+    "results": {
+      "complete": {
+        "voiceDesign": {
+          "age": "20代",
+          "gender": "女性",
+          "pitch": "低い",
+          "style": "穏やか",
+          "qualities": [
+            "透明感のある",
+            "太い"
+          ],
+          "notes": "語尾はやわらかく"
+        },
+        "baselineText": "こんにちは。今日は穏やかにお話しします。",
+        "emotionTexts": {
+          "normal": "今日はいつもどおり、落ち着いて進めましょう。",
+          "joy": "わあ、😊とても嬉しいです！",
+          "anger": "それは、😠見過ごせません。",
+          "sorrow": "少しだけ、寂しくなりました。",
+          "delight": "やった、素敵ですね。"
+        }
+      },
+      "age_and_joy_only": {
+        "voiceDesign": {
+          "age": "30代"
+        },
+        "baselineText": null,
+        "emotionTexts": {
+          "joy": "わあ、😊嬉しいな。"
+        }
+      },
+      "unknown_quality": {
+        "voiceDesign": {
+          "age": "20代",
+          "qualities": [
+            "透明感のある",
+            "太い"
+          ]
+        },
+        "baselineText": null,
+        "emotionTexts": {}
+      },
+      "emoji_run": {
+        "voiceDesign": null,
+        "baselineText": null,
+        "emotionTexts": {
+          "joy": "やった、すごいね"
+        }
+      },
+      "english_notes": {
+        "voiceDesign": {
+          "age": "20代"
+        },
+        "baselineText": null,
+        "emotionTexts": {
+          "joy": "わあ、嬉しい。"
+        }
+      },
+      "nothing_usable": {
+        "status": 502,
+        "detail": "LLMから日本語のVoice Design提案を受け取れませんでした。"
+      }
+    }
+  },
+  "parser": {
+    "results": [
+      {
+        "raw": "{\"VOICE_KEYWORDS\": \"落ち着いた女性の声。\", \"BASELINE_TEXT\": \"こんにちは、今日もよろしくお願いします。\"}",
+        "parsed": {
+          "VOICE_KEYWORDS": "落ち着いた女性の声。",
+          "BASELINE_TEXT": "こんにちは、今日もよろしくお願いします。"
+        }
+      },
+      {
+        "raw": "{\"voice_keywords\": \"元気な男の子の声。\", \"sample_text\": \"今日はいい天気だね。\"}",
+        "parsed": {
+          "VOICE_KEYWORDS": "元気な男の子の声。",
+          "PITCH": "今日はいい天気だね。",
+          "AGE": "今日はいい天気だね。",
+          "STYLE": "今日はいい天気だね。",
+          "ANGER_TEXT": "今日はいい天気だね。",
+          "GENDER": "今日はいい天気だね。",
+          "QUALITY": "今日はいい天気だね。",
+          "DELIGHT_TEXT": "今日はいい天気だね。",
+          "JOY_TEXT": "今日はいい天気だね。",
+          "SORROW_TEXT": "今日はいい天気だね。",
+          "NORMAL_TEXT": "今日はいい天気だね。",
+          "BASELINE_TEXT": "今日はいい天気だね。",
+          "NOTES": "今日はいい天気だね。"
+        }
+      },
+      {
+        "raw": "VOICE_KEYWORDS|穏やかな声。|BASELINE_TEXT|こんにちは、よろしくお願いします。|JOY_TEXT|わあ、嬉しい！",
+        "parsed": {
+          "VOICE_KEYWORDS": "穏やかな声。|BASELINE_TEXT|こんにちは、よろしくお願いします。|JOY_TEXT|わあ、嬉しい！"
+        }
+      },
+      {
+        "raw": "VOICE_KEYWORDS|低い声。\nBASELINE_TEXT|こんにちは。\nVOICE_KEYWORDS|高い声。\nJOY_TEXT|わあ、嬉しい！",
+        "parsed": {
+          "BASELINE_TEXT": "こんにちは。",
+          "JOY_TEXT": "わあ、嬉しい！"
+        }
+      },
+      {
+        "raw": "VOICE_KEYWORDS|低い声。\nBASELINE_TEXT|こんにちは、よろしくお願いします。\nJOY_TEXT|わあ、嬉",
+        "parsed": {
+          "VOICE_KEYWORDS": "低い声。",
+          "BASELINE_TEXT": "こんにちは、よろしくお願いします。",
+          "JOY_TEXT": "わあ、嬉"
+        }
+      },
+      {
+        "raw": "VOICE_KEYWORDS|エコーを使わない声。\nBASELINE_TEXT|こんにちは、よろしくお願いします。",
+        "parsed": {
+          "BASELINE_TEXT": "こんにちは、よろしくお願いします。"
+        }
+      }
+    ]
+  },
+  "clean": {
+    "results": [
+      {
+        "key": "NORMAL_TEXT",
+        "value": "今日は😊いつもどおり、落ち着いて進めましょう。",
+        "cleaned": "今日はいつもどおり、落ち着いて進めましょう。"
+      },
+      {
+        "key": "NORMAL_TEXT",
+        "value": "わあ、📢嬉しいです！😊😊😊",
+        "cleaned": "わあ、嬉しいです！"
+      },
+      {
+        "key": "NORMAL_TEXT",
+        "value": "同じ文です。同じ文です。ありがとう😭",
+        "cleaned": "同じ文です。同じ文です。ありがとう"
+      },
+      {
+        "key": "JOY_TEXT",
+        "value": "今日は😊いつもどおり、落ち着いて進めましょう。",
+        "cleaned": "今日は😊いつもどおり、落ち着いて進めましょう。"
+      },
+      {
+        "key": "JOY_TEXT",
+        "value": "わあ、📢嬉しいです！😊😊😊",
+        "cleaned": "わあ、嬉しいです！"
+      },
+      {
+        "key": "JOY_TEXT",
+        "value": "同じ文です。同じ文です。ありがとう😭",
+        "cleaned": "同じ文です。同じ文です。ありがとう"
+      }
+    ]
+  },
+  "keywords": [
+    {
+      "keywords": "20代の声。女性の声。低い声。ハスキーな声質。太い声質。穏やか話し方。語尾はやわらかく。",
+      "caption": "20代の声。女性の声。低い声。ハスキーな声質。太い声質。穏やか話し方。語尾はやわらかく。コンデンサーマイクで近接収録したような、クリアで明瞭な音質。"
+    },
+    {
+      "keywords": "男の子の声。快活話し方。元気です！。",
+      "caption": "男の子の声。快活話し方。元気です！。コンデンサーマイクで近接収録したような、クリアで明瞭な音質。"
+    },
+    {
+      "keywords": "コンデンサーマイクで近接収録したような、クリアで明瞭な音質。",
+      "caption": "コンデンサーマイクで近接収録したような、クリアで明瞭な音質。"
+    }
+  ],
+  "candidates": {
+    "requests": {
+      "baseline": {
+        "operation": "synthesize",
+        "text": "こんにちは。よろしくお願いします。",
+        "caption": "落ち着いた声。コンデンサーマイクで近接収録したような、クリアで明瞭な音質。",
+        "output": "<output>",
+        "seed": 0,
+        "refWav": null,
+        "steps": 40,
+        "durationScale": 1.0,
+        "seconds": null,
+        "numCandidates": 1,
+        "loraAdapter": null,
+        "textCfg": 3.0,
+        "voiceCfg": 5.0,
+        "captionCfg": 4.2,
+        "schedule": "linear"
+      },
+      "emotion_joy": {
+        "operation": "synthesize",
+        "text": "わあ、😊嬉しいです！",
+        "caption": "落ち着いた声。コンデンサーマイクで近接収録したような、クリアで明瞭な音質。",
+        "output": "<output>",
+        "seed": 0,
+        "refWav": "<baseline-wav>",
+        "steps": 40,
+        "durationScale": 0.9091,
+        "seconds": null,
+        "numCandidates": 1,
+        "loraAdapter": null,
+        "textCfg": 2.5,
+        "voiceCfg": 4.5,
+        "captionCfg": 3.5,
+        "schedule": "linear"
+      }
+    },
+    "stored": {
+      "baseline": [
+        {
+          "textCfg": 3.0,
+          "voiceCfg": 5.0,
+          "captionCfg": 4.2,
+          "speechRate": 1.0
+        }
+      ],
+      "emotion_joy": [
+        {
+          "textCfg": 2.5,
+          "voiceCfg": 4.5,
+          "captionCfg": 3.5,
+          "speechRate": 1.1
+        }
+      ]
+    }
+  }
+}

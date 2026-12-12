@@ -39,34 +39,53 @@ function mountedLineTextRoots() {
   return roots;
 }
 
+type DomBoundary = { node: Node; offset: number };
+
+/** Where a match start/end falls inside one walked node, and how much raw text the node holds. A chip is atomic: a start inside it goes before it, an end inside it after it. */
+function nodeBoundaries(node: Node, offset: number, start: number, end: number): { length: number; start?: DomBoundary; end?: DomBoundary } {
+  if (node instanceof HTMLElement && node.parentNode) {
+    const length = node.getAttribute("data-raw")?.length ?? 0;
+    const index = Array.prototype.indexOf.call(node.parentNode.childNodes, node);
+    return {
+      length,
+      start: start < offset + length ? { node: node.parentNode, offset: index } : undefined,
+      end: end > offset && end <= offset + length ? { node: node.parentNode, offset: index + 1 } : undefined,
+    };
+  }
+  const length = node.textContent?.length ?? 0;
+  return {
+    length,
+    start: start <= offset + length ? { node, offset: start - offset } : undefined,
+    end: end <= offset + length ? { node, offset: end - offset } : undefined,
+  };
+}
+
 function domRange(lineId: string, start: number, end: number, root: HTMLElement | null = lineTextRoot(lineId)) {
   if (!root) return null;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: (node) => (node.parentElement?.closest("rt") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  // A chip counts as its raw tag (data-raw, in UTF-16 units like the match offsets); the label text inside it is not searchable text.
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+    acceptNode: (node) => {
+      if (node.nodeType === Node.TEXT_NODE) return node.parentElement?.closest("rt, [data-raw]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      return node instanceof HTMLElement && node.hasAttribute("data-raw") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+    },
   });
   let offset = 0;
   let node: Node | null;
-  let startNode: Node | null = null;
-  let endNode: Node | null = null;
-  let startOffset = 0;
-  let endOffset = 0;
+  let from: DomBoundary | undefined;
+  let to: DomBoundary | undefined;
   while ((node = walker.nextNode())) {
-    const length = node.textContent?.length ?? 0;
-    if (!startNode && start <= offset + length) {
-      startNode = node;
-      startOffset = start - offset;
-    }
-    if (end <= offset + length) {
-      endNode = node;
-      endOffset = end - offset;
+    const hit = nodeBoundaries(node, offset, start, end);
+    from ??= hit.start;
+    if (hit.end) {
+      to = hit.end;
       break;
     }
-    offset += length;
+    offset += hit.length;
   }
-  if (!startNode || !endNode) return null;
+  if (!from || !to) return null;
   const range = new Range();
-  range.setStart(startNode, startOffset);
-  range.setEnd(endNode, endOffset);
+  range.setStart(from.node, from.offset);
+  range.setEnd(to.node, to.offset);
   return range;
 }
 

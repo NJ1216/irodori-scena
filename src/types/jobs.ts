@@ -14,6 +14,8 @@ export type DraftJob = {
   phase: "starting" | "context" | "planning" | "dialogue" | "repairing" | "notation" | "performance" | "completed" | "failed" | "cancelled";
   cancelRequested?: boolean;
   llmCallCount: number;
+  /** Tags jobs only: free tags (outside the palette) accepted into the script. */
+  freeTagCount?: number;
   dialogueAttempt: number;
   currentChunkAcceptedCharacters: number;
   currentChunkTargetCharacters: number;

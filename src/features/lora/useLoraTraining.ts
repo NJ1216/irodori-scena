@@ -4,6 +4,7 @@ import { loraApi } from "../../api-lora";
 import type { LoraDataset, LoraInputRow, LoraJob, LoraStart, LoraStatus } from "../../types/lora";
 import { useLoraJobMonitor } from "./useLoraJobMonitor";
 import { inputProblems, parseTrainingLimits, parseTrainingSettings, runningJob } from "./loraDraft";
+import { errorMessage } from "../../api-failure";
 
 export function useLoraTraining() {
   const [rows, setRows] = useState<LoraInputRow[]>([]);
@@ -35,7 +36,7 @@ export function useLoraTraining() {
       await action();
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
       return false;
     } finally {
       lock.current = false;

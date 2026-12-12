@@ -35,6 +35,7 @@ __pycache__/
 /coverage/
 /playwright-report/
 /test-results/
+/test-results-webkit/
 /.test-temp/
 /scena-data/
 /userproject/

@@ -125,3 +125,49 @@ class ScriptAssistantFailureMatrixTests(TestCase):
         self.assertEqual(job["status"], "cancelled")
         self.assertNotIn("proposalId", job)
         self.assertFalse(SCRIPT_ASSISTANT_PROPOSALS)
+
+    def test_a_lone_paraphrase_without_its_rewrite_id_keeps_the_one_clear_owner(self) -> None:
+        # Real claude-sonnet-5-5 answer to "keep the words, retag only": the R1 prefix was left out and the only
+        # line was discarded, so the job ended with "LLMから利用できる発話行を取得できませんでした。".
+        project = _project({"id": "scene", "title": "一", "lines": [_line("target", "cast-0", "ねえ、聞いてください")]})
+        job = self._run("lone-without-id", _request("paraphrase", ["target"]), project,
+                        ["A|ねえ、聞いてください||rate=0.95|gap=0.70|direction=ためらって"])
+        self.assertEqual(job["status"], "completed")
+        self.assertEqual([row["originalLineId"] for row in job["groups"][0]["rows"]], ["target"])
+
+    def test_lines_without_rewrite_ids_are_owned_in_order_only_when_count_and_speakers_match(self) -> None:
+        # Owner decision 2026-12-11: rows without ids map by order when their count is the requested count and each
+        # row's speaker is its row's speaker; otherwise the owner would be a guess and the rows stay unowned.
+        project = _project({"id": "scene", "title": "一", "lines": [
+            _line("first", "cast-0", "元一"), _line("second", "cast-1", "元二"),
+        ]})
+        job = self._run("several-without-id", _request("paraphrase", ["first", "second"]), project,
+                        ["A|一つ目\nB|二つ目"])
+        self.assertEqual(job["status"], "completed")
+        self.assertEqual([(row["originalLineId"], row["text"]) for row in job["groups"][0]["rows"]],
+                         [("first", "一つ目"), ("second", "二つ目")])
+        job = self._run("swapped-without-id", _request("paraphrase", ["first", "second"]), project,
+                        ["B|一つ目\nA|二つ目"])
+        self.assertEqual(job["status"], "failed")
+        self.assertIn("利用できる発話行", job["message"])
+
+
+class PartialWarningTests(TestCase):
+    def _warning(self, error: Exception) -> str:
+        from server.modules.script_assistant_jobs import _dialogue_call
+        with patch("server.modules.script_assistant_jobs._call", side_effect=error):
+            raw, warning = _dialogue_call(
+                None, "job", system="", user={}, max_tokens=1, temperature=0, path=Path("x"), existing_rows=[{"text": "既存"}],
+            )
+        self.assertEqual(raw, "")
+        return warning
+
+    def test_a_raw_provider_error_never_reaches_the_partial_warning(self) -> None:
+        warning = self._warning(RuntimeError("Cannot reach the LLM endpoint: http://10.0.0.5:1234 refused"))
+        self.assertNotIn("Cannot reach", warning)
+        self.assertNotIn("10.0.0.5", warning)
+        self.assertIn("部分提案", warning)
+
+    def test_a_transport_failure_shows_its_japanese_category_message(self) -> None:
+        from server.modules.llm_transport import TransportFailure
+        self.assertIn("LLMへ接続できません。", self._warning(TransportFailure("connection", "connect")))

@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 
+from script_assistant_fixtures import line, project, request
 from server.app import app as _app  # noqa: F401
 from server.modules import constants
 from server.modules.script_assistant_context import (
@@ -24,33 +25,8 @@ from server.modules.script_assistant_intent import (
     _explicitly_requests_simultaneous,
     _minimum_simultaneous_lines,
 )
-from server.modules.script_assistant_models import ScriptAssistantApplyRequest, ScriptAssistantRequest
+from server.modules.script_assistant_models import ScriptAssistantApplyRequest
 from server.modules.runtime_state import SCRIPT_ASSISTANT_JOBS, SCRIPT_ASSISTANT_PROPOSALS
-
-
-def line(line_id: str, cast: str, text: str | None = None, **extra):
-    return {"id": line_id, "characterId": cast, "text": text or line_id, "stageDirection": "",
-            "takes": [], "selectedTakeId": None, **extra}
-
-
-def project(*scenes):
-    return {
-        "title": "test", "characters": [
-            {"id": "a", "name": "彩", "profile": "落ち着いている"},
-            {"id": "b", "name": "蓮", "profile": "快活"},
-        ],
-        "settings": {"speechRate": 1.2, "lineGap": 0.7}, "scenes": list(scenes),
-    }
-
-
-def request(operation="rewrite", line_ids=None, **extra):
-    character_ids = extra.pop("character_ids", ["a", "b"])
-    scene_id = extra.pop("scene_id", "scene-1" if operation == "insert" else "")
-    return ScriptAssistantRequest(
-        operation=operation, line_ids=["target"] if line_ids is None else line_ids, character_ids=character_ids,
-        scene_id=scene_id,
-        base_url="http://127.0.0.1:9999/v1", model="test-model", **extra,
-    )
 
 
 class ScriptAssistantJobTests(unittest.TestCase):
@@ -101,13 +77,14 @@ class ScriptAssistantJobTests(unittest.TestCase):
         ])
         with (
             patch("server.modules.workspace.draft_debug_directory", return_value=Path("/tmp/script-assistant-test")),
+            patch("server.modules.script_assistant_fitting.context_limit", return_value=32768),
             patch("server.modules.script_assistant_jobs._call", side_effect=["掛け声の後に二人が同時に挨拶する。", generated]) as call,
         ):
             run_script_assistant_job(job_id, assistant_request, value)
         job = SCRIPT_ASSISTANT_JOBS[job_id]
         rows = job["groups"][0]["rows"]
         self.assertEqual(call.call_args_list[1].kwargs["user"]["requested_line_count"], 3)
-        self.assertIn("同時発話要件", call.call_args_list[0].kwargs["system"])
+        self.assertIn("同時発話要件", call.call_args_list[0].kwargs["user"]["task_instructions"])
         self.assertNotIn("proposalCueId", rows[0])
         self.assertEqual(rows[1]["proposalCueId"], rows[2]["proposalCueId"])
         self.assertFalse(job["groups"][0]["warnings"])
@@ -140,6 +117,7 @@ class ScriptAssistantJobTests(unittest.TestCase):
         ])
         with (
             patch("server.modules.workspace.draft_debug_directory", return_value=Path("/tmp/script-assistant-test")),
+            patch("server.modules.script_assistant_fitting.context_limit", return_value=32768),
             patch("server.modules.script_assistant_jobs._call", side_effect=["二人が同時に挨拶する。", generated]),
         ):
             run_script_assistant_job(job_id, assistant_request, value)
@@ -313,6 +291,7 @@ class ScriptAssistantJobTests(unittest.TestCase):
         generated = "R1|A|別の表現です。||rate=1.1|gap=0.6|direction=静かに|cue=NONE"
         with (
             patch("server.modules.workspace.draft_debug_directory", return_value=Path("/tmp/script-assistant-test")),
+            patch("server.modules.script_assistant_fitting.context_limit", return_value=32768),
             patch("server.modules.script_assistant_jobs._call", return_value=generated),
         ):
             run_script_assistant_job(job_id, request(operation="paraphrase", line_ids=["one", "two"]), value)
@@ -338,7 +317,7 @@ class ScriptAssistantJobTests(unittest.TestCase):
             run_script_assistant_job(job_id, request(operation="rewrite", instruction="緊張感を強める"), value)
         plan_user = call.call_args_list[0].kwargs["user"]
         generation_user = call.call_args_list[1].kwargs["user"]
-        plan_system = call.call_args_list[0].kwargs["system"]
+        plan_system = plan_user["task_instructions"]
         self.assertEqual(plan_user["original_target_rows"][0]["text"], "元の特徴的な台詞")
         self.assertEqual(plan_user["author_instruction"], "緊張感を強める")
         self.assertIn("守るべき事実と意図", plan_system)

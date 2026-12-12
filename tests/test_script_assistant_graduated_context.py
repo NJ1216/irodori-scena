@@ -38,6 +38,13 @@ class ScriptAssistantGraduatedContextTests(TestCase):
         SCRIPT_ASSISTANT_JOBS.clear()
         SCRIPT_ASSISTANT_PROPOSALS.clear()
 
+    def test_every_script_assistant_call_feature_has_a_text_contract(self) -> None:
+        # The job's _call looks its contract up by feature; a missing summary contract failed every job
+        # whose script had rows before the recent window (KeyError before any network I/O).
+        from server.registry import deps
+        for feature in ("script-assistant-summary", "script-assistant-rewrite-plan", "script-assistant-dialogue"):
+            self.assertIn(feature, deps.TEXT_CONTRACTS)
+
     def test_six_chapter_insert_has_distant_middle_and_metadata_free_near_rows(self) -> None:
         scenes = []
         for chapter in "ABCDEF":

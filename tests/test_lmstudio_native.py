@@ -53,7 +53,7 @@ class LmStudioNativeTests(unittest.TestCase):
         ):
             profile = build_draft_capability_profile(request())
         self.assertEqual(profile["contextCeiling"], 32768)
-        self.assertEqual(profile["effectiveContext"], 8192)
+        self.assertEqual(profile["effectiveContext"], 4096)  # enough for the 2-minute target (608 characters)
         self.assertEqual(profile["modelContextLimit"], 65536)
         self.assertEqual(profile["runningContext"], 32768)
         self.assertLess(profile["maxChunkCharacters"], 5000)

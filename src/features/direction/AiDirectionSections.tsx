@@ -1,26 +1,49 @@
 import { avatarImageUrl, IRODORI_EMOJI_PALETTE } from "../shared/studio-utils";
 import { FieldError } from "../shared/InlineValidation";
 import { useEmojiTooltip } from "../shared/EmojiTooltip";
+import { useModelCapabilities } from "../shared/useModelCapabilities";
 import { LineStatusIcon } from "../script/LineStatusIcon";
 import type { StudioProject } from "../../types";
 import type { DirectionLine, RangeKey, Removal, Setting, TakeMode } from "./aiDirectionLines";
 
-export function DirectionCastEmojiSettings({ characters, enabled, onChange }: { characters: StudioProject["characters"]; enabled: Record<string, boolean>; onChange: React.Dispatch<React.SetStateAction<Record<string, boolean>>> }) {
+type CastSwitches = { characters: StudioProject["characters"]; enabled: Record<string, boolean>; onChange: React.Dispatch<React.SetStateAction<Record<string, boolean>>> };
+
+function CastSwitchList({ characters, enabled, fallback, onChange }: CastSwitches & { fallback: boolean }) {
+  return (
+    <div className="ai-direction-cast-list">
+      {characters.map((character) => (
+        <label key={character.id} className="ai-direction-checkbox">
+          <input type="checkbox" checked={enabled[character.id] ?? fallback} onChange={(event) => onChange((current) => ({ ...current, [character.id]: event.target.checked }))} />
+          <span className="draft-cast-settings-avatar" aria-hidden="true">
+            {character.avatarUrl ? <img src={avatarImageUrl(character.avatarUrl, character.avatarVersion)} alt="" /> : character.name.slice(0, 1)}
+          </span>
+          {character.name}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+export function DirectionCastEmojiSettings(props: CastSwitches) {
   return (
     <div className="ai-direction-cast-settings" role="group" aria-label="キャストごとの表情EMOJI">
       <strong>キャストごとの表情EMOJI</strong>
-      <div className="ai-direction-cast-list">
-        {characters.map((character) => (
-          <label key={character.id} className="ai-direction-checkbox">
-            <input type="checkbox" checked={enabled[character.id] ?? true} onChange={(event) => onChange((current) => ({ ...current, [character.id]: event.target.checked }))} />
-            <span className="draft-cast-settings-avatar" aria-hidden="true">
-              {character.avatarUrl ? <img src={avatarImageUrl(character.avatarUrl, character.avatarVersion)} alt="" /> : character.name.slice(0, 1)}
-            </span>
-            {character.name}
-          </label>
-        ))}
-      </div>
+      <CastSwitchList {...props} fallback />
     </div>
+  );
+}
+
+/** Step 3 on a tags model: the per-cast tag switch, every cast off until the owner turns it on. */
+export function DirectionCastTagSettings({ step, ...props }: CastSwitches & { step: number }) {
+  return (
+    <section className="ai-direction-section">
+      <h3 className="ai-direction-step">
+        <span>{step}</span>キャストごとのタグ
+      </h3>
+      <div className="ai-direction-cast-settings is-step-list" role="group" aria-label="キャストごとのタグ">
+        <CastSwitchList {...props} fallback={false} />
+      </div>
+    </section>
   );
 }
 
@@ -61,26 +84,33 @@ export function RangeSection({ lines, start, end, overwriteExisting, onStart, on
   );
 }
 
-const modeItems: Array<[Setting, string]> = [
-  ["emoji", "表情EMOJI"],
+const modeItems = (tags: boolean): Array<[Setting, string]> => [
+  ...(tags
+    ? ([
+        ["emoji", "表情タグ"],
+        ["sound", "音タグ"],
+        ["scope", "範囲タグ"],
+      ] as Array<[Setting, string]>)
+    : ([["emoji", "表情EMOJI"]] as Array<[Setting, string]>)),
   ["direction", "ト書き"],
   ["rate", "話速"],
   ["gap", "発話間隔"],
 ];
 
 export function ModeSection({ selected, removed, onToggle }: { selected: Record<Setting, boolean>; removed: Record<Removal, boolean>; onToggle: (key: Setting) => void }) {
+  const { expressionControl } = useModelCapabilities();
   return (
     <section className="ai-direction-section">
       <h3 className="ai-direction-step">
         <span>2</span>演出する項目
       </h3>
-      <div className="ai-direction-options">
+      <div className={`ai-direction-options${expressionControl === "tags" ? " has-three-rows" : ""}`}>
         <div className="ai-direction-mode-legend" aria-label="演出項目の状態">
           <span className="is-add">追加</span>
           <span className="is-remove">削除</span>
           <span className="is-off">無効</span>
         </div>
-        {modeItems.map(([key, label]) => {
+        {modeItems(expressionControl === "tags").map(([key, label]) => {
           const mode = selected[key] ? "add" : removed[key] ? "remove" : "off";
           const state = mode === "add" ? "追加" : mode === "remove" ? "削除" : "無効";
           return (

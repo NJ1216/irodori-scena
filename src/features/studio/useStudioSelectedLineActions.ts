@@ -1,6 +1,6 @@
 import { api } from "../../api";
 import type { DialogueLine, StudioProject } from "../../types";
-import { confirmDestructiveAction, selectedTake } from "../shared/studio-utils";
+import { confirmDestructiveAction, selectedTake, waitForPaint } from "../shared/studio-utils";
 import type { StudioCharacterActions } from "./useStudioCharacterActions";
 import type { StudioPlaybackActions } from "./useStudioPlayback";
 import type { StudioLineActions } from "./useStudioLineActions";
@@ -9,6 +9,7 @@ import { clearPreparedScriptLineSnapshots, prepareScriptLineSnapshots, waitForSc
 import { beginScriptLineDeletion } from "../script/scriptLineDeletionMotion";
 import { lineRenderSignature } from "./renderJobQueue";
 import type { SelectedLineGenerationBatch } from "./selectedLineGenerationBatch";
+import { errorMessage } from "../../api-failure";
 
 type SelectedLine = { sceneId: string; line: DialogueLine };
 type SelectedLineActionsModel = Pick<
@@ -69,10 +70,6 @@ async function generateLine(line: DialogueLine, quality: StudioProject["settings
   return api.generateLine(line.id, quality, true, undefined, undefined, historyGroupId);
 }
 
-function waitForPaint() {
-  return new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
-}
-
 async function deleteSelectedLines(model: SelectedLineActionsModel, sourceLineId: string | null = null, immediate = false) {
   const { projectRef, selectedLineIds, busy, setBusy, setNotice, stopRef, setSelectedLineIds, setSelectionAnchorLineId, setFocusedLineId } = model;
   const project = projectRef.current;
@@ -112,7 +109,7 @@ async function deleteSelectedLines(model: SelectedLineActionsModel, sourceLineId
     } catch (error) {
       motion?.rollback();
       clearPreparedScriptLineSnapshots();
-      setNotice(`選択した発話行を削除できませんでした: ${(error as Error).message}`);
+      setNotice(`選択した発話行を削除できませんでした: ${errorMessage(error)}`);
     } finally {
       setBusy(null);
     }
@@ -146,7 +143,7 @@ async function cleanupSelectedTakes(model: SelectedLineActionsModel, sourceLineI
     const saved = await model.editSession.requestProject(() => api.cleanupLineTakes(ids, mode));
     if (saved) model.setNotice(`${label}を完了しました（${count} テイク）。`);
   } catch (error) {
-    model.setNotice(`${label}に失敗しました: ${(error as Error).message}`);
+    model.setNotice(`${label}に失敗しました: ${errorMessage(error)}`);
   } finally {
     model.busyRef.current = null;
     model.setBusy(null);
@@ -241,7 +238,7 @@ async function runSelectedGenerationBatch(model: SelectedLineActionsModel, batch
       }
     } catch (error) {
       if (!batch.paused && !batch.cancelled) await model.editSession.requestProject(() => api.project());
-      if (model.selectedLineGenerationRun.current === generationRun && !batch.paused) model.setNotice(`${batch.completedIds.length} 行を生成後に停止しました: ${(error as Error).message}`);
+      if (model.selectedLineGenerationRun.current === generationRun && !batch.paused) model.setNotice(`${batch.completedIds.length} 行を生成後に停止しました: ${errorMessage(error)}`);
     } finally {
       model.setBatchGeneratingLineId(null);
       model.busyRef.current = null;
@@ -318,7 +315,7 @@ export function useStudioSelectedLineActions(model: SelectedLineActionsModel) {
     try {
       await api.cancelAutoRender();
     } catch (error) {
-      setNotice(`生成の中断を確認できませんでした: ${(error as Error).message}`);
+      setNotice(`生成の中断を確認できませんでした: ${errorMessage(error)}`);
     }
     await selectedLineGenerationTaskRef.current;
     return async () => {
@@ -347,7 +344,7 @@ export function useStudioSelectedLineActions(model: SelectedLineActionsModel) {
     try {
       await api.cancelAutoRender();
     } catch (error) {
-      setNotice(`未開始の生成を停止しました。実行中の生成は完了する場合があります: ${(error as Error).message}`);
+      setNotice(`未開始の生成を停止しました。実行中の生成は完了する場合があります: ${errorMessage(error)}`);
     }
     await task;
     if (selectedLineGenerationBatchRef.current === batch) selectedLineGenerationBatchRef.current = null;

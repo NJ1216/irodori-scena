@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/llm/recommended-model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Recommended Local Llm */
+        get: operations["get_recommended_local_llm_api_llm_recommended_model_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/system/memory": {
         parameters: {
             query?: never;
@@ -3319,6 +3336,21 @@ export interface components {
              */
             emoji_expressions: boolean;
             /**
+             * Tag Expressions
+             * @default false
+             */
+            tag_expressions: boolean;
+            /**
+             * Sound Tags
+             * @default false
+             */
+            sound_tags: boolean;
+            /**
+             * Scope Tags
+             * @default false
+             */
+            scope_tags: boolean;
+            /**
              * Filler Richness
              * @default false
              */
@@ -3373,6 +3405,21 @@ export interface components {
              * @default false
              */
             remove_emoji_expressions: boolean;
+            /**
+             * Remove Tag Expressions
+             * @default false
+             */
+            remove_tag_expressions: boolean;
+            /**
+             * Remove Sound Tags
+             * @default false
+             */
+            remove_sound_tags: boolean;
+            /**
+             * Remove Scope Tags
+             * @default false
+             */
+            remove_scope_tags: boolean;
             /**
              * Remove Speech Rate
              * @default false
@@ -3478,6 +3525,12 @@ export interface components {
              * @default 3
              */
             caption_cfg: number;
+            /** Style Cfg */
+            style_cfg?: number | null;
+            /** Tag Cfg */
+            tag_cfg?: number | null;
+            /** Emotion Voice Cfg */
+            emotion_voice_cfg?: number | null;
             voice_design?: components["schemas"]["VoiceDesignModel"] | null;
         };
         /** CastExportRequest */
@@ -3603,6 +3656,21 @@ export interface components {
              * @default false
              */
             emoji_expressions: boolean;
+            /**
+             * Tag Expressions
+             * @default false
+             */
+            tag_expressions: boolean;
+            /**
+             * Sound Tags
+             * @default false
+             */
+            sound_tags: boolean;
+            /**
+             * Scope Tags
+             * @default false
+             */
+            scope_tags: boolean;
             /**
              * Filler Richness
              * @default false
@@ -4298,6 +4366,11 @@ export interface components {
              */
             emoji_expressions: boolean;
             /**
+             * Tag Expressions
+             * @default false
+             */
+            tag_expressions: boolean;
+            /**
              * Filler Richness
              * @default false
              */
@@ -4394,6 +4467,12 @@ export interface components {
             voiceCfg?: number | null;
             /** Captioncfg */
             captionCfg?: number | null;
+            /** Voicecaptioncfg */
+            voiceCaptionCfg?: number | null;
+            /** Stylecfg */
+            styleCfg?: number | null;
+            /** Tagcfg */
+            tagCfg?: number | null;
         } & {
             [key: string]: unknown;
         };
@@ -4483,6 +4562,10 @@ export interface components {
             voiceCfg?: number | null;
             /** Captioncfg */
             captionCfg?: number | null;
+            /** Stylecfg */
+            styleCfg?: number | null;
+            /** Tagcfg */
+            tagCfg?: number | null;
             /** Targetdurationseconds */
             targetDurationSeconds?: number | null;
             /** Enabled */
@@ -4491,6 +4574,8 @@ export interface components {
             cueId?: string | null;
             /** Startoffsetseconds */
             startOffsetSeconds?: number | null;
+            /** Basedelivery */
+            baseDelivery?: unknown;
         } & {
             [key: string]: unknown;
         };
@@ -4532,6 +4617,10 @@ export interface components {
             voiceCfg: number;
             /** Captioncfg */
             captionCfg?: number | null;
+            /** Stylecfg */
+            styleCfg?: number | null;
+            /** Tagcfg */
+            tagCfg?: number | null;
             /** Seed */
             seed: number;
             /**
@@ -4547,6 +4636,8 @@ export interface components {
             llmModel: string;
             /** Emojiexpressions */
             emojiExpressions?: boolean | null;
+            /** Tagexpressions */
+            tagExpressions?: boolean | null;
             /** Fillerrichness */
             fillerRichness?: boolean | null;
         } & {
@@ -4594,6 +4685,8 @@ export interface components {
             createdAt: number;
             /** Renderedtext */
             renderedText?: string | null;
+            /** Basedelivery */
+            baseDelivery?: unknown;
             /** Ttsconfiguration */
             ttsConfiguration?: {
                 [key: string]: string | null;
@@ -4836,6 +4929,11 @@ export interface components {
              */
             emoji_expressions: boolean;
             /**
+             * Tag Expressions
+             * @default false
+             */
+            tag_expressions: boolean;
+            /**
              * Filler Richness
              * @default false
              */
@@ -5056,6 +5154,22 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * VoiceDesignCurrentSelects
+         * @description The form's selects at request time; only the v5 prompt uses them (so the free fields do not restate them).
+         */
+        VoiceDesignCurrentSelects: {
+            /** Age */
+            age?: string | null;
+            /** Gender */
+            gender?: string | null;
+            /** Pitch */
+            pitch?: string | null;
+            /** Qualities */
+            qualities?: string[];
+            /** Style */
+            style?: string | null;
+        };
         /** VoiceDesignModel */
         VoiceDesignModel: {
             /** Age */
@@ -5063,7 +5177,7 @@ export interface components {
             /** Gender */
             gender?: ("男児" | "女児" | "男の子" | "女の子" | "男性" | "女性" | "中性") | null;
             /** Pitch */
-            pitch?: ("かなり低い" | "低い" | "やや低い" | "やや高い" | "高い" | "かなり高い") | null;
+            pitch?: ("かなり低い" | "低い" | "やや低い" | "普通" | "やや高い" | "高い" | "かなり高い") | null;
             /** Qualities */
             qualities?: ("ハスキー" | "かすれた" | "艶のある" | "透明感のある" | "甘い" | "乾いた" | "ざらついた" | "金属的" | "太い" | "細い" | "軽い" | "重厚" | "息を多く含む" | "息が少ない" | "鼻にかかった" | "胸に響く" | "こもった" | "よく通る")[];
             /** Style */
@@ -5073,6 +5187,11 @@ export interface components {
              * @default
              */
             notes: string;
+            /**
+             * Stylenotes
+             * @default
+             */
+            styleNotes: string;
         };
         /** VoiceDesignSuggestionApiRequest */
         VoiceDesignSuggestionApiRequest: {
@@ -5083,6 +5202,7 @@ export interface components {
              * @default
              */
             character_context: string;
+            current_selects?: components["schemas"]["VoiceDesignCurrentSelects"] | null;
         };
         /** WorkspaceRequest */
         WorkspaceRequest: {
@@ -5098,6 +5218,28 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_recommended_local_llm_api_llm_recommended_model_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     get_memory_snapshot_api_system_memory_get: {
         parameters: {
             query?: never;

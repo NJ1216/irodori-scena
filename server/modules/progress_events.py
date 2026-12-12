@@ -10,6 +10,8 @@ import threading
 import time
 from typing import Any, Iterator
 
+from fastapi.responses import StreamingResponse
+
 from server.registry import deps
 from server.modules.job_publication import PublicJob
 
@@ -159,6 +161,20 @@ def stream_progress(snapshot: Callable[[str], dict[str, Any]], job_id: str,
             yield format_sse(event)
             if event.terminal:
                 return
+
+
+def sse_response(snapshot: Callable[[str], dict[str, Any]], job_id: str, last_event_id: str | None) -> StreamingResponse:
+    """Server-sent progress stream that resumes after `Last-Event-ID`.
+
+    The job is resolved once before streaming starts, so an unknown id stays a
+    normal JSON 404 instead of failing after the response headers were sent.
+    """
+    snapshot(job_id)
+    sequence = int(last_event_id) if last_event_id and last_event_id.isdigit() else 0
+    return StreamingResponse(
+        stream_progress(snapshot, job_id, sequence), media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
 
 
 deps.register(__name__, ["PROGRESS_EVENTS", "ProgressEvent", "ProgressEventStore", "format_sse", "stream_progress"])

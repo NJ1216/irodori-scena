@@ -9,6 +9,10 @@ export type ScriptAssistantRow = {
   gapSeconds?: number;
   proposalCueId?: string;
   startOffsetSeconds?: number;
+  /** Tags jobs only: the line's base delivery (proposed, or kept from the line being replaced). */
+  baseDelivery?: string[];
+  /** Tags jobs only: free tags the model proposed with their reasons. A proposal aid; applying a row never stores it. */
+  freeTags?: Array<{ tag: string; reason: string }>;
 };
 
 export type ScriptAssistantGroup = {
@@ -42,4 +46,6 @@ export type ScriptAssistantJob = {
   sourceSignature?: string;
   groups?: ScriptAssistantGroup[];
   warnings?: string[];
+  /** Tags jobs only (absent on v4.1 jobs): free tags kept in the proposal. */
+  freeTagCount?: number;
 };

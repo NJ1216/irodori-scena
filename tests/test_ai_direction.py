@@ -133,12 +133,12 @@ class AiDirectionTests(unittest.TestCase):
             line = project["scenes"][0]["lines"][0]  # type: ignore[index]
             self.assertEqual(line["text"], "🐢🥺😖こんにちは🍀")  # type: ignore[index]
             self.assertEqual(line["speechRate"], 0.9)  # type: ignore[index]
-            self.assertIn("Use only emoji, rate, gap, direction fields", completion.call_args.kwargs["system"])
+            self.assertIn("使う項目はemoji, rate, gap, directionだけ", completion.call_args.kwargs["system"])
             section_names = [next(iter(section)) for section in completion.call_args.kwargs["user"]["sections"]]
             self.assertEqual(section_names, ["request_settings", "participating_casts", "lines"])
             self.assertIn("低いrateでも急がせたい", completion.call_args.kwargs["system"])
             self.assertIn("📢は叫び・大声・強調を表すEMOJIではない", completion.call_args.kwargs["system"])
-            self.assertIn("Use one EMOJI normally", completion.call_args.kwargs["system"])
+            self.assertIn("EMOJIは通常1個", completion.call_args.kwargs["system"])
         finally:
             with DRAFT_JOBS_LOCK:
                 DRAFT_JOBS.pop(job_id, None)
@@ -402,7 +402,7 @@ class AiDirectionTests(unittest.TestCase):
             write_project.assert_not_called()
             with DRAFT_JOBS_LOCK:
                 self.assertEqual(DRAFT_JOBS[job_id]["status"], "failed")
-                self.assertEqual(DRAFT_JOBS[job_id]["error"], "temporary failure")
+                self.assertEqual(DRAFT_JOBS[job_id]["error"], "LLM呼び出しに失敗しました。")  # an English provider text never reaches the UI
         finally:
             with DRAFT_JOBS_LOCK:
                 DRAFT_JOBS.pop(job_id, None)

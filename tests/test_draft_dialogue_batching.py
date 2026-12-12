@@ -8,13 +8,11 @@ from server.app import (
     DraftRequest,
     LlmContractResult,
     LlmTransportResult,
-    build_draft_packets,
     allocate_source_targets,
     extract_required_sources,
     generate_draft_dialogue,
-    packet_chapters,
     planned_draft_beats,
-    required_source_schema,
+    dialogue_developments_schema,
     draft_schema_batching_available,
     draft_theme_sections,
     draft_author_ending,
@@ -85,13 +83,15 @@ class DraftDialogueBatchingTests(unittest.TestCase):
         }):
             self.assertTrue(draft_schema_batching_available(request))
 
-    def test_dynamic_schema_requires_every_source_for_one_two_and_three_sources(self) -> None:
-        line = {"type": "object"}
-        for sources in (["D1.1"], ["D1.1", "D1.2"], ["D1.1", "D1.2", "D2.1"]):
-            schema = required_source_schema(sources, line)
-            self.assertEqual(schema["required"], sources)
-            self.assertEqual(list(schema["properties"]), sources)
-            self.assertFalse(schema["additionalProperties"])
+    def test_the_dialogue_schema_names_no_development_id(self) -> None:
+        # One schema for every packet keeps the provider's prompt cache; IDs are validated per record instead.
+        schema = dialogue_developments_schema({"type": "object"})
+        development = schema["properties"]["developments"]["items"]
+        self.assertEqual(schema["required"], ["developments"])
+        self.assertEqual(development["required"], ["id", "lines", "complete"])
+        self.assertEqual(development["properties"]["id"], {"type": "string"})
+        self.assertFalse(schema["additionalProperties"])
+        self.assertFalse(development["additionalProperties"])
 
     def test_source_targets_preserve_plan_ratio_and_exact_total(self) -> None:
         self.assertEqual(allocate_source_targets(
@@ -119,18 +119,6 @@ class DraftDialogueBatchingTests(unittest.TestCase):
         self.assertTrue(partial)
         self.assertEqual(records, [{"speaker": "A", "text": "保存する", "source": "D1.1",
                                     "source_complete": True}])
-
-    def test_packets_span_chapters_and_split_only_at_beats(self) -> None:
-        chapters = [
-            {"title": "一", "beats": ["導入", "発見"]},
-            {"title": "二", "beats": ["対立", "決着"]},
-        ]
-        beats = planned_draft_beats(chapters, 6000)
-        self.assertEqual(sum(beat.target_characters for beat in beats), 6000)
-        self.assertTrue(all(400 <= beat.target_characters <= 900 for beat in beats))
-        packets = build_draft_packets(beats)
-        self.assertEqual(sum(len(packet) for packet in packets), len(beats))
-        self.assertEqual([chapter["number"] for chapter in packet_chapters(packets[0], chapters)], [1, 2])
 
     def test_schema_preserves_sources_and_complete_records_on_truncation(self) -> None:
         request = DraftRequest(base_url="http://127.0.0.1:9999/v1", model="schema-model",
@@ -165,7 +153,8 @@ class DraftDialogueBatchingTests(unittest.TestCase):
         contract = completion.call_args.kwargs["contract"]
         self.assertEqual(contract.owner_key, "source")
         self.assertEqual(contract.aliases, frozenset({"D1.1", "D1.2"}))
-        self.assertEqual(contract.response_schema["required"], ["D1.1", "D1.2"])
+        self.assertEqual(contract.response_schema["required"], ["developments"])
+        self.assertNotIn("D1.1", str(contract.response_schema))  # one schema for every packet; IDs are owner aliases
         self.assertFalse(contract.response_schema["additionalProperties"])
         system = completion.call_args.kwargs["system"]
         self.assertIn('"D1.1"', system)

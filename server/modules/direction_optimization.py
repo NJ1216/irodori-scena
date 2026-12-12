@@ -5,6 +5,7 @@ import platform
 from typing import Any
 
 from server.registry import deps
+from server.modules.value_checks import is_int
 
 DIRECTION_CHUNK_CANDIDATES = (10, 20, 30, 50, 100)
 
@@ -27,7 +28,7 @@ def direction_evidence_passes(candidate: dict[str, Any], baseline: dict[str, Any
     base_completion = _number(baseline.get("completionRate"))
     return bool(
         size in DIRECTION_CHUNK_CANDIDATES[1:]
-        and isinstance(samples, int) and not isinstance(samples, bool) and samples >= 30
+        and is_int(samples, 30)
         and median is not None and base_median is not None and median <= base_median * 0.9
         and p95 is not None and base_p95 is not None and p95 <= base_p95
         and candidate.get("ownershipErrors") == 0

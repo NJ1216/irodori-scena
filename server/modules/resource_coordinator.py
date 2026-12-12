@@ -6,6 +6,7 @@ import sys
 from server.registry import deps
 from server.modules.llm_runtime_binding import serialized
 from server.modules.lora_resource_guard import require_runtime_available
+from server.modules.omlx_hot_cache import current_hot_cache_bytes
 
 RESOURCE_LOCK = threading.RLock()
 MEMORY_OWNER: str | None = None
@@ -37,8 +38,7 @@ def _can_retain_tts_for_builtin_llm() -> bool:
         model_bytes = (selected.get("localMetadata") or {}).get("diskBytes")
         if not isinstance(total, int) or not isinstance(available, int) or not isinstance(model_bytes, int):
             return False
-        guard = (selected.get("settings") or {}).get("memoryGuard", "safe")
-        hot_cache = {"safe": 2, "balanced": 4, "aggressive": 8}.get(guard, 2) * 1024 ** 3
+        hot_cache = current_hot_cache_bytes()  # the cap the runtime was started with
         mtp = deps.mtp_asset_status().get("diskBytes", 0) if (selected.get("settings") or {}).get("mtp") else 0
         if not isinstance(mtp, int):
             return False

@@ -3,13 +3,13 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 import uuid
 import sys
 from pathlib import Path
 from typing import Any
 
 from server.app_deps import HTTPException
+from server.modules.atomic_files import write_json_atomic
 from server.registry import deps
 from server.modules import omlx_environment as environments
 from server.modules.llm_runtime_binding import LOCK, recommended_id, require_idle, runtime_item, serialized
@@ -32,11 +32,7 @@ def active_jobs(*, verifying_only: bool = False) -> list[dict[str, Any]]:
 
 
 def _persist() -> None:
-    path = _path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(JOBS, ensure_ascii=False), encoding="utf-8")
-    temporary.replace(path)
+    write_json_atomic(_path(), JOBS, indent=None, trailing_newline=False)
 
 
 def _restore() -> None:
@@ -123,7 +119,7 @@ def _update(job: dict[str, Any], **values: Any) -> None:
     if sys.platform == "win32" and JOBS.get(job["cardId"]) is job and values.get("state") in {"failed", "cancelled"}:
         deps.set_llm_test_status(job["cardId"], {
             "state": "failed" if values["state"] == "failed" else "untested",
-            "checkedAt": int(time.time() * 1000),
+            "checkedAt": deps.now_ms(),
             "errorCategory": job.get("errorCategory") if values["state"] == "failed" else None})
 
 
@@ -262,7 +258,7 @@ def _verify_model(job: dict[str, Any], cancel: threading.Event) -> None:
             capabilities["structuredOutput"] = {
                 "nonStreaming": nonstream,
                 "streaming": streaming,
-                "checkedAt": int(time.time() * 1000), "runtimeId": job["runtimeId"],
+                "checkedAt": deps.now_ms(), "runtimeId": job["runtimeId"],
             }
             if selected["settings"].get("mtp"):
                 engine = deps.local_llm_engine_status(selected["model"])
@@ -278,7 +274,7 @@ def _verify_model(job: dict[str, Any], cancel: threading.Event) -> None:
                 card["runtimeId"] = job["runtimeId"]
                 if sys.platform != "win32":
                     card["localMetadata"]["omlxVersion"] = job["runtimeId"]
-                card["testStatus"] = {"state": "passed", "checkedAt": int(time.time() * 1000),
+                card["testStatus"] = {"state": "passed", "checkedAt": deps.now_ms(),
                                       "errorCategory": None, "runtimeId": job["runtimeId"]}
                 card["capabilities"] = capabilities
                 card["lastProbe"] = None

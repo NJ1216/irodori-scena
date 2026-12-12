@@ -1,4 +1,6 @@
 export type LlmUsageClassification = "reported" | "partial" | "estimated";
+/** How firmly a token count is known, as shown to the user. */
+export const usageAccuracyLabel = (value?: LlmUsageClassification) => (value === "reported" ? "実測" : value === "partial" ? "一部概算" : "概算");
 export type LlmTokenUsage = {
   inputTokens: number;
   outputTokens: number;

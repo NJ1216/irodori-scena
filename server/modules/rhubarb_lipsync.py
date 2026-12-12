@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import os
@@ -14,6 +13,7 @@ import wave
 from pathlib import Path
 from typing import Any, Callable
 
+from server.modules.file_hash import file_sha256
 from server.registry import deps
 from server.modules.japanese_lipsync_addon import refine_with_addon
 
@@ -60,13 +60,10 @@ def begin_rhubarb_cache_session() -> None:
 
 
 def _wav_fingerprint(path: Path) -> tuple[str, float]:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(chunk)
+    digest = file_sha256(path)
     with wave.open(str(path), "rb") as reader:
         duration = reader.getnframes() / reader.getframerate()
-    return digest.hexdigest(), duration
+    return digest, duration
 
 
 def rhubarb_parallelism(task_count: int) -> tuple[int, int]:

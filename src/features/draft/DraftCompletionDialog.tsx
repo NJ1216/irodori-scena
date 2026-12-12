@@ -1,9 +1,9 @@
-import type { DraftJob, LlmUsageClassification } from "../../types";
+import type { DraftJob } from "../../types";
+import { usageAccuracyLabel } from "../shared/llmUsageTypes";
 import { DialogFooter, DialogHeader, ModalBackdrop } from "../shared/overlays";
 import { formatDuration } from "../shared/studio-utils";
 
 const number = new Intl.NumberFormat("ja-JP");
-const accuracy = (value?: LlmUsageClassification) => (value === "reported" ? "実測" : value === "partial" ? "一部概算" : "概算");
 
 // JSX conditionals mirror optional fields in the wire-compatible summary.
 // eslint-disable-next-line complexity
@@ -17,7 +17,7 @@ export function DraftCompletionDialog({ job, onClose }: { job: DraftJob; onClose
   const input = usage ? number.format(usage.inputTokens) : "未取得";
   const output = usage ? number.format(usage.outputTokens) : "未取得";
   const total = usage || fallbackTotal !== null ? number.format(usage?.totalTokens ?? fallbackTotal ?? 0) : "未取得";
-  const usageLabel = usage?.unknownUsageCalls ? "取得できた使用量のみ表示" : usage ? accuracy(job.tokenUsageClassification) : fallbackTotal === null ? "使用量を取得できませんでした" : "実測";
+  const usageLabel = usage?.unknownUsageCalls ? "取得できた使用量のみ表示" : usage ? usageAccuracyLabel(job.tokenUsageClassification) : fallbackTotal === null ? "使用量を取得できませんでした" : "実測";
   return (
     <ModalBackdrop onClose={onClose}>
       <section className="modal draft-completion-dialog" role="dialog" aria-modal="true" aria-label="AI台本の生成完了">
@@ -34,6 +34,12 @@ export function DraftCompletionDialog({ job, onClose }: { job: DraftJob; onClose
               <dt>同時発話</dt>
               <dd>{number.format(job.appendedCueCount ?? 0)} 組</dd>
             </div>
+            {job.freeTagCount !== undefined && (
+              <div>
+                <dt>自由タグ</dt>
+                <dd>{number.format(job.freeTagCount)} 件</dd>
+              </div>
+            )}
             <div>
               <dt>推定尺</dt>
               <dd>{formatDuration(job.estimatedSeconds)}</dd>

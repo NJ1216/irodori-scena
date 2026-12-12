@@ -11,6 +11,7 @@ from typing import Any
 
 from server.app_deps import HTTPException
 from server.modules.huggingface_metadata import infer_local_model_tags
+from server.modules.atomic_files import write_json_atomic
 from server.registry import deps
 from server.modules.llm_runtime_binding import serialized
 
@@ -28,16 +29,7 @@ def _read_settings() -> dict[str, Any]:
 
 
 def _write_settings(value: dict[str, Any]) -> None:
-    SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    temporary = SETTINGS_FILE.with_suffix(".tmp")
-    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(SETTINGS_FILE)
-
-
-def local_llm_storage_root() -> Path:
-    # Managed downloads have one application-owned location. Older storageRoot
-    # and legacyRoots values are deliberately ignored and never migrated.
-    return deps.LOCAL_LLM_ROOT
+    write_json_atomic(SETTINGS_FILE, value)
 
 
 def _scan_library(root: Path, max_depth: int = 8, max_directories: int = 100_000) -> tuple[list[Path], bool, bool]:
@@ -155,5 +147,5 @@ def external_local_llm_models() -> list[dict[str, Any]]:
     return result
 
 
-deps.register(__name__, ["external_local_llm_models", "local_llm_storage_root", "rebuild_local_llm_discovery",
+deps.register(__name__, ["external_local_llm_models", "rebuild_local_llm_discovery",
                          "register_external_llm_model", "scan_external_llm_folder"])

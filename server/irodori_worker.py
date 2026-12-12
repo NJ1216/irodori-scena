@@ -25,6 +25,7 @@ from irodori_cuda_calibration import CalibrationStore
 from irodori_host import configure_audio_libraries, configure_cpu_threads, inference_device
 from irodori_load_adapter import get_runtime as get_load_adapted_runtime
 from irodori_runtime_layout import RuntimeCheckpoint, install_termination_cleanup, prepare_runtime_checkpoint
+from irodori_watermark import install_managed_watermark
 
 
 _AUDIO_DLL_DIRECTORIES = configure_audio_libraries()
@@ -105,6 +106,8 @@ def synthesize(request: dict[str, Any]) -> tuple[list[str], dict[str, Any]]:
         compile_dynamic=False,
     )
     import irodori_tts.inference_runtime as upstream
+
+    install_managed_watermark()
 
     runtime, _ = get_load_adapted_runtime(
         upstream=upstream, torch=torch, get_cached=get_cached_runtime, key=runtime_key,

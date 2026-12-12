@@ -2,6 +2,7 @@ import { api } from "../../api";
 import type { StudioProject } from "../../types";
 import type { ProjectEditSession } from "../studio/projectEditSession";
 import type { ScriptAssistantJob } from "./scriptAssistantTypes";
+import { errorMessage } from "../../api-failure";
 
 type Model = {
   projectSession: Pick<ProjectEditSession, "save" | "runServer" | "requestProject">;
@@ -29,7 +30,7 @@ export function useLineAssistantRequests(model: Model) {
       if (next) setJob(next);
     } catch (error) {
       onBusy(null);
-      onNotice(`台本を提案できませんでした: ${(error as Error).message}`);
+      onNotice(`台本を提案できませんでした: ${errorMessage(error)}`);
     }
   }
   async function refine(sourceInstruction = instruction) {
@@ -43,7 +44,7 @@ export function useLineAssistantRequests(model: Model) {
       setInstruction(result.instruction);
       onNotice(randomIdea ? "前後の文脈から台本内容案を入力しました。" : "アイディアを台本の文脈に合わせて広げました。");
     } catch (error) {
-      onNotice(`要望を校正できませんでした: ${(error as Error).message}`);
+      onNotice(`要望を校正できませんでした: ${errorMessage(error)}`);
     } finally {
       onBusy(null);
     }
@@ -61,7 +62,7 @@ export function useLineAssistantRequests(model: Model) {
       );
       if (next) onGenerated(next);
     } catch (error) {
-      onNotice(`提案を適用できませんでした: ${(error as Error).message}`);
+      onNotice(`提案を適用できませんでした: ${errorMessage(error)}`);
     } finally {
       onBusy(null);
     }

@@ -4,8 +4,10 @@ import type { DraftJob, LlmConnection, StudioProject } from "../../types";
 import type { DraftComposerState } from "../studio/types";
 import { DraftCastPicker, DraftCastSettingsTable, DraftContentFields } from "./DraftComposerForm";
 import { DraftGenerationDialog, DraftResult } from "./DraftStatus";
+import { useModelCapabilities } from "../shared/useModelCapabilities";
 import { draftCastSettingsRequest } from "./draftCastSettings";
 import { displayedDraftProgress } from "./draftProgress";
+import { errorMessage } from "../../api-failure";
 
 type DraftViewProps = {
   project: StudioProject;
@@ -26,6 +28,7 @@ function generatedCharacters(job: DraftJob | null) {
 
 export function DraftView({ project, connection, job, busy, composer, onComposerChange, onStartJob, onCancelJob, onNotice, onBusy }: DraftViewProps) {
   const [elapsed, setElapsed] = useState(0);
+  const { expressionControl } = useModelCapabilities();
   const generating = job?.status === "planning" || job?.status === "generating";
   const suggestingTheme = busy === "theme-suggestion";
   const selectedCharacters = project.characters.filter((character) => composer.selectedIds.includes(character.id));
@@ -55,11 +58,11 @@ export function DraftView({ project, connection, job, busy, composer, onComposer
     if (!validate()) return;
     onBusy("theme-suggestion");
     try {
-      const result = await api.suggestTheme({ theme: mode === "random" ? "" : composer.theme, target_minutes: composer.minutes, character_ids: composer.selectedIds, cast_settings: draftCastSettingsRequest(composer.selectedIds, composer.castSettings) });
+      const result = await api.suggestTheme({ theme: mode === "random" ? "" : composer.theme, target_minutes: composer.minutes, character_ids: composer.selectedIds, cast_settings: draftCastSettingsRequest(composer.selectedIds, composer.castSettings, expressionControl) });
       onComposerChange((current) => ({ ...current, theme: result.theme }));
       onNotice("AIのテーマ案を入力欄へ反映しました。必要に応じて整えてください。");
     } catch (error) {
-      onNotice(`テーマを提案できませんでした: ${(error as Error).message}`);
+      onNotice(`テーマを提案できませんでした: ${errorMessage(error)}`);
     } finally {
       onBusy(null);
     }
@@ -83,14 +86,14 @@ export function DraftView({ project, connection, job, busy, composer, onComposer
           performance_speech_rate_max: performance.speechRateMax,
           performance_gap_min: performance.gapMin,
           performance_gap_max: performance.gapMax,
-          allowed_emojis: performance.allowedEmojis,
+          ...(expressionControl === "tags" ? {} : { allowed_emojis: performance.allowedEmojis }),
           simultaneous_cues: selectedIds.length > 1 && simultaneousCues,
           overlapping_speech: selectedIds.length > 1 && overlappingSpeech,
-          cast_settings: draftCastSettingsRequest(selectedIds, castSettings),
+          cast_settings: draftCastSettingsRequest(selectedIds, castSettings, expressionControl),
         }),
       );
     } catch (error) {
-      onNotice(`台本を生成できませんでした: ${(error as Error).message}`);
+      onNotice(`台本を生成できませんでした: ${errorMessage(error)}`);
     }
   };
   const toggleCast = (characterId: string) =>

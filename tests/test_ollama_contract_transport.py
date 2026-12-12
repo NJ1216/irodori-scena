@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from server.app import (DraftRequest, LlmRecordContract, complete_records, extract_required_sources,
-                        required_source_schema, DRAFT_LLM_THREAD_CONTEXT)
+                        dialogue_developments_schema, DRAFT_LLM_THREAD_CONTEXT)
 from server.modules.ollama_context import load_ollama_allocation, DraftContextError
 from server.modules.llm_transport import TransportFailure
 from ollama_http_fixture import OllamaServer
@@ -15,7 +15,7 @@ def contract():
                   "text": {"type": "string"}, "direction": {"type": "string"},
                   "source_complete": {"type": "boolean"}}
     return LlmRecordContract("draft-dialogue", 2, {"properties": properties}, "source", frozenset({"D1"}),
-        merge_by_owner=False, response_schema_override=required_source_schema(["D1"], {"type": "object"}),
+        merge_by_owner=False, response_schema_override=dialogue_developments_schema({"type": "object"}),
         record_extractor=lambda content: extract_required_sources(content, ["D1"]))
 
 

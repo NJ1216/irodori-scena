@@ -1,4 +1,5 @@
 const modelLabels: Record<string, string> = {
+  c3d7e80b0a139367c55c366b1b66106fed10ba06: "v5 Small",
   "2e0c55428ce97268a507f1feeb2478f8d9148e8b": "v4 Large",
   "2b28324dc263ed5e6638b3cf3dd94c82ead07b4b": "v4.1 Small",
   ccc78f5d480b6e51b69b2d5042a14c4da04fea6e: "v4.1 Small MF",

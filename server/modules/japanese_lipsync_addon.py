@@ -9,6 +9,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
+from server.modules.file_hash import file_sha256
 from server.registry import deps
 
 LOGGER = logging.getLogger(__name__)
@@ -27,11 +28,7 @@ def verify_assets(root, files):
             raise ValueError('Unsafe addon asset path')
         if not path.is_file():
             raise ValueError('Missing addon asset')
-        digest = hashlib.sha256()
-        with path.open('rb') as source:
-            for chunk in iter(lambda: source.read(1024 * 1024), b''):
-                digest.update(chunk)
-        if digest.hexdigest() != expected:
+        if file_sha256(path) != expected:
             raise ValueError('Addon asset hash mismatch')
 
 

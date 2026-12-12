@@ -1,17 +1,14 @@
 import { api } from "../../api";
 import type { DialogueLine, LineGenerationResult, Take } from "../../types";
-import { nextId, sceneLabel, selectedTake } from "../shared/studio-utils";
+import { nextId, sceneLabel, focusLineEditorWhenMounted, selectedTake, waitForPaint } from "../shared/studio-utils";
 import type { StudioProjectEditingActions } from "./useStudioProjectEditing";
 import type { StudioState } from "./useStudioState";
 import { wakeContinuousPlaybackWaiters } from "./continuousPlaybackWait";
+import { errorMessage } from "../../api-failure";
 
 type LineModel = Pick<StudioState, "project" | "editSession" | "setNotice" | "setStatusNotice" | "busy" | "setBusy" | "setLineAssistantTarget" | "setFocusedLineId" | "setSelectedLineIds" | "setSelectionAnchorLineId" | "playingLineId" | "stopRef" | "continuousPlaybackWaiters" | "autoRenderActiveLineId"> & {
   autoGenerateEnabledRef?: { current: boolean };
 } & Pick<StudioProjectEditingActions, "updateProject" | "queueAutoRender">;
-
-function waitForPaint() {
-  return new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
-}
 
 async function switchProjectCharacters(model: Pick<LineModel, "project" | "stopRef" | "setBusy" | "setNotice" | "editSession">, mappings: Array<{ fromCharacterId: string; toCharacterId: string }>) {
   if (!model.project || !mappings.length) return;
@@ -27,7 +24,7 @@ async function switchProjectCharacters(model: Pick<LineModel, "project" | "stopR
     if (!result) return;
     model.setNotice(`${result.invalidatedLines} 行のキャストを同時に切り替えました。旧テイクの選択は解除されています。`);
   } catch (error) {
-    model.setNotice(`キャストを一括切り替えできませんでした: ${(error as Error).message}`);
+    model.setNotice(`キャストを一括切り替えできませんでした: ${errorMessage(error)}`);
     throw error;
   } finally {
     model.setBusy(null);
@@ -46,7 +43,7 @@ export function useStudioLineActions(model: LineModel) {
       if (!next) return;
       setNotice("キャストを変更しました。");
     } catch (error) {
-      setNotice(`キャストを変更できませんでした: ${(error as Error).message}`);
+      setNotice(`キャストを変更できませんでした: ${errorMessage(error)}`);
     } finally {
       setBusy(null);
     }
@@ -97,13 +94,11 @@ export function useStudioLineActions(model: LineModel) {
         setFocusedLineId(insertedLine.id);
         setSelectedLineIds([insertedLine.id]);
         setSelectionAnchorLineId(insertedLine.id);
-        window.requestAnimationFrame(() => {
-          document.querySelector<HTMLElement>(`article[data-line-id="${insertedLine.id}"] .line-text-editor`)?.focus();
-        });
+        focusLineEditorWhenMounted(insertedLine.id);
       }
       setNotice(beforeLineId ? "発話行を挿入しました。" : "発話行を追加しました。");
     } catch (error) {
-      setNotice(`発話行を追加できませんでした: ${(error as Error).message}`);
+      setNotice(`発話行を追加できませんでした: ${errorMessage(error)}`);
     } finally {
       setBusy(null);
     }
@@ -124,12 +119,12 @@ export function useStudioLineActions(model: LineModel) {
         setFocusedLineId(insertedLine.id);
         setSelectedLineIds([insertedLine.id]);
         setSelectionAnchorLineId(insertedLine.id);
-        window.requestAnimationFrame(() => document.querySelector<HTMLElement>(`article[data-line-id="${insertedLine.id}"] .line-text-editor`)?.focus());
+        focusLineEditorWhenMounted(insertedLine.id);
       }
       setNotice("カーソル位置で発話行を分割しました。");
       return true;
     } catch (error) {
-      setNotice(`発話行を分割できませんでした: ${(error as Error).message}`);
+      setNotice(`発話行を分割できませんでした: ${errorMessage(error)}`);
       return false;
     } finally {
       setBusy(null);
@@ -144,7 +139,7 @@ export function useStudioLineActions(model: LineModel) {
       if (!next) return;
       setNotice("同時話者を追加しました。");
     } catch (error) {
-      setNotice(`同時話者を追加できませんでした: ${(error as Error).message}`);
+      setNotice(`同時話者を追加できませんでした: ${errorMessage(error)}`);
     } finally {
       setBusy(null);
     }
@@ -231,7 +226,7 @@ export function useStudioLineActions(model: LineModel) {
       setStatusNotice("新しいテイクを生成しました。");
       return true;
     } catch (error) {
-      setNotice(`生成できませんでした: ${(error as Error).message}`);
+      setNotice(`生成できませんでした: ${errorMessage(error)}`);
       return false;
     } finally {
       setBusy(null);
@@ -268,7 +263,7 @@ export function useStudioLineActions(model: LineModel) {
       setStatusNotice(`Seed ${seed} で新しいテイクを追加しました。`);
       return true;
     } catch (error) {
-      setNotice(`Seed指定のテイクを生成できませんでした: ${(error as Error).message}`);
+      setNotice(`Seed指定のテイクを生成できませんでした: ${errorMessage(error)}`);
       return false;
     } finally {
       setBusy(null);
@@ -306,7 +301,7 @@ export function useStudioLineActions(model: LineModel) {
       setStatusNotice("選択テイクを上書き再生成しました。");
       return true;
     } catch (error) {
-      setNotice(`再生成できませんでした: ${(error as Error).message}`);
+      setNotice(`再生成できませんでした: ${errorMessage(error)}`);
       return false;
     } finally {
       setBusy(null);
@@ -325,7 +320,7 @@ export function useStudioLineActions(model: LineModel) {
       }
       setNotice(exporting ? "テイクを削除しました。エクスポートキューでこの行を再生成します。" : "テイクを削除しました。");
     } catch (error) {
-      setNotice(`テイクを削除できませんでした: ${(error as Error).message}`);
+      setNotice(`テイクを削除できませんでした: ${errorMessage(error)}`);
     } finally {
       if (!exporting) setBusy(null);
     }

@@ -1,5 +1,6 @@
 import type { PlaybackModel } from "./useStudioPlayback";
 import { runTimelineSession } from "./timelinePlaybackSession";
+import { errorMessage } from "../../api-failure";
 
 function createPlayback(model: PlaybackModel, selectedLineIds?: string[]) {
   return async function playContinuous() {
@@ -17,7 +18,7 @@ function createPlayback(model: PlaybackModel, selectedLineIds?: string[]) {
       const completed = await runTimelineSession(model, selectedLineIds, stopped);
       if (completed && !stopped()) model.setStatusNotice("連続再生が終わりました。");
     } catch (error) {
-      if (!stopped()) model.setNotice(`連続再生を続けられません: ${(error as Error).message}`);
+      if (!stopped()) model.setNotice(`連続再生を続けられません: ${errorMessage(error)}`);
     } finally {
       if (model.playbackRun.current === run) {
         model.activeAudio.current = null;

@@ -62,6 +62,24 @@ const installedV3BaseModel = {
   description: undefined,
 };
 
+/** A v5 model: tags instead of emoji, voice + style captions, and its own CFG scales. */
+export const installedV5Model = {
+  ...installedTtsModel,
+  id: "Aratako/Irodori-TTS-v5@v5e2e0000",
+  displayName: "Irodori-TTS v5",
+  repo: "Aratako/Irodori-TTS-v5",
+  revision: "v5e2e0000",
+  generation: "v5",
+  expressionControl: "tags",
+  captionKind: "voice+style",
+  cfgScales: [
+    { key: "textCfg", default: 3, scope: "line" },
+    { key: "voiceCfg", default: 5, scope: "line" },
+    { key: "styleCfg", default: 5, scope: "line" },
+    { key: "tagCfg", default: 5, scope: "line" },
+  ],
+};
+
 // A catalogue placeholder for the FP32 variant SCENA derives locally; the add dialog must not list it as a choice.
 const derivedFp32Placeholder = {
   id: "mlx-fp32",
@@ -179,7 +197,7 @@ export async function fulfillTts(route: Route, registeredTts: boolean, downloads
     }).then(() => true);
   if (path === "/api/tts/defaults" && request.method() === "PUT") selection.modelId = request.postDataJSON().model_id;
   else if (path !== "/api/tts/registry") return false;
-  const selected = [installedTtsModel, installedAnimeModel, installedV3BaseModel].find((model) => model.id === selection.modelId) ?? null;
+  const selected = [installedTtsModel, installedAnimeModel, installedV3BaseModel, installedV5Model].find((model) => model.id === selection.modelId) ?? null;
   return json(route, {
     version: 1,
     libraries: [],
