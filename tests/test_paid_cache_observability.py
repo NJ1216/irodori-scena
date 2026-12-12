@@ -95,7 +95,7 @@ class JobConstantTagKindsTests(unittest.TestCase):
         self.assertEqual(first["output_config"], second["output_config"])
         self.assertEqual(first["messages"][0]["content"][0], second["messages"][0]["content"][0])
         text = first["system"][0]["text"]
-        for marker in ("話し方タグ（", "音タグ（", "範囲タグ（"):
+        for marker in ("話し方タグは", "音タグは", "範囲タグは"):
             self.assertIn(marker, text)
 
     def test_a_row_that_may_not_use_a_kind_still_carries_its_own_marker_and_the_kind_is_dropped_per_record(self) -> None:

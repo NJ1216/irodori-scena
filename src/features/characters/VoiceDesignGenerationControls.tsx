@@ -1,13 +1,15 @@
 import { EditableRangeControl } from "../shared/EditableRangeControl";
 import { lineCfgMeaning } from "../script/cfgScaleLabels";
 import type { CharactersViewModel } from "./useCharactersViewModel";
+import { useModelCapabilities } from "../shared/useModelCapabilities";
 
 /** Step 2 (baseline, no reference to follow): 基準ボイスへの追従 is not offered. v5 adds the style and tag guidance. */
 export function VoiceDesignGenerationControls({ model }: { model: CharactersViewModel }) {
   const tags = model.expressionControl === "tags";
+  const { speechRateRange } = useModelCapabilities();
   return (
     <section className="voice-design-generation-controls" aria-label="VoiceDesign生成設定">
-      <EditableRangeControl label="基準話速" value={model.baselineSpeechRate} minimum={0.5} maximum={2} step={0.01} unit="倍" onChange={model.setBaselineSpeechRate} />
+      <EditableRangeControl label="基準話速" value={model.baselineSpeechRate} minimum={speechRateRange.min} maximum={speechRateRange.max} step={0.01} unit="倍" onChange={model.setBaselineSpeechRate} />
       {model.supportsRuntimeCfg && (
         <>
           <EditableRangeControl label={lineCfgMeaning.textCfg} technicalLabel="textCfg" value={model.voiceDesignTextCfg} minimum={0} maximum={10} step={0.1} onChange={model.setVoiceDesignTextCfg} />

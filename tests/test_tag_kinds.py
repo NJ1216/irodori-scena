@@ -108,7 +108,7 @@ class KindSwitchTests(unittest.TestCase):
 
 
 class RulebookTests(unittest.TestCase):
-    MARKERS = {"expression": ("話し方タグ（", "自由タグ（", "calm, deadpan@line_start"), "sound": ("音タグ（",), "scope": ("範囲タグ（", "<slow>")}
+    MARKERS = {"expression": ("話し方タグは", "自由タグは", "calm, deadpan@line_start"), "sound": ("音タグは",), "scope": ("範囲タグは", "<slow>", "打ち明け話・内緒話の部分は<whisper>", "範囲タグを複数付けてよい")}
 
     def test_each_kind_alone_carries_only_its_own_blocks(self) -> None:
         for kind, own in self.MARKERS.items():
@@ -133,35 +133,35 @@ class RulebookTests(unittest.TestCase):
 
     def test_direction_prompt_carries_only_the_enabled_kinds(self) -> None:
         system, user = self._prompt(_direction(sound_tags=True))
-        self.assertIn("音タグ（", system)
-        for gone in ("話し方タグ（", "自由タグ（", "base=", "範囲タグ（", "tags, base"):
+        self.assertIn("音タグは", system)
+        for gone in ("話し方タグは", "自由タグは", "base=", "範囲タグは", "tags, base"):
             self.assertNotIn(gone, system)
         self.assertIn("使う項目はtags, rate, gap, directionだけ", system)
         self.assertIn("音タグ=許可", user)
         self.assertNotIn("表情タグ=", user)
         self.assertIn("音タグの挿入", user)
         scope_system, _ = self._prompt(_direction(scope_tags=True))
-        self.assertIn("範囲タグ（", scope_system)
-        self.assertNotIn("音タグ（", scope_system)
+        self.assertIn("範囲タグは", scope_system)
+        self.assertNotIn("音タグは", scope_system)
         all_system, all_user = self._prompt(_direction(tag_expressions=True, sound_tags=True, scope_tags=True))
-        for marker in ("話し方タグ（", "音タグ（", "範囲タグ（", "自由タグ（", "別の欄にはしない"):
+        for marker in ("話し方タグは", "音タグは", "範囲タグは", "自由タグは", "別の欄にはしない"):
             self.assertIn(marker, all_system)
         self.assertIn("表情タグ=許可|音タグ=許可|範囲タグ=許可", all_user)
 
     def test_direction_prompt_with_no_kind_has_no_tag_rules(self) -> None:
         system, _ = self._prompt(_direction())
-        for gone in ("話し方タグ（", "音タグ（", "範囲タグ（", "別の欄にはしない"):
+        for gone in ("話し方タグは", "音タグは", "範囲タグは", "別の欄にはしない"):
             self.assertNotIn(gone, system)
 
     def test_draft_guidance_and_field_rules_follow_the_casts(self) -> None:
         self.assertIn("preferences.tag_kinds", draft_tag_guidance(True))
         self.assertNotIn("tag_kinds", draft_tag_guidance())
         rules = tag_field_rules(performance_direction_policy(_draft()))
-        for marker in ("話し方タグ（", "音タグ（", "範囲タグ（", "preferences.tag_kinds"):
+        for marker in ("話し方タグは", "音タグは", "範囲タグは", "preferences.tag_kinds"):
             self.assertIn(marker, rules)
         only_sound = tag_field_rules(performance_direction_policy(_draft(cast_settings={"a": DraftCastSettings(sound_tags=True)})))
-        self.assertIn("音タグ（", only_sound)
-        for gone in ("話し方タグ（", "自由タグ（", "@line_start`で書く"):
+        self.assertIn("音タグは", only_sound)
+        for gone in ("話し方タグは", "自由タグは", "@line_start`で書く"):
             self.assertNotIn(gone, only_sound)
         uniform = tag_field_rules(performance_direction_policy(_draft(cast_settings={
             "a": DraftCastSettings(tag_expressions=True, sound_tags=True, scope_tags=True)})))
@@ -273,8 +273,8 @@ class AcceptanceTests(unittest.TestCase):
             tag_expressions=False, sound_tags=True, scope_tags=False,
         )
         sent = completion.call_args.kwargs
-        self.assertIn("音タグ（", sent["system"])
-        self.assertNotIn("話し方タグ（", sent["system"])
+        self.assertIn("音タグは", sent["system"])
+        self.assertNotIn("話し方タグは", sent["system"])
         self.assertIn('"tag_kinds": "音"', json.dumps(sent["user"], ensure_ascii=False))
         line = project["scenes"][0]["lines"][0]
         self.assertEqual((line["text"], line["speechRate"], job["status"]), ("おはようございます。[soft exhale]", 1.1, "completed"))

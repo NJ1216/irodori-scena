@@ -262,20 +262,73 @@ class LlmRegistryTests(unittest.TestCase):
         self.assertTrue(result["mtpDeleted"])
         self.assertFalse(model.exists())
 
-    def test_managed_card_rejects_path_outside_fixed_root(self) -> None:
+    def _delete_managed(self, card_id: str, managed_root: Path) -> dict:
+        with (
+            patch("server.modules.constants.LOCAL_LLM_ROOT", managed_root),
+            patch("server.modules.export_service.active_draft_job", return_value=None),
+            patch("server.modules.export_service.active_export_job", return_value=None),
+            patch("server.modules.llm_model_tests.llm_model_test_active", return_value=False),
+            patch("server.modules.local_llm_runtime.unload_local_llm"),
+            patch("server.modules.local_llm_storage.rebuild_local_llm_discovery"),
+        ):
+            return llm_registry.delete_llm_card(card_id)
+
+    def test_managed_card_never_deletes_a_recorded_path_outside_fixed_root(self) -> None:
         source = Path(self.temporary.name) / "outside"
         source.mkdir()
         endpoint = llm_registry.create_llm_endpoint({"provider": "scena-local"})
         card = llm_registry.create_llm_card({"endpointId": endpoint["id"], "modelId": "managed-model",
                                              "source": "managed", "localMetadata": {"path": str(source)}})
-        with (
-            patch("server.modules.constants.LOCAL_LLM_ROOT", Path(self.temporary.name) / "managed-root"),
-            patch("server.modules.export_service.active_draft_job", return_value=None),
-            patch("server.modules.export_service.active_export_job", return_value=None),
-        ):
-            with self.assertRaises(Exception):
-                llm_registry.delete_llm_card(card["id"])
+        result = self._delete_managed(card["id"], Path(self.temporary.name) / "managed-root")
         self.assertTrue(source.is_dir())
+        self.assertNotIn(card["id"], [item["id"] for item in result["registry"]["cards"]])
+
+    def test_managed_card_with_stale_recorded_path_deletes_files_where_the_loader_finds_them(self) -> None:
+        managed_root = Path(self.temporary.name) / "managed-root"
+        model = managed_root / "models" / "moved-model"
+        model.mkdir(parents=True)
+        (model / "weights.safetensors").write_bytes(b"w")
+        stale = Path(self.temporary.name) / "old-data" / "models" / "moved-model"
+        endpoint = llm_registry.create_llm_endpoint({"provider": "scena-local"})
+        card = llm_registry.create_llm_card({"endpointId": endpoint["id"], "modelId": "moved-model",
+                                             "source": "managed", "localMetadata": {"path": str(stale)}})
+        result = self._delete_managed(card["id"], managed_root)
+        self.assertFalse(model.exists())
+        self.assertNotIn(card["id"], [item["id"] for item in result["registry"]["cards"]])
+
+    def test_missing_managed_folder_falls_back_to_a_recorded_path_inside_the_root(self) -> None:
+        managed_root = Path(self.temporary.name) / "managed-root"
+        legacy = managed_root / "models" / "legacy-folder"
+        legacy.mkdir(parents=True)
+        endpoint = llm_registry.create_llm_endpoint({"provider": "scena-local"})
+        card = llm_registry.create_llm_card({"endpointId": endpoint["id"], "modelId": "renamed-id",
+                                             "source": "managed", "localMetadata": {"path": str(legacy)}})
+        result = self._delete_managed(card["id"], managed_root)
+        self.assertFalse(legacy.exists())
+        self.assertTrue(result["modelFilesDeleted"])
+
+    def test_missing_managed_folder_removes_only_the_card(self) -> None:
+        managed_root = Path(self.temporary.name) / "managed-root"
+        (managed_root / "models").mkdir(parents=True)
+        endpoint = llm_registry.create_llm_endpoint({"provider": "scena-local"})
+        card = llm_registry.create_llm_card({"endpointId": endpoint["id"], "modelId": "gone",
+                                             "source": "managed", "localMetadata": {}})
+        result = self._delete_managed(card["id"], managed_root)
+        self.assertFalse(result["modelFilesDeleted"])
+        self.assertTrue((managed_root / "models").is_dir())
+
+    def test_managed_card_rejects_a_model_id_that_leaves_the_root(self) -> None:
+        managed_root = Path(self.temporary.name) / "managed-root"
+        (managed_root / "models").mkdir(parents=True)
+        victim = managed_root / "victim"
+        victim.mkdir()
+        endpoint = llm_registry.create_llm_endpoint({"provider": "scena-local"})
+        for model_id in ("../victim", str(victim), "models/../../victim", "."):
+            card = llm_registry.create_llm_card({"endpointId": endpoint["id"], "modelId": model_id,
+                                                 "source": "managed", "localMetadata": {}})
+            with self.assertRaises(Exception):
+                self._delete_managed(card["id"], managed_root)
+        self.assertTrue(victim.is_dir())
 
     def test_managed_card_rejects_symlink_inside_fixed_root(self) -> None:
         managed_root = Path(self.temporary.name) / "managed-root"

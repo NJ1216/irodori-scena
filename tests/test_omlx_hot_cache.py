@@ -194,7 +194,7 @@ class DecideHotCacheTests(unittest.TestCase):
                 weights.truncate(4 * GIB)
             with (
                 patch("server.modules.constants.LOCAL_LLM_ROOT", Path(directory)),
-                patch("server.modules.memory_metrics.physical_memory", return_value=(32 * GIB, 28 * GIB)),
+                patch("server.modules.memory_metrics.sizing_memory", return_value=(32 * GIB, 28 * GIB)),
                 patch.object(omlx_hot_cache, "tts_reserve_bytes", return_value=0),
                 self.assertLogs(omlx_hot_cache.LOGGER, "INFO") as logs,
             ):
@@ -213,7 +213,7 @@ class DecideHotCacheTests(unittest.TestCase):
     def decide(self, directory: str, settings: dict, registry: dict | None = None, mtp: int = 0):
         with (
             patch("server.modules.constants.LOCAL_LLM_ROOT", Path(directory)),
-            patch("server.modules.memory_metrics.physical_memory", return_value=(64 * GIB, 60 * GIB)),
+            patch("server.modules.memory_metrics.sizing_memory", return_value=(64 * GIB, 60 * GIB)),
             patch("server.modules.llm_registry.read_llm_registry", return_value=registry or {"cards": []}),
             patch("server.modules.mtp_assets.mtp_asset_status", return_value={"diskBytes": mtp}),
             patch.object(omlx_hot_cache, "tts_reserve_bytes", return_value=0),
@@ -240,7 +240,7 @@ class DecideHotCacheTests(unittest.TestCase):
                 patch("server.modules.constants.LOCAL_LLM_ROOT", Path(directory)),
                 patch("server.modules.llm_registry.read_llm_registry", return_value={"cards": []}),
                 patch("server.modules.mtp_assets.mtp_asset_status", return_value={"diskBytes": GIB}),
-                patch("server.modules.memory_metrics.physical_memory", side_effect=AssertionError("not re-measured")),
+                patch("server.modules.memory_metrics.sizing_memory", side_effect=AssertionError("not re-measured")),
             ):
                 self.assertFalse(omlx_hot_cache.hot_cache_needs_restart("m", {}, "safe"))
                 self.assertFalse(omlx_hot_cache.hot_cache_needs_restart("m", {"mtp": True}, "safe"))  # same size

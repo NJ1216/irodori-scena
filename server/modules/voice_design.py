@@ -5,6 +5,7 @@ from typing import Any, Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, field_validator, model_validator
 from server.modules.request_model import LLM_PROVIDER_PATTERN, StrictRequestModel
+from server.modules.speech_rate_range import STORED_SPEECH_RATE_MAX, STORED_SPEECH_RATE_MIN
 from server.modules.constants import VOICE_SAMPLE_TEXT
 
 VOICE_DESIGN_AUDIO_QUALITY_SUFFIX = "コンデンサーマイクで近接収録したような、クリアで明瞭な音質。"
@@ -188,7 +189,7 @@ class CandidateRequest(StrictRequestModel):
     kind: Literal["baseline", "emotion"] = "baseline"
     emotion: Literal["normal", "joy", "anger", "sorrow", "delight"] | None = None
     reference_candidate_id: str | None = Field(default=None, max_length=120)
-    speech_rate: float = Field(default=1.0, ge=0.5, le=2.0)
+    speech_rate: float = Field(default=1.0, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
     text_cfg: float = Field(default=3.0, ge=0.0, le=10.0)
     voice_cfg: float = Field(default=5.0, ge=0.0, le=10.0)
     caption_cfg: float = Field(default=3.0, ge=0.0, le=10.0)

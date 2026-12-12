@@ -25,6 +25,20 @@ class LlamaCppServerTests(unittest.TestCase):
         self.assertEqual(command[command.index("--fit") + 1], "on")
         self.assertEqual(command[command.index("--fit-target") + 1], "2048")
         self.assertNotIn("--n-gpu-layers", command)
+        self.assertNotIn("--no-repack", command)
+        self.assertEqual(command[command.index("--cache-ram") + 1], "2048")
+
+    def test_cpu_command_disables_repack_and_host_prompt_cache(self):
+        with patch("server.modules.llama_cpp_runtime.llama_cpp_runtime_status", return_value={
+            "ready": True, "path": "C:/runtime", "version": "test", "backend": "cpu"
+        }), patch.object(llama_cpp_server, "model_files", return_value=[Path("C:/models/model.gguf")]), \
+                patch("server.modules.constants.LOCAL_LLM_ROOT", Path("/tmp/scena-test")):
+            command, log = llama_cpp_server.command("model", 43210, "secret", "cpu", 32768)
+            log.close()
+        self.assertEqual(command[command.index("--n-gpu-layers") + 1], "0")
+        self.assertIn("--no-repack", command)
+        self.assertEqual(command[command.index("--cache-ram") + 1], "0")
+        self.assertNotIn("--fit", command)
 
     def test_switching_model_terminates_owned_server_and_rotates_key(self):
         first, second = Mock(), Mock()
@@ -36,7 +50,7 @@ class LlamaCppServerTests(unittest.TestCase):
                 patch("server.modules.llama_cpp_runtime.selected_backend", return_value="cpu"), \
                 patch("server.modules.llama_cpp_runtime.llama_cpp_runtime_status", return_value={
                     "ready": True, "path": "C:/runtime", "version": "test", "backend": "cpu", "job": {"state": "idle"}
-                }), patch.object(llama_cpp_server, "spawn", side_effect=lambda *_args: next(spawned)), \
+                }), patch.object(llama_cpp_server, "spawn", side_effect=lambda *_args, **_kwargs: next(spawned)), \
                 patch.object(local_llm_runtime, "_select_runtime_port", side_effect=[43101, 43102]), \
                 patch.object(local_llm_runtime, "_runtime_health", return_value=True), \
                 patch.object(local_llm_runtime, "_llama_runtime_context", return_value=32768), \
@@ -77,7 +91,7 @@ class LlamaCppServerTests(unittest.TestCase):
                     "modelId": "model", "localMetadata": {"diskBytes": 1, "modelContextLimit": 32768},
                 }]}), patch("server.modules.llama_cpp_context.available_memory_bytes", return_value=20 * 1024**3), \
                 patch("server.modules.llama_cpp_context.select_context_size", return_value=32768), \
-                patch.object(llama_cpp_server, "spawn", side_effect=lambda *_args: candidates.append(_args[-1]) or (first if len(candidates) == 1 else second)), \
+                patch.object(llama_cpp_server, "spawn", side_effect=lambda *_args, **_kwargs: candidates.append(_args[-1]) or (first if len(candidates) == 1 else second)), \
                 patch.object(local_llm_runtime, "_select_runtime_port", side_effect=[43101, 43102]), \
                 patch.object(local_llm_runtime, "_runtime_health", return_value=True), \
                 patch.object(local_llm_runtime, "_llama_runtime_context", return_value=16384), \
@@ -102,7 +116,7 @@ class LlamaCppServerTests(unittest.TestCase):
                 }), patch("server.modules.llm_registry.read_llm_registry", return_value={"cards": []}), \
                 patch("server.modules.llama_cpp_context.available_memory_bytes", return_value=None), \
                 patch("server.modules.llama_cpp_context.select_context_size", return_value=32768), \
-                patch.object(llama_cpp_server, "spawn", side_effect=lambda *_args: calls.append(_args[-1]) or process), \
+                patch.object(llama_cpp_server, "spawn", side_effect=lambda *_args, **_kwargs: calls.append(_args[-1]) or process), \
                 patch.object(local_llm_runtime, "_select_runtime_port", return_value=43101), \
                 patch.object(local_llm_runtime, "_llama_start_failure_category", return_value="model"), \
                 patch("server.modules.resource_coordinator.release_memory"), \

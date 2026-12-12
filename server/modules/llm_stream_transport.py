@@ -117,6 +117,9 @@ def openai_stream_response(request: Any, *, endpoint: str, payload: dict[str, An
             })
             return result
         except Exception as error:
+            # A socket the user's cancel closed surfaces as a transport error; it is a cancellation.
+            if not isinstance(error, deps.GenerationCancelled) and deps._cancel_requested(should_cancel):
+                raise deps.GenerationCancelled("台本生成をキャンセルしました。") from error
             partial = getattr(error, "partial_body", "")
             if not deps.is_retryable(error, received_body=bool(partial)) or attempt >= 4:
                 raise

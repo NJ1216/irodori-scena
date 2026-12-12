@@ -25,7 +25,6 @@ async function addStateFixtures(page: Page) {
     host.setAttribute("data-rendering-contract", "");
     host.innerHTML = `
       <button class="is-confirming">確認</button>
-      <span class="project-loading-mark">🌸</span>
       <div class="progress-bar"><i></i></div>
       <span class="draft-generation-dots">...</span>
       <div class="voice-candidate-choice is-generating"><button disabled><span>A</span><svg class="voice-candidate-generating-border" viewBox="0 0 28 28"><rect x="1" y="1" width="26" height="26" rx="5" /></svg></button></div>
@@ -47,7 +46,6 @@ for (const deviceScaleFactor of scaleFactors) {
             const read = (selector: string) => getComputedStyle(document.querySelector(selector)!);
             const selected = read(".line-card.is-selected");
             const confirmation = read("[data-rendering-contract] .is-confirming");
-            const loading = read("[data-rendering-contract] .project-loading-mark");
             const progress = read("[data-rendering-contract] .progress-bar i");
             const dots = read("[data-rendering-contract] .draft-generation-dots");
             const candidate = read("[data-rendering-contract] .voice-candidate-choice.is-generating > button");
@@ -59,7 +57,6 @@ for (const deviceScaleFactor of scaleFactors) {
               selectedBorder: selected.borderColor,
               selectedOutline: `${selected.outlineStyle} ${selected.outlineWidth} ${selected.outlineColor}`,
               confirmationAnimation: confirmation.animationName,
-              loadingAnimation: loading.animationName,
               progressAnimation: progress.animationName,
               dotsAnimation: dots.animationName,
               candidateAnimation: candidate.animationName,
@@ -74,7 +71,6 @@ for (const deviceScaleFactor of scaleFactors) {
           expect(style.selectedOutline).toBe("solid 1px rgb(0, 95, 204)");
           // Reduced motion deliberately stops the destructive-confirmation pulse (primitives.css); the state itself stays visible.
           expect(style.confirmationAnimation).toBe(reducedMotion === "reduce" ? "none" : "scena-confirmation-attention");
-          expect(style.loadingAnimation).toBe("project-loading-pulse");
           expect(style.progressAnimation).toBe("scena-progress");
           expect(style.dotsAnimation).toBe("scena-ellipsis");
           expect(style.candidateAnimation).toBe("voice-candidate-generating");

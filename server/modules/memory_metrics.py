@@ -9,6 +9,7 @@ from typing import Any
 
 import psutil
 
+from server.modules.macos_memory import sizing_available
 from server.registry import deps
 
 
@@ -53,7 +54,17 @@ def _physical_memory() -> tuple[int | None, int | None]:
 
 
 def physical_memory() -> tuple[int | None, int | None]:
+    """psutil's total and available memory (the TTS co-residency check fails closed on it)."""
     return _physical_memory()
+
+
+def sizing_memory() -> tuple[int | None, int | None]:
+    """Total and free memory for the oMLX context ceiling and hot-cache size only.
+
+    On macOS the available figure also counts file cache the kernel can drop at once (`sizing_available`).
+    """
+    total, available = _physical_memory()
+    return total, sizing_available(total, available)
 
 
 def _measure_gpu_utilization() -> float | None:
@@ -285,4 +296,4 @@ def get_memory_snapshot() -> dict[str, Any]:
     return memory_snapshot()
 
 
-deps.register(__name__, ["fresh_memory_snapshot", "memory_snapshot", "physical_memory"])
+deps.register(__name__, ["fresh_memory_snapshot", "memory_snapshot", "physical_memory", "sizing_memory"])

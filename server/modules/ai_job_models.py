@@ -7,6 +7,7 @@ from pydantic import field_validator, model_validator
 
 from server.app_deps import Field
 from server.modules.request_model import LLM_PROVIDER_PATTERN, StrictRequestModel
+from server.modules.speech_rate_range import DEFAULT_AI_SPEECH_RATE_MAX, DEFAULT_AI_SPEECH_RATE_MIN, STORED_SPEECH_RATE_MAX, STORED_SPEECH_RATE_MIN
 from server.registry import deps
 
 
@@ -27,7 +28,7 @@ class DraftRequest(StrictRequestModel):
     character_ids: list[str] = Field(min_length=1, max_length=8)
     target_minutes: float = Field(ge=1, le=60)
     theme: str = Field(min_length=1, max_length=4000)
-    speech_rate: float = Field(default=1.2, ge=0.5, le=2.0)
+    speech_rate: float = Field(default=1.2, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
     line_gap: float = Field(default=0.7, ge=0, le=9999)
     provider: str = Field(default="openai", pattern=LLM_PROVIDER_PATTERN)
     emoji_expressions: bool = False
@@ -40,8 +41,8 @@ class DraftRequest(StrictRequestModel):
     simultaneous_cues: bool = False
     overlapping_speech: bool | None = None
     cast_settings: dict[str, DraftCastSettings] = Field(default_factory=dict)
-    performance_speech_rate_min: float = Field(default=0.85, ge=0.5, le=2.0)
-    performance_speech_rate_max: float = Field(default=1.35, ge=0.5, le=2.0)
+    performance_speech_rate_min: float = Field(default=DEFAULT_AI_SPEECH_RATE_MIN, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
+    performance_speech_rate_max: float = Field(default=DEFAULT_AI_SPEECH_RATE_MAX, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
     performance_gap_min: float = Field(default=-2.0, ge=-30, le=9999)
     performance_gap_max: float = Field(default=5, ge=0, le=9999)
     allowed_emojis: list[str] = Field(
@@ -101,8 +102,8 @@ class AiDirectionRequest(StrictRequestModel):
     remove_stage_direction: bool = False
     overwrite_existing: bool = False
     allowed_emojis: list[str] = Field(default_factory=list, max_length=45)
-    speech_rate_min: float = Field(default=0.85, ge=0.5, le=2.0)
-    speech_rate_max: float = Field(default=1.35, ge=0.5, le=2.0)
+    speech_rate_min: float = Field(default=DEFAULT_AI_SPEECH_RATE_MIN, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
+    speech_rate_max: float = Field(default=DEFAULT_AI_SPEECH_RATE_MAX, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
     gap_min: float = Field(default=0, ge=-30, le=9999)
     gap_max: float = Field(default=5, ge=0, le=9999)
     allow_negative_gap: bool = Field(default=False, exclude=True)
@@ -181,8 +182,8 @@ class AiJobRequest(StrictRequestModel):
     simultaneous_cues: bool = False
     overlapping_speech: bool | None = None
     cast_settings: dict[str, DraftCastSettings] = Field(default_factory=dict)
-    performance_speech_rate_min: float = Field(default=0.85, ge=0.5, le=2.0)
-    performance_speech_rate_max: float = Field(default=1.35, ge=0.5, le=2.0)
+    performance_speech_rate_min: float = Field(default=DEFAULT_AI_SPEECH_RATE_MIN, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
+    performance_speech_rate_max: float = Field(default=DEFAULT_AI_SPEECH_RATE_MAX, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
     performance_gap_min: float = Field(default=-2.0, ge=-30, le=9999)
     performance_gap_max: float = Field(default=5, ge=0, le=9999)
 
@@ -202,8 +203,8 @@ class AiJobRequest(StrictRequestModel):
     remove_stage_direction: bool = False
     overwrite_existing: bool = False
     allowed_emojis: list[str] = Field(default_factory=list, max_length=45)
-    speech_rate_min: float = Field(default=0.85, ge=0.5, le=2.0)
-    speech_rate_max: float = Field(default=1.35, ge=0.5, le=2.0)
+    speech_rate_min: float = Field(default=DEFAULT_AI_SPEECH_RATE_MIN, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
+    speech_rate_max: float = Field(default=DEFAULT_AI_SPEECH_RATE_MAX, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
     gap_min: float = Field(default=0, ge=0, le=9999)
     gap_max: float = Field(default=5, ge=0, le=9999)
 

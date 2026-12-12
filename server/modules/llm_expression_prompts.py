@@ -218,6 +218,11 @@ _TAG_RULES_INTRO = (
     "発話後に置くline_end、または本文に完全一致する最短語句。同じ語句が複数ある場合は`@語句#2`のように出現順を付ける。"
     "タグ・理由を本文、direction、ト書きへ書かない。日本語をタグにしない。"
 )
+_SCOPE_USAGE = (
+    "打ち明け話・内緒話の部分は<whisper>、落ち着かせる・寄り添う部分は<soft>、噛みしめる・言い聞かせる部分は<slow>、"
+    "焦り・まくし立てる早口の部分は<fast>、呼びかけ・怒鳴り・遠くへ届かせる部分は<forceful>、一番伝えたい語句は<emphasis>、"
+    "対比や訂正の一語は<stress>を使う。1行の中で話し方が変わる箇所が複数あれば、範囲タグを複数付けてよい。"
+)
 _TAG_RULES_CLOSING = "効果が明確な箇所だけに使い、全行へ機械的には付けない。判断できない場合はtagsを書かない。"
 
 
@@ -226,17 +231,18 @@ def tag_performance_rulebook(kinds: frozenset[str] = ALL_TAG_GROUPS) -> str:
     expression, sound, scope = (group in kinds for group in TAG_GROUPS)
     rules = [_TAG_RULES_INTRO]
     if expression:
-        rules.append(f"話し方タグ（1行に最大2個）は行頭または語句の直前に置き、line_endには置かない。候補: {_palette_hints('delivery')}。")
+        rules.append(f"話し方タグは行頭または語句の直前に置き、line_endには置かない。候補: {_palette_hints('delivery')}。")
     if sound:
-        rules.append(f"音タグ（最大2個）は音を入れたい位置に置き、発話後ならline_end。本文またはト書きに根拠がある場合だけ使う。候補: {_palette_hints('sound')}。")
+        rules.append(f"音タグは音を入れたい位置に置き、発話後ならline_end。本文またはト書きに根拠がある場合だけ使う。候補: {_palette_hints('sound')}。")
     if scope:
         rules.append(
-            "範囲タグ（最大2個）は`<名前>@語句`と書き、その語句だけを囲む。必ず語句を指定し、範囲を交差させず、"
+            "範囲タグは`<名前>@語句`と書き、その語句だけを囲む。必ず語句を指定し、範囲を交差させず、"
             f"同じ範囲タグを入れ子にしない。候補: {_tag_hints(list(SCOPE_LABELS), SCOPE_LABELS)}。"
+            f"{_SCOPE_USAGE}"
         )
     if expression:
         rules.append(
-            "自由タグ（最大1個）はここにない英語タグで、パレットで表せない場合だけ使う。小文字の英字・数字・空白・カンマ・アポストロフィ・"
+            "自由タグはここにない英語タグで、パレットで表せない場合だけ使う。小文字の英字・数字・空白・カンマ・アポストロフィ・"
             "ハイフンだけで2〜80字、必ず`~理由`（日本語1行）を付ける。性的な発声やキス音を想起させるタグは使わない。"
         )
     if scope:
@@ -267,9 +273,9 @@ def voice_design_tag_rules() -> str:
         "1. *_TAGSには英語のタグだけを書き、`TAG@TARGET[#N]`の形の記録を`;`で区切って並べる。TARGETは、行全体へ効かせるline_start、"
         "または対応する*_TEXTに完全一致する最短語句。同じ語句が複数ある場合は`@語句#2`のように出現順を付ける。"
         "タグを*_TEXTやNOTESへ書かない。日本語をタグにしない。\n"
-        f"2. 話し方タグ（1行に最大2個）は行頭または語句の直前に置く。候補: {_palette_hints('delivery')}。\n"
-        f"3. 音タグ（最大2個）は音を入れたい位置に置き、発話後ならline_end。候補: {_palette_hints('sound')}。\n"
-        "4. 範囲タグ（最大2個）は`<名前>@語句`と書き、その語句だけを囲む。必ず語句を指定し、範囲を交差させず、"
+        f"2. 話し方タグは行頭または語句の直前に置く。候補: {_palette_hints('delivery')}。\n"
+        f"3. 音タグは音を入れたい位置に置き、発話後ならline_end。候補: {_palette_hints('sound')}。\n"
+        "4. 範囲タグは`<名前>@語句`と書き、その語句だけを囲む。必ず語句を指定し、範囲を交差させず、"
         "同じ範囲タグを入れ子にせず、行全体を<slow>・<fast>で囲まない。"
         f"候補: {_tag_hints(list(SCOPE_LABELS), SCOPE_LABELS)}。\n"
         "5. 候補にない自由なタグは使わない。性的な発声やキス音を想起させるタグも使わない。\n"

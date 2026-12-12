@@ -163,7 +163,7 @@ class ApplyTests(unittest.TestCase):
         (record,) = parse_tag_records("pause@#tag")
         self.assertEqual(record.target, "#tag")
 
-    def test_existing_markup_counts_for_nesting_duplicates_and_caps(self) -> None:
+    def test_existing_markup_counts_for_nesting_and_duplicates(self) -> None:
         text, report = run("<soft>あい</soft>う", "<soft>@あい")
         self.assertIsNone(text)
         self.assertEqual(codes(report), ["nesting"])
@@ -171,8 +171,8 @@ class ApplyTests(unittest.TestCase):
         self.assertIsNone(text)
         self.assertEqual(codes(report), ["duplicate"])
         text, report = run("[calm][shy]はい", "gentle@line_start; pause@line_start")
-        self.assertEqual(text, "[pause][calm][shy]はい")
-        self.assertEqual(codes(report), ["cap"])
+        self.assertEqual(text, "[gentle][pause][calm][shy]はい")  # existing tags no longer use up a cap
+        self.assertEqual(codes(report), [])
         text, report = run("<soft>あいう</soft>え", "<slow>@いうえ")
         self.assertIsNone(text)
         self.assertEqual(codes(report), ["anchor_missing"])  # a phrase cannot span an existing marker
@@ -191,15 +191,32 @@ class ApplyTests(unittest.TestCase):
         text, _ = run("ゆっくり話す。", "<slow>@ゆっくり")
         self.assertEqual(text, "<slow>ゆっくり</slow>話す。")
 
-    def test_caps(self) -> None:
+    def test_scopes_have_no_per_line_cap_but_keep_their_structure_rules(self) -> None:
+        raw = ("<whisper>@内緒; <soft>@大丈夫; <fast>@急いで; <emphasis>@本当; <stress>@今; "
+               "<soft>@丈夫; <slow>@の話、大丈; <fast>@内緒の話、大丈夫、急いで、本当に今だよ")
+        text, report = run("内緒の話、大丈夫、急いで、本当に今だよ", raw)
+        self.assertEqual(text, "<whisper>内緒</whisper>の話、<soft>大丈夫</soft>、<fast>急いで</fast>、"
+                               "<emphasis>本当</emphasis>に<stress>今</stress>だよ")
+        self.assertEqual(codes(report), ["nesting", "crossing", "whole_line_pace"])
+        self.assertEqual(report.accepted, 5)
+        # 話速 still adds its whole-line pace around many author scopes, except when the same pace scope is inside.
+        from server.modules.v5_pace import with_pace_scope
+        self.assertEqual(with_pace_scope(text, 0.7), f"<slow>{text}</slow>")
+        self.assertEqual(with_pace_scope(text, 1.6), text)
+
+    def test_no_kind_has_a_per_line_cap(self) -> None:
         text, report = run("あいう", "calm@line_start; gentle@line_start; shy@line_start")
-        self.assertEqual(text, "[calm][gentle]あいう")
-        self.assertEqual(codes(report), ["cap"])
-        text, report = run("あいう", "wry tone@あ~r1; odd mood@い~r2")
+        self.assertEqual(text, "[calm][gentle][shy]あいう")
+        self.assertEqual(codes(report), [])
+        text, report = run("あいう", "throat clear@あ; pause@い; laughing@line_end; brief pause@う")
+        self.assertEqual(text, "[throat clear]あ[pause]い[brief pause]う[laughing]")
+        text, report = run("あいう", "wry tone@あ~r1; odd mood@い~r2; dry air@う~r3")
+        self.assertEqual(text, "[wry tone]あ[odd mood]い[dry air]う")
+        self.assertEqual(report.free_tags, [("wry tone", "r1"), ("odd mood", "r2"), ("dry air", "r3")])
+        # Free-tag validation still drops the bad record alone.
+        text, report = run("あいう", "wry tone@あ~r1; odd mood@い; kissing@う~r3")
         self.assertEqual(text, "[wry tone]あいう")
-        self.assertEqual(report.free_tags, [("wry tone", "r1")])
-        text, _ = run("あいうえお", "pause@あ; laughing@い; sniffle@う")
-        self.assertEqual(text, "[pause]あ[laughing]いうえお")
+        self.assertEqual(codes(report), ["free_no_reason", "excluded_word"])
 
     def test_crossing_scopes_later_dropped(self) -> None:
         text, report = run("あいうえお", "<soft>@あいう; <slow>@いうえ")

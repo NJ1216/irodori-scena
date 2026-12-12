@@ -1,5 +1,6 @@
 import { DialogFooter, DialogHeader } from "../shared/overlays";
 import { CharacterMemoField } from "./CharacterMemoField";
+import { useLlmModelDisplayName } from "../shared/llmModelLabel";
 import { FieldError, FormError } from "../shared/InlineValidation";
 import type { CharactersViewModel } from "./useCharactersViewModel";
 
@@ -38,6 +39,7 @@ export function WavImportDialog({ model }: { model: CharactersViewModel }) {
 
 export function VoiceSuggestionDialog({ model }: { model: CharactersViewModel }) {
   const { connection, setVoiceSuggestionOpen, sourceKeywords, setSourceKeywords, suggestingVoice, suggestVoiceDesign, voiceSuggestionValidation } = model;
+  const modelName = useLlmModelDisplayName(connection);
   return (
     <div className="modal-backdrop">
       <form className="modal voice-suggestion-modal" onSubmit={(event) => void suggestVoiceDesign(event)}>
@@ -47,9 +49,9 @@ export function VoiceSuggestionDialog({ model }: { model: CharactersViewModel })
           <textarea value={sourceKeywords} data-validation-field="sourceKeywords" aria-invalid={Boolean(voiceSuggestionValidation.fieldError("sourceKeywords")) || undefined} onChange={(event) => setSourceKeywords(event.target.value)} autoFocus />
           <FieldError message={voiceSuggestionValidation.fieldError("sourceKeywords")} />
         </label>
-        <p className="connection-hint">接続先：{connection.model || "設定ページで選択してください"}</p>
+        <p className="connection-hint">接続先：{modelName || "設定ページで選択してください"}</p>
         <DialogFooter leading={voiceSuggestionValidation.formError ? <FormError message={voiceSuggestionValidation.formError} /> : undefined}>
-          <button type="button" disabled={suggestingVoice} onClick={() => setVoiceSuggestionOpen(false)}>
+          <button type="button" onClick={() => setVoiceSuggestionOpen(false)}>
             キャンセル
           </button>
           <button className="primary ai-action-button" disabled={suggestingVoice}>

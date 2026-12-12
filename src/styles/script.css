@@ -713,12 +713,22 @@
     0 0 0 4px #75cdbc5c,
     0 15px 34px -3px #58a99b0a;
 }
-/* The 2px teal frame keeps the resting 1px border and draws its second pixel inside, so the generating state never changes the row's size. */
+/* The 2px teal frame keeps the resting 1px border and draws its second pixel as an inset outline, so the generating state never changes the row's size.
+   An outline is painted over the card's children; an inset box-shadow is painted under them, so the settings row's own background hid it there and the
+   row read as a separate band (owner, 2026-12-12 JST). */
 .line-card.is-generating {
   border-color: #56ae9d;
+  outline: 1px solid #56ae9d;
+  outline-offset: -2px;
   background: var(--scena-ai-soft);
   box-shadow:
-    inset 0 0 0 1px #56ae9d,
+    0 0 0 3px #83cabc62,
+    0 12px 30px #51a6933d;
+}
+/* The outline is the frame here, so a focused or selected generating card draws its focus ring as the top shadow, where the outline sat before. */
+.line-card.is-generating:is(.is-focused, .is-selected) {
+  box-shadow:
+    0 0 0 1px #005fcc,
     0 0 0 3px #83cabc62,
     0 12px 30px #51a6933d;
 }

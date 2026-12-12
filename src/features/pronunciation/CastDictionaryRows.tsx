@@ -78,6 +78,8 @@ export function CastNewRow({
 export function CastEntryRows({
   groups,
   suggestedIds,
+  landedIds,
+  receiving,
   onDelete,
   onSave,
   onLockChange,
@@ -85,6 +87,8 @@ export function CastEntryRows({
 }: {
   groups: { character: Character; rows: PronunciationDictionaryEntry[] }[];
   suggestedIds: Set<string>;
+  landedIds: Set<string>;
+  receiving: boolean;
   onDelete: (entry: PronunciationDictionaryEntry) => Promise<void>;
   onSave: (entry: PronunciationDictionaryEntry, term: string, reading: string) => Promise<void>;
   onLockChange: (entry: PronunciationDictionaryEntry, locked: boolean) => Promise<void>;
@@ -120,6 +124,8 @@ export function CastEntryRows({
                 label={`${entry.term} の読み`}
                 suggested={suggestedIds.has(entry.id)}
                 locked={entry.locked}
+                receiving={receiving}
+                landed={landedIds.has(entry.id)}
                 onSave={async (nextReading) => {
                   try {
                     await onSave(entry, entry.term, nextReading);

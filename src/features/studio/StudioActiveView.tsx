@@ -139,7 +139,7 @@ export function StudioActiveView({ model }: { model: StudioController }) {
       <Suspense fallback={<div className="boot-card">読み込んでいます…</div>}>
         {model.tab === "script" && <ScriptActiveView model={model} />}
         {model.tab === "characters" && <CharactersActiveView model={model} />}
-        {model.tab === "pronunciation" && <PronunciationTab active characters={projectCharacterOrder(model.project)} onNotice={model.setNotice} onRegenerate={model.regenerateDictionaryLines} />}
+        {model.tab === "pronunciation" && <PronunciationTab active characters={projectCharacterOrder(model.project)} onNotice={model.setNotice} onRegenerate={model.regenerateDictionaryLines} lineExists={(id) => model.projectRef.current?.scenes.some((scene) => scene.lines.some((line) => line.id === id)) ?? false} />}
       </Suspense>
       <StudioSecondaryTabs model={model} />
     </>

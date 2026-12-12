@@ -64,7 +64,7 @@ class LocalLlmCapabilityTests(unittest.TestCase):
         decision = HotCacheDecision(123456789, "holds a 8192-token job prompt")
         with (
             tempfile.TemporaryDirectory() as directory,
-            patch.dict(os.environ, {"SCENA_LOCAL_LLM_ENDPOINT": ""}),
+            patch.dict(os.environ, {"SCENA_LOCAL_LLM_ENDPOINT": "", "HF_HUB_CACHE": "/user/hub", "HF_HOME": "/user/hf"}),
             patch.object(local_llm_runtime, "require_builtin_llm"),
             patch.object(local_llm_runtime.platform, "system", return_value="Darwin"),
             patch.object(local_llm_runtime.platform, "machine", return_value="arm64"),
@@ -85,6 +85,10 @@ class LocalLlmCapabilityTests(unittest.TestCase):
         args, env = launched[0]
         self.assertEqual(args[args.index("--hot-cache-max-size") + 1], "123456789")
         self.assertEqual(env["OMLX_HOT_CACHE_ONLY"], "1")
+        # Review 2026-12-12 (I1): the user's Hugging Face cache is never scanned or written by the runtime.
+        self.assertEqual(env["HF_HOME"], str(Path(directory) / "cache"))
+        self.assertNotIn("HF_HUB_CACHE", env)
+        self.assertEqual(env["OMLX_HF_CACHE_ENABLED"], "0")
         self.assertIn("SCENA hot cache: note", log_text)
 
     def test_mac_memory_profiles(self) -> None:

@@ -8,6 +8,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from server.modules.speech_rate_range import speech_rate_range_capability
 from server.modules.tts_mlx_fp32 import fp32_catalog_variant
 from server.modules.tts_large_assets import large_fp32_assets
 from server.modules.tts_mlx_variants import MLX_VARIANTS_BY_BASE_REPO, MLX_RUNTIMES, mlx_runtime
@@ -118,7 +119,7 @@ MODEL_SPECS = (
 CAPABILITY_KEYS: tuple[str, ...] = (
     "generation", "referenceVoice", "voiceDesign", "combinedReferenceCaption", "legacy", "recommendedOrder",
     "flowParameterization", "fixedSteps", "supportsRuntimeCfg", "supportsQualityPresets",
-    "expressionControl", "captionKind", "cfgScales",
+    "expressionControl", "captionKind", "cfgScales", "speechRateRange",
 )
 TOKENIZER_FROM_MODEL_GENERATIONS = frozenset({"v4", "v4.1", "v4.1-mf", "v5"})
 
@@ -133,7 +134,8 @@ def capability_fields(generation: str, supports_runtime_cfg: bool) -> dict[str, 
         scales.append({"key": "voiceCaptionCfg", "default": 3.0, "scope": "voiceDesign"})
     else:
         scales = [{"key": key, "default": default, "scope": "line"} for key, default in (("textCfg", 3.0), ("voiceCfg", 5.0), ("captionCfg", 3.0))]
-    return {"expressionControl": "tags" if is_v5 else "emoji", "captionKind": "voice+style" if is_v5 else "single", "cfgScales": scales}
+    return {"expressionControl": "tags" if is_v5 else "emoji", "captionKind": "voice+style" if is_v5 else "single", "cfgScales": scales,
+            "speechRateRange": speech_rate_range_capability(is_v5)}
 
 
 def tts_catalog() -> dict[str, Any]:

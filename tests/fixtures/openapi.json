@@ -823,17 +823,35 @@
     },
     "/api/characters/image-prompt-suggestion": {
       "post": {
-        "summary": "Suggest Character Image Prompt",
-        "operationId": "suggest_character_image_prompt_api_characters_image_prompt_suggestion_post",
+        "summary": "Suggest Character Image Prompt Route",
+        "operationId": "suggest_character_image_prompt_route_api_characters_image_prompt_suggestion_post",
+        "parameters": [
+          {
+            "name": "X-SCENA-Cancel-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Scena-Cancel-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ImagePromptSuggestionApiRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -841,9 +859,9 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "type": "object",
-                  "title": "Response Suggest Character Image Prompt Api Characters Image Prompt Suggestion Post"
+                  "additionalProperties": true,
+                  "title": "Response Suggest Character Image Prompt Route Api Characters Image Prompt Suggestion Post"
                 }
               }
             }
@@ -4348,6 +4366,49 @@
         }
       }
     },
+    "/api/llm/inline/{key}/cancel": {
+      "post": {
+        "summary": "Cancel Inline Llm Request",
+        "operationId": "cancel_inline_llm_request_api_llm_inline__key__cancel_post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Cancel Inline Llm Request Api Llm Inline  Key  Cancel Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/local-llm/status": {
       "get": {
         "summary": "Get Local Llm Status",
@@ -4710,15 +4771,33 @@
       "post": {
         "summary": "Suggest Draft Theme",
         "operationId": "suggest_draft_theme_api_drafts_theme_suggestion_post",
+        "parameters": [
+          {
+            "name": "X-SCENA-Cancel-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Scena-Cancel-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ThemeSuggestionApiRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -4726,10 +4805,10 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "object",
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "type": "object",
                   "title": "Response Suggest Draft Theme Api Drafts Theme Suggestion Post"
                 }
               }
@@ -4834,15 +4913,33 @@
       "post": {
         "summary": "Suggest Voice Design",
         "operationId": "suggest_voice_design_api_characters_voice_design_suggestion_post",
+        "parameters": [
+          {
+            "name": "X-SCENA-Cancel-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Scena-Cancel-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/VoiceDesignSuggestionApiRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -4850,8 +4947,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "type": "object",
+                  "additionalProperties": true,
                   "title": "Response Suggest Voice Design Api Characters Voice Design Suggestion Post"
                 }
               }
@@ -4914,15 +5011,33 @@
       "post": {
         "summary": "Suggest Script Assistant Instruction",
         "operationId": "suggest_script_assistant_instruction_api_lines_assistant_suggest_v2_post",
+        "parameters": [
+          {
+            "name": "X-SCENA-Cancel-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Scena-Cancel-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ScriptAssistantApiRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -4930,10 +5045,10 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "object",
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "type": "object",
                   "title": "Response Suggest Script Assistant Instruction Api Lines Assistant Suggest V2 Post"
                 }
               }
@@ -7905,7 +8020,7 @@
             "maximum": 2.0,
             "minimum": 0.5,
             "title": "Performance Speech Rate Min",
-            "default": 0.85
+            "default": 0.7
           },
           "performance_speech_rate_max": {
             "type": "number",
@@ -8010,7 +8125,7 @@
             "maximum": 2.0,
             "minimum": 0.5,
             "title": "Speech Rate Min",
-            "default": 0.85
+            "default": 0.7
           },
           "speech_rate_max": {
             "type": "number",
@@ -11433,7 +11548,7 @@
             "maximum": 2.0,
             "minimum": 0.5,
             "title": "Performance Speech Rate Min",
-            "default": 0.85
+            "default": 0.7
           },
           "performance_speech_rate_max": {
             "type": "number",

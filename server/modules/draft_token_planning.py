@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from server.app_deps import Any, math
+from server.modules.context_limit_messages import CARD_LIMIT_MESSAGE, context_limit_message
 from server.registry import deps
 
 
@@ -37,6 +38,7 @@ def _candidate_cost(
 def select_draft_job_context(
     *, ceiling: int, prompt_tokens: int, target_characters: int, minimize_calls: bool = False,
     dynamic_output: bool = False, provider_output_ceiling: int | None = None,
+    memory_limited: bool = False,
 ) -> dict[str, Any]:
     candidates = [tier for tier in deps.CONTEXT_TIERS if tier <= ceiling] or [ceiling]
     max_characters = target_characters if dynamic_output else deps.MAX_DRAFT_CHUNK_CHARACTERS
@@ -52,7 +54,7 @@ def select_draft_job_context(
             target_characters=target_characters, output_tokens=maximum, max_characters=max_characters)
         scored.append((score[0], context, *score[1:]))
     if not scored:
-        raise RuntimeError("LLM要求がモデルカードのContext上限へ収まりません。Context上限を正しい値へ修正してください。")
+        raise RuntimeError(context_limit_message(CARD_LIMIT_MESSAGE, memory_limited=memory_limited))
     score, context, calls, resent, output = min(scored, key=(
         (lambda item: (item[2], item[1], item[0])) if minimize_calls else (lambda item: item[0])))
     return {"effectiveContext": context, "outputTokenLimit": output,

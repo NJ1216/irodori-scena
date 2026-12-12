@@ -7,6 +7,7 @@ import { ScriptCfgControls } from "./ScriptCfgControls";
 import { SpeakerCard } from "./SpeakerCard";
 import type { ScriptViewProps } from "./ScriptViewTypes";
 import { clamp } from "../shared/number";
+import { useModelCapabilities } from "../shared/useModelCapabilities";
 
 function lineActiveCastIds(line: DialogueLine): string[] {
   const current = selectedTake(line);
@@ -81,6 +82,7 @@ export function ScriptSpeakerRail({
   useEditableValue(editingSpeechRate, speechRateEditor);
   const lineGap = project.settings.lineGap ?? 0.7;
   const speechRate = project.settings.speechRate;
+  const { speechRateRange } = useModelCapabilities(project.ttsSelection);
   const meanflow = isMeanFlowSelection(project.ttsSelection);
   const castCharacters = useMemo(() => {
     const activeIds = new Set<string>();
@@ -94,7 +96,7 @@ export function ScriptSpeakerRail({
   };
   const commitSpeechRate = (raw: string) => {
     const value = Number(raw.replace(/倍/g, "").trim());
-    if (Number.isFinite(value)) onSettings({ speechRate: clamp(value, 0.5, 2.0) });
+    if (Number.isFinite(value)) onSettings({ speechRate: clamp(value, speechRateRange.min, speechRateRange.max) });
     setEditingSpeechRate(false);
   };
   return (
@@ -113,7 +115,7 @@ export function ScriptSpeakerRail({
               tabIndex={0}
               contentEditable={editingSpeechRate}
               suppressContentEditableWarning
-              title="クリックして0.5〜2.0倍を直接入力"
+              title={`クリックして${speechRateRange.min}〜${speechRateRange.max}倍を直接入力`}
               aria-label="共通の話速"
               onClick={() => {
                 if (!editingSpeechRate) {
@@ -144,7 +146,7 @@ export function ScriptSpeakerRail({
               {editingSpeechRate ? String(speechRate) : `${speechRate.toFixed(2)} 倍`}
             </b>
           </span>
-          <ResettableRangeInput aria-label="共通の話速（スライダー）" className="range-control" min={0.5} max={2} step={0.01} value={speechRate} initialValue={1.2} onValueChange={(speechRate) => onSettings({ speechRate })} />
+          <ResettableRangeInput aria-label="共通の話速（スライダー）" className="range-control" min={speechRateRange.min} max={speechRateRange.max} step={0.01} value={speechRate} initialValue={1.2} onValueChange={(speechRate) => onSettings({ speechRate })} />
         </label>
         <label className="gap-control">
           <span>

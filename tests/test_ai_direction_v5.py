@@ -165,6 +165,14 @@ class TagDirectionPromptTests(unittest.TestCase):
         system, user = build_direction_prompt(request, rows, [], [], [])
         return system, json.dumps(user, ensure_ascii=False)
 
+    def test_v5_prompt_explains_that_rate_works_in_bands(self) -> None:
+        system, user = self._prompt()
+        prompt = system + user
+        self.assertIn("rateは段階で効く：0.9未満はゆっくり、0.9〜1.3は普通の速さ", prompt)
+        self.assertIn("0.80や1.35のように段階をまたぐ値", prompt)  # 0.8 / 1.4 kept inside the default 0.70-1.35 range
+        v41_system, v41_user = build_direction_prompt(_request(expression_control="emoji"), [_row(cast="cast-a", alias="L1")], [], [], [])
+        self.assertNotIn("段階で効く", v41_system + json.dumps(v41_user, ensure_ascii=False))
+
     def test_prompt_asks_for_tags_and_marks_rows(self) -> None:
         system, user = self._prompt()
         self.assertIn("tags", system)

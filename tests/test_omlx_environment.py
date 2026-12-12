@@ -86,12 +86,13 @@ class OmlxEnvironmentTests(unittest.TestCase):
         self.assertEqual(resolved, commit)
 
     def test_recommended_version_tags_use_scena_manifest_install(self) -> None:
-        for tag in ("0.6.4", "v0.6.4"):
+        version = omlx_environment.OMLX_VERSION
+        for tag in (version, f"v{version}"):
             with self.subTest(tag=tag):
                 with (
                     patch.object(omlx_environment, "_resolve_release") as resolve_release,
                     patch.object(omlx_environment, "_JOB", {"id": None, "runtimeId": None, "state": "idle", "message": ""}),
-                    patch.object(omlx_environment, "runtime_catalog", return_value=[{"id": "scena-test", "omlxVersion": "0.6.4"}]),
+                    patch.object(omlx_environment, "runtime_catalog", return_value=[{"id": "scena-test", "omlxVersion": version}]),
                     patch.object(omlx_environment, "omlx_runtimes_status", return_value={"installedRuntimes": []}),
                     patch.object(omlx_environment.threading, "Thread") as thread,
                 ):
@@ -99,7 +100,50 @@ class OmlxEnvironmentTests(unittest.TestCase):
                 resolve_release.assert_not_called()
                 spec = thread.call_args.kwargs["args"][0]
                 self.assertEqual(spec["source"], "scena")
-                self.assertEqual(spec["omlxVersion"], "0.6.4")
+                self.assertEqual(spec["omlxVersion"], version)
+
+    def test_catalog_reports_exact_and_commit_pins_from_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest = Path(temporary) / "requirements.txt"
+            manifest.write_text(
+                "# comment\n"
+                f"omlx @ git+https://github.com/jundot/omlx.git@{'a' * 40}\n"
+                f"mlx-lm @ git+https://github.com/ml-explore/mlx-lm.git@{'b' * 40}\n"
+                f"mlx-vlm @ git+https://github.com/Neywa-Labs/mlx-vlm.git@{'c' * 40}\n"
+                "mlx==0.32.5\n",
+                encoding="utf-8",
+            )
+            with patch.object(omlx_environment, "_manifest", return_value=manifest):
+                entry = omlx_environment.runtime_catalog()[0]
+        self.assertEqual(entry["commit"], "a" * 40)
+        self.assertEqual(entry["mlxVersion"], "0.32.5")
+        self.assertEqual(entry["mlxLmVersion"], f"git {'b' * 12}")
+        self.assertEqual(entry["mlxVlmVersion"], f"git {'c' * 12}")
+        self.assertTrue(entry["recommended"])
+
+    def test_scena_verified_covers_previous_and_current_scena_runtimes_only(self) -> None:
+        runtimes = [{"id": "a", "path": "/missing", "diskBytes": 1, "verification": "verified", "omlxVersion": "0.6.4"},
+                    {"id": "b", "path": "/missing", "diskBytes": 1, "verification": "verified", "omlxVersion": omlx_environment.OMLX_VERSION},
+                    {"id": "c", "path": "/missing", "diskBytes": 1, "verification": "unverified", "omlxVersion": "0.6.4"},
+                    {"id": "d", "path": "/missing", "diskBytes": 1, "verification": "verified", "omlxVersion": "0.6.3"}]
+        with patch.object(omlx_environment, "_registry", return_value={"runtimes": runtimes}):
+            items = omlx_environment.omlx_runtimes_status()["installedRuntimes"]
+        self.assertEqual([item["scenaVerified"] for item in items], [True, True, False, False])
+
+    def test_import_probe_covers_qwen4_and_gemma_mtp_patch_modules(self) -> None:
+        from server.modules.omlx_runtime_verification import runtime_import_probe
+        probe = runtime_import_probe()
+        for module in ("mlx_vlm_qwen4_exp_compat", "mlx_vlm_mtp.gemma4_vlm_runtime", "mlx_lm_mtp.gemma4_text_model"):
+            self.assertIn(f"'{module}'", probe)
+        compile(probe, "probe", "exec")
+
+    def test_shipped_manifest_matches_recommended_version(self) -> None:
+        manifest = Path(__file__).parents[1] / "tools" / "omlx-runtime-requirements.txt"
+        with patch.object(omlx_environment, "_manifest", return_value=manifest):
+            entry = omlx_environment.runtime_catalog()[0]
+        self.assertEqual(entry["omlxVersion"], "0.8.5")
+        self.assertEqual(entry["commit"], "318f6c65e1ba74772233e67b0c0e1b094f5ba96c")
+        self.assertEqual(entry["mlxVersion"], "0.32.5")
 
     def test_missing_runtime_record_does_not_prevent_reinstall(self) -> None:
         missing = {"id": "scena-test", "state": "missing", "path": "/runtime/missing"}

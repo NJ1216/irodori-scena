@@ -7,6 +7,7 @@ from typing import Any
 
 from server.app_deps import HTTPException
 from server.modules.script_assistant_cast_composition import validate_cast_composition_target
+from server.modules.speech_rate_range import request_speech_rate
 from server.registry import deps
 
 VIRTUAL_CHAPTER_LINES = 50
@@ -129,7 +130,7 @@ def prepare_script_assistant_groups(project: dict[str, Any], request: Any) -> li
         if request.target_kind == "minutes" and not group["fixed"]:
             weight = max(1, len(group["targetLineIds"]))
             total_weight = sum(max(1, len(item["targetLineIds"])) for item in variable)
-            group["targetCharacters"] = max(80, round(request.target_minutes * 360 * request.speech_rate * weight / total_weight))
+            group["targetCharacters"] = max(80, round(request.target_minutes * 360 * request_speech_rate(request) * weight / total_weight))
     return groups
 
 

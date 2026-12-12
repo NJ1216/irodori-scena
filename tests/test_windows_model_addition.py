@@ -54,7 +54,7 @@ class WindowsModelAdditionTests(unittest.TestCase):
         self.completion = self.stack.enter_context(patch.object(probes, "_completion", return_value="ok"))
         self.stack.enter_context(patch.object(probes, "_schema_probe", return_value={"state": "unknown"}))
 
-    def installed(self, backend):
+    def installed(self, backend, version=None):
         self.status.update(ready=True, job={"state": "complete"})
 
     def write_model(self, _repo, name, _revision, target, state, *_args):

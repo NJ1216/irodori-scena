@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import type { LlmCard, LlmTestJob } from "../../types";
 import { isWindows } from "../shared/platform";
@@ -32,6 +32,20 @@ function RemoteTestControls({ cardId, onStatus, onComplete, disabled = false }: 
     onError: (error) => onStatus(`動作確認の状態を取得できませんでした: ${errorMessage(error)}`, "failed"),
   });
   const testing = Boolean(job && !terminal(job.state));
+  // The test belongs to the card dialog: closing it (or leaving the page) cancels the running test on the server.
+  const running = useRef<string | null>(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    running.current = testing && job ? job.id : null;
+  });
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      const id = running.current;
+      if (id) void Promise.resolve(api.cancelLlmCardTest(id)).catch(() => undefined);
+    };
+  }, []);
   return (
     <div className="model-tools">
       <button
@@ -51,8 +65,12 @@ function RemoteTestControls({ cardId, onStatus, onComplete, disabled = false }: 
           onStatus("接続とモデルの基本動作を確認しています…", "testing");
           void api
             .startLlmCardTest(cardId)
-            .then(setJob)
-            .catch((error) => onStatus(`動作確認を開始できませんでした: ${errorMessage(error)}`, "failed"));
+            .then((started) => {
+              // Dismissed while the start request was pending: the test exists now, so stop it and report nothing.
+              if (alive.current) setJob(started);
+              else void Promise.resolve(api.cancelLlmCardTest(started.id)).catch(() => undefined);
+            })
+            .catch((error) => alive.current && onStatus(`動作確認を開始できませんでした: ${errorMessage(error)}`, "failed"));
         }}
       >
         {cancelling ? "取消要求中…" : testing ? "確認を取り消す" : "基本動作を確認"}

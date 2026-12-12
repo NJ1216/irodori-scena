@@ -15,7 +15,9 @@ from typing import Any, Iterable
 from server.registry import deps
 
 GIB = 1024**3
+TOP = "31b"
 LARGE = "26b-a4b"
+MID = "26b-a4b-72e"
 SMALL = "e4b"
 
 
@@ -38,17 +40,28 @@ class RecommendedModel:
     download_bytes: int
 
 
-# Pins were read from the Hugging Face API on 2026-12-11 (metadata only). Every
-# entry is Apache-2.0 on its model card. All entries are unsloth builds (owner
-# decision 2026-12-11): UD MLX on Mac (mixed 4-8 bits per layer), GGUF on Windows
-# with the quantization chosen in decisions/Recommended built-in LLM model.md.
+# Pins were read from the Hugging Face API (metadata only; 2026-12-11, the Mac 31B
+# and Windows Japanese-96e entries on 2026-12-12). Every entry is Apache-2.0 on its
+# model card except the Windows 26B-A4B Japanese-96e card, which states no licence
+# (owner decision 2026-12-12: SCENA only recommends it and downloads it at the
+# user's action; see decisions/Recommended built-in LLM model.md). The Windows 72e
+# middle tier (2026-12-12) is Apache-2.0. Mac entries are
+# unsloth UD MLX builds (mixed 4-8 bits per layer); Windows entries are GGUF files
+# with the quantization chosen in that decision note.
 CATALOG: tuple[RecommendedModel, ...] = (
     RecommendedModel(
-        LARGE, "win32", "unsloth/gemma-4-26B-A4B-it-GGUF", "c099eb48e663fd284577b04978a94ffccb261841",
-        "Gemma 4 26B-A4B", "gemma-4-26B-A4B-it-UD-IQ4_NL",
-        (PinnedFile("gemma-4-26B-A4B-it-UD-IQ4_NL.gguf", 13613037280,
-                    "eeb867f279ea5a3d52a0dc15fe8ada677b3328a328530957f3f9a5da93cb10b8"),),
-        13613037280,
+        LARGE, "win32", "JMingo/gemma-4-26B-A4B-it-Japanese-96e-GGUF", "f537bee04ecbcfb0c82a2e5dce616a0c6257d7bd",
+        "Gemma 4 26B-A4B Japanese-96e", "gemma-4-26B-A4B-it-Japanese-96e-Q4_K_M",
+        (PinnedFile("gemma-4-26B-A4B-it-Japanese-96e-Q4_K_M.gguf", 13129643936,
+                    "0bacada0568df2946f51f1aab7c3688bc89e9d88063156536fb93874afb82c33"),),
+        13129643936,
+    ),
+    RecommendedModel(
+        MID, "win32", "JMingo/gemma-4-26B-A4B-it-qat-japanese-pruned-GGUF", "ef0c9db86c530bf70c531f6bbfa27447d2bf42be",
+        "Gemma 4 26B-A4B Japanese 72e", "gemma-4-26B-A4B-it-qat-japanese-72e-Q4_0",
+        (PinnedFile("gemma-4-26B-A4B-it-qat-japanese-72e-Q4_0.gguf", 8609829824,
+                    "d3f1dc77ea00e786676effc04c0792fa199867d57963c624cec764a8b8b36012"),),
+        8609829824,
     ),
     RecommendedModel(
         SMALL, "win32", "unsloth/gemma-4-E4B-it-GGUF", "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
@@ -56,6 +69,26 @@ CATALOG: tuple[RecommendedModel, ...] = (
         (PinnedFile("gemma-4-E4B-it-UD-Q4_K_XL.gguf", 5126306944,
                     "3cf61de12daa015ee0f7b68e7b7c541405bf220e1e942bad8b47cab827d7df80"),),
         5126306944,
+    ),
+    RecommendedModel(
+        TOP, "darwin", "unsloth/gemma-4-31b-it-UD-MLX-4bit", "11b7273c35300799e2d77476590cd676c17c1c6b",
+        "Gemma 4 31B", None,
+        (
+            PinnedFile("model-00001-of-00005.safetensors", 5331500889,
+                       "8487d94d72a6d03e01af49c2edd646bc0b260297653de7da8790997ad9a61674"),
+            PinnedFile("model-00002-of-00005.safetensors", 5355043410,
+                       "5a6d067e32934c5009401b8137ef10daaebf94d030669bac79805e449a2fb701"),
+            PinnedFile("model-00003-of-00005.safetensors", 5338226112,
+                       "9d780e44b43c7f24a7f21b8dfdcfc20c5ae01ebfaae3c012a25d8598950e9d38"),
+            PinnedFile("model-00004-of-00005.safetensors", 5329924697,
+                       "39761622c9bd6664c0d2fe871f6aacfedc46f7fff799ad306a24711a62b4e204"),
+            PinnedFile("model-00005-of-00005.safetensors", 1917526465,
+                       "04fd0d99fb3ff35340a98b7cba1ef0eb5e9914ca2965c2346e8f21fddc09c387"),
+            PinnedFile("tokenizer.json", 32169626,
+                       "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f"),
+        ),
+        # Every file of the revision, as the MLX download fetches them all.
+        23304754954,
     ),
     RecommendedModel(
         LARGE, "darwin", "unsloth/gemma-4-26b-a4b-it-UD-MLX-4bit", "ea6005b2a9b3dda91bcb26cb94a6ddf3a2eea4df",
@@ -100,8 +133,12 @@ def recommended_tier(os_name: str, *, ram_gb: int | None, nvidia_vram_gb: int | 
     if os_name == "win32":
         if nvidia_vram_gb is not None and nvidia_vram_gb >= 6 and ram_gb >= 16:
             return LARGE
+        if ram_gb >= 16:
+            return MID
         return SMALL if ram_gb >= 8 else None
     if os_name == "darwin" and apple_silicon:
+        if ram_gb >= 48:
+            return TOP
         if ram_gb >= 36:
             return LARGE
         return SMALL if ram_gb >= 16 else None

@@ -33,7 +33,7 @@ export function StudioShell({ model }: { model: StudioController }) {
   if (!model.project)
     return (
       <main className="boot">
-        <div className="boot-card">🌸 {model.notice}</div>
+        <div className="boot-card">{model.notice}</div>
       </main>
     );
   const projectLoading = model.busy === "open-workspace";

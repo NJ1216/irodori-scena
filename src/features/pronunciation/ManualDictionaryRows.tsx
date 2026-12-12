@@ -4,6 +4,7 @@ import type { PronunciationDictionaryEntry } from "../../types";
 import { DictionaryEditableCell } from "./DictionaryEditableCell";
 import { DictionaryScopeCell } from "./DictionaryScopeCell";
 import { dictionaryScopes, type DictionaryScope } from "./manualDictionaryShared";
+import { AiActionButton } from "../shared/AiActivity";
 
 export function NewManualRow({
   termInput,
@@ -85,15 +86,15 @@ export function NewManualRow({
   );
 }
 
-export function ManualDictionaryHeader({ suggestReadings, suggesting, llmBusy, onSuggest, onRequestAdd }: { suggestReadings: boolean; suggesting: boolean; llmBusy: boolean; onSuggest: () => Promise<void>; onRequestAdd: () => void }) {
+export function ManualDictionaryHeader({ suggestReadings, suggesting, startedAt, llmBusy, onSuggest, onRequestAdd }: { suggestReadings: boolean; suggesting: boolean; startedAt?: number | null; llmBusy: boolean; onSuggest: () => Promise<void>; onRequestAdd: () => void }) {
   return (
     <div className="manual-dictionary-heading">
       <h2>手動追加</h2>
       <div className="dictionary-section-actions">
         {suggestReadings && (
-          <button className={suggesting ? "is-suggesting" : ""} onClick={() => void onSuggest()} disabled={suggesting || llmBusy}>
-            {suggesting ? "推測中…" : "読みを推測"}
-          </button>
+          <AiActionButton running={suggesting} startedAt={startedAt} onClick={() => void onSuggest()} disabled={llmBusy}>
+            読みを推測
+          </AiActionButton>
         )}
         <button onClick={onRequestAdd}>＋ 単語を追加</button>
       </div>
@@ -104,6 +105,8 @@ export function ManualDictionaryHeader({ suggestReadings, suggesting, llmBusy, o
 export function ManualRow({
   entry,
   suggested,
+  receiving = false,
+  landed = false,
   castConflict,
   onSave,
   onLockChange,
@@ -113,6 +116,8 @@ export function ManualRow({
 }: {
   entry: PronunciationDictionaryEntry;
   suggested: boolean;
+  receiving?: boolean;
+  landed?: boolean;
   castConflict: boolean;
   onSave: (entry: PronunciationDictionaryEntry, term: string, reading: string) => Promise<void>;
   onLockChange: (entry: PronunciationDictionaryEntry, locked: boolean) => Promise<void>;
@@ -176,6 +181,8 @@ export function ManualRow({
           label={`${entry.term} の読み`}
           suggested={suggested}
           locked={entry.locked}
+          receiving={receiving}
+          landed={landed}
           onSave={async (reading) => {
             try {
               await onSave(entry, entry.term, reading);

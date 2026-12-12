@@ -131,7 +131,7 @@ describe("LineAssistantDialog line insertion", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /おまかせ台本/ }));
 
-    await waitFor(() => expect(mocks.suggestScriptAssistant).toHaveBeenCalledWith(expect.objectContaining({ instruction: "", scene_id: "scene", before_line_id: "two" })));
+    await waitFor(() => expect(mocks.suggestScriptAssistant).toHaveBeenCalledWith(expect.objectContaining({ instruction: "", scene_id: "scene", before_line_id: "two" }), expect.any(AbortSignal)));
     expect(screen.getByRole("textbox", { name: "テーマ／状況" })).toHaveValue("前後の会話から自然に自己紹介へつなげる。");
   });
 

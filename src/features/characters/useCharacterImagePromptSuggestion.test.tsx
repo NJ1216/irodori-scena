@@ -41,7 +41,7 @@ it("sends a custom accessory and closes after its converted prompt is saved", as
   });
   await act(() => hook.result.current.suggestCharacterImagePrompt({ preventDefault: vi.fn() } as never));
 
-  expect(api.suggestCharacterImagePrompt).toHaveBeenCalledWith(expect.objectContaining({ accessory: "ティアラ" }));
+  expect(api.suggestCharacterImagePrompt).toHaveBeenCalledWith(expect.objectContaining({ accessory: "ティアラ" }), expect.any(AbortSignal));
   expect(hook.onPromptReady).toHaveBeenCalledWith("1girl, solo, tiara", expect.any(Object));
   expect(hook.result.current.editImagePrompt).toBe("1girl, solo, tiara");
   expect(hook.result.current.imagePromptSuggestionError).toBe("");

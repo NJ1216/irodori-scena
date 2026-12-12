@@ -4,6 +4,9 @@ import json
 import re
 from pathlib import PurePosixPath
 
+# The current oMLX recommendation and retained ones that existing model cards can still install.
+OMLX_MANIFESTS = ("tools/omlx-runtime-requirements.txt", "tools/omlx-runtime-requirements-0.6.4.txt")
+
 
 def static_value(node, values):
     if isinstance(node, ast.Constant):
@@ -76,15 +79,21 @@ def service_downloads(root):
     mtp = {node.targets[0].id: node.value.value for node in tree.body
            if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and isinstance(node.value, ast.Constant)}
     llama = json.loads((root / "server/catalogs/llama-cpp-runtime.json").read_text())
-    llama_repository = re.fullmatch(r"https://raw\.githubusercontent\.com/([^/]+/[^/]+)/[^/]+/LICENSE", llama["license"]["url"]).group(1)
     rhubarb = json.loads((root / "server/catalogs/rhubarb-runtime.json").read_text())
     rhubarb_repository = re.fullmatch(r"https://github\.com/([^/]+/[^/]+)", rhubarb["sourceUrl"]).group(1)
     return [(mtp["MTP_DRAFT_REPO"], mtp["MTP_DRAFT_REVISION"], "huggingface"),
-            (llama_repository, llama["version"], "github"),
             (rhubarb_repository, rhubarb["upstreamCommit"], "github")] + [
-        (PurePosixPath(artifact["url"]).stem, llama["version"], "asset:" + artifact["url"])
-        for artifact in llama["backends"]["cuda"]["artifacts"] if PurePosixPath(artifact["url"]).name.startswith("cudart-")] + [
-        ("llvm-openmp-bundled-in-llama-cpp-windows", llama["version"], "asset:" + llama["backends"]["cpu"]["artifacts"][0]["url"])]
+        entry for release in [llama, *llama.get("retained", [])] for entry in _llama_downloads(release)]
+
+
+def _llama_downloads(release):
+    """The recommended llama.cpp build and the retained ones that bound model cards can still download."""
+    repository = re.fullmatch(r"https://raw\.githubusercontent\.com/([^/]+/[^/]+)/[^/]+/LICENSE", release["license"]["url"]).group(1)
+    version = release["version"]
+    return [(repository, version, "github")] + [
+        (PurePosixPath(artifact["url"]).stem, version, "asset:" + artifact["url"])
+        for artifact in release["backends"]["cuda"]["artifacts"] if PurePosixPath(artifact["url"]).name.startswith("cudart-")] + [
+        ("llvm-openmp-bundled-in-llama-cpp-windows", version, "asset:" + release["backends"]["cpu"]["artifacts"][0]["url"])]
 
 
 def runtime_entries(root):
@@ -121,7 +130,11 @@ def runtime_entries(root):
             repository, provider = provider.split(":", 1)[1], "github"
         host = "github.com" if provider == "github" else "huggingface.co"
         yield {"id": f"download:{name}@{version}", "ecosystem": provider, "name": name, "version": version, "source": f"https://{host}/{repository}/tree/{version}", "license": "SEE MODEL OR ENGINE TERMS", "scope": "runtime-download", "status": "needs-review"}, []
-    for line in (root / "tools/omlx-runtime-requirements.txt").read_text().splitlines():
+    seen = set()
+    for line in [line for manifest in OMLX_MANIFESTS for line in (root / manifest).read_text().splitlines()]:
+        if line in seen:
+            continue
+        seen.add(line)
         if "==" in line and not line.startswith("#"):
             name, version = line.split("==", 1)
             yield {"id": f"download:pypi:{name}@{version}", "ecosystem": "pypi", "name": name, "version": version, "source": f"https://pypi.org/project/{name}/{version}/", "license": "UNKNOWN", "scope": "runtime-download"}, []

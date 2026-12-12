@@ -1,147 +1,32 @@
-"""Frozen entry point for SCENA's deliberately small oMLX runtime."""
+"""Entry point for SCENA's deliberately small managed oMLX runtime."""
 
 import os
 import subprocess
 import sys
-import types
 
 
-def _install_unused_feature_stubs() -> None:
-    """Keep upstream's eager server imports from pulling unused product surfaces."""
-    from fastapi import APIRouter
+def disable_unused_side_effects() -> None:
+    """Keep oMLX's cluster surface from touching the network or the user's home.
 
-    class RedirectToLogin(Exception):
-        pass
+    SCENA serves one local model on loopback. oMLX 0.8 imports its cluster and
+    admin packages eagerly, so they are installed rather than stubbed; only the
+    two start-up hooks with effects outside SCENA's data root are neutralised:
+    distributed inference (Bonjour, peer discovery, cluster routes) and the
+    `~/.omlx/bin/omlx-cluster-python` shim written on every server start.
+    """
+    import importlib
 
-    class DistributedInferenceError(RuntimeError):
-        pass
-
-    class ClusterDeployment:
-        pass
-
-    class DisabledDownloader:
-        is_quantizing = False
-
-        def __init__(self, **_kwargs):
-            pass
-
-        async def shutdown(self):
-            pass
-
-    def fingerprint_key(value: str) -> str:
-        import hashlib
-
-        return hashlib.sha256(value.encode("utf-8", "surrogatepass")).hexdigest()[:8]
-
-    def verify_any_api_key(value: str, primary: str, sub_keys: list) -> bool:
-        import secrets
-
-        candidates = [primary, *(item.get("key", "") if isinstance(item, dict) else "" for item in sub_keys)]
-        return any(candidate and secrets.compare_digest(value, candidate) for candidate in candidates)
-
-    modules: dict[str, dict[str, object]] = {
-        "omlx.admin": {"__path__": []},
-        "omlx.api.mcp_routes": {
-            "router": APIRouter(), "set_mcp_manager_getter": lambda _getter: None,
-        },
-        "omlx.api.websearch_routes": {
-            "router": APIRouter(), "set_global_settings_getter": lambda _getter: None,
-        },
-        "omlx.admin.auth": {
-            "_RedirectToLogin": RedirectToLogin,
-            "require_admin": lambda: True,
-            "init_auth": lambda *_args: None,
-            "fingerprint_key": fingerprint_key,
-            "verify_any_api_key": verify_any_api_key,
-        },
-        "omlx.admin.routes": {
-            "router": APIRouter(), "set_admin_getters": lambda *_getters: None,
-            "_refresh_i18n_globals": lambda: None,
-            "set_hf_downloader": lambda _downloader: None,
-            "set_ms_downloader": lambda _downloader: None,
-            "set_oq_manager": lambda _manager: None,
-            "set_hf_uploader": lambda _uploader: None,
-        },
-        "omlx.admin.hf_downloader": {"HFDownloader": DisabledDownloader},
-        "omlx.admin.ms_downloader": {
-            "MS_SDK_AVAILABLE": False, "MSDownloader": DisabledDownloader,
-        },
-        "omlx.admin.oq_manager": {"OQManager": DisabledDownloader},
-        "omlx.admin.hf_uploader": {"HFUploader": DisabledDownloader},
-        "omlx.cluster": {"__path__": []},
-        "omlx.cluster.discovery": {
-            "BonjourPublisher": type("BonjourPublisher", (), {
-                "__init__": lambda self, **_kwargs: None,
-                "start": lambda self: None, "stop": lambda self: None,
-                "ensure_running": lambda self: None,
-            }),
-        },
-        "omlx.cluster.worker_shim": {"ensure_cluster_python_shim": lambda: None},
-        "omlx.cluster.exposure": {"distributed_inference_enabled": lambda _settings: False},
-        "omlx.cluster.deployment": {"ClusterDeployment": ClusterDeployment},
-        "omlx.cluster.registry": {"configure_cluster_registry": lambda _path: None},
-        "omlx.cluster.enrollment": {"configure_cluster_enrollment": lambda _path: None},
-        "omlx.cluster.incidents": {"configure_cluster_incidents": lambda _path: None},
-        "omlx.cluster.strategy_benchmarks": {
-            "configure_strategy_benchmark_store": lambda _path: None,
-        },
-        "omlx.engine.distributed": {
-            "DistributedInferenceError": DistributedInferenceError,
-        },
+    replacements = {
+        "omlx.cluster.exposure": ("distributed_inference_enabled", lambda _settings: False),
+        "omlx.cluster.worker_shim": ("ensure_cluster_python_shim", lambda **_kwargs: None),
     }
-    for name, members in modules.items():
-        module = types.ModuleType(name)
-        vars(module).update(members)
-        sys.modules[name] = module
-
-
-_install_unused_feature_stubs()
-
-from omlx.cli import main  # noqa: E402
-
-
-def install_frozen_compile_cache_resolver() -> None:
-    """Point oMLX at PyInstaller's single, top-level libmlx copy."""
-    import ctypes
-    import logging
-    from pathlib import Path
-
-    import omlx.utils.compile_cache as compile_cache
-
-    def resolve_clear_fn():
-        if compile_cache._resolved:
-            return compile_cache._clear_fn
-        with compile_cache._resolve_lock:
-            if compile_cache._resolved:
-                return compile_cache._clear_fn
-            compile_cache._resolved = True
-            try:
-                frozen_root = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
-                libmlx = frozen_root / "libmlx.dylib"
-                lib = ctypes.PyDLL(str(libmlx))
-                for name in (compile_cache._CLEAR_SYMBOL, "_" + compile_cache._CLEAR_SYMBOL):
-                    try:
-                        function = getattr(lib, name)
-                        break
-                    except AttributeError:
-                        function = None
-                if function is None:
-                    raise AttributeError(compile_cache._CLEAR_SYMBOL)
-                function.restype = None
-                function.argtypes = []
-                compile_cache._clear_fn = function
-                logging.getLogger(compile_cache.__name__).info(
-                    "MLX compile-cache clear resolved (%s)", compile_cache._CLEAR_SYMBOL
-                )
-            except (OSError, AttributeError) as error:
-                logging.getLogger(compile_cache.__name__).warning(
-                    "MLX compile-cache clear unavailable (%s); MLX worker threads "
-                    "will remain alive as a safe fallback", error
-                )
-                compile_cache._clear_fn = None
-            return compile_cache._clear_fn
-
-    compile_cache._resolve_clear_fn = resolve_clear_fn
+    for name, (attribute, replacement) in replacements.items():
+        try:
+            module = importlib.import_module(name)
+        except ImportError:
+            continue  # A public release without this hook has nothing to neutralise.
+        if hasattr(module, attribute):
+            setattr(module, attribute, replacement)
 
 
 def install_metrics_route() -> None:  # noqa: C901
@@ -276,8 +161,10 @@ def restrict_routes() -> None:
 
 
 if __name__ == "__main__":
+    from omlx.cli import main
+
     if len(sys.argv) > 1 and sys.argv[1] == "serve":
-        install_frozen_compile_cache_resolver()
+        disable_unused_side_effects()
         install_metrics_route()
         restrict_routes()
         os.environ.pop("OMLX_MCP_CONFIG", None)

@@ -20,7 +20,7 @@ it.each(["complete", "failed"])("keeps the dialog waiting for automatic verifica
   vi.spyOn(api, "searchHuggingFace").mockResolvedValue({ models: [{ repoId: "org/model", publisher: "org", revision: "fixed", displayName: "Test model", downloads: 1, gated: false, compatibility: "gguf", warning: null, downloadSizeBytes: 24, inferredTags: [] }] });
   vi.spyOn(api, "huggingFaceGgufVariants").mockResolvedValue({ repoId: "org/model", revision: "fixed", variants: [{ id: "Q4", quantization: "Q4", files: ["model.gguf"], shardCount: 1, downloadSizeBytes: 24 }] });
   vi.spyOn(api, "downloadHuggingFace").mockResolvedValue({ id: "download", state: "queued" });
-  const transfer = { id: "download", state: "complete", downloadedBytes: 24, totalBytes: 24 };
+  const transfer = { id: "download", state: "complete", downloadedBytes: 24, totalBytes: 24, cardId: "card-new" };
   const poll = vi.spyOn(api, "huggingFaceDownload").mockResolvedValue({ ...transfer, preparation: { state: "preparing", message: "使用するための準備中", downloadedBytes: 10, totalBytes: 20 } });
   const added = vi.fn().mockResolvedValue(undefined);
   render(<BuiltInLlmDialog onAdded={added} onClose={vi.fn()} />);
@@ -46,7 +46,7 @@ it.each(["complete", "failed"])("keeps the dialog waiting for automatic verifica
   await act(async () => {
     await vi.advanceTimersByTimeAsync(700);
   });
-  if (outcome === "complete") expect(added).toHaveBeenCalledExactlyOnceWith("Test model");
+  if (outcome === "complete") expect(added).toHaveBeenCalledExactlyOnceWith("Test model", "card-new");
   else {
     expect(added).not.toHaveBeenCalled();
     expect(screen.getByText("確認に失敗しました")).toBeInTheDocument();

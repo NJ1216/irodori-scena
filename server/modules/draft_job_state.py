@@ -4,6 +4,7 @@ from server.app_deps import Any, shutil
 from server.registry import deps
 from server.modules.export_estimates import draft_playback_seconds
 from server.modules.job_publication import public_job
+from server.modules.v5_pace import is_v5
 
 
 class DraftProjectChanged(RuntimeError):
@@ -187,12 +188,13 @@ def append_directed_draft(
             shutil.rmtree(cleanup, ignore_errors=True)
         job["_saveCommitted"] = True
         job["appendedSceneIds"] = [str(scene.get("id", "")) for scene in scenes]
+        v5 = is_v5(deps.model_capabilities_for_selection(project.get("ttsSelection")))
         job["chunks"] = [
             {
                 "index": index + 1,
                 "title": str(chunk["scenes"][0].get("title", "Scene")),
                 "spokenCharacters": int(chunk["spoken"]),
-                "estimatedSeconds": draft_playback_seconds(chunk["scenes"], project.get("settings") or {}),
+                "estimatedSeconds": draft_playback_seconds(chunk["scenes"], project.get("settings") or {}, v5=v5),
                 "discardedDuplicates": int(chunk["discarded_duplicates"]),
             }
             for index, chunk in enumerate(chunks)

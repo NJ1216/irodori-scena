@@ -88,7 +88,7 @@ class V5CatalogTest(unittest.TestCase):
 
     def test_v5_capability_fields_in_catalog(self):
         model = self.models[f"{cat.V5_MODEL_REPO}@{cat.V5_MODEL_REVISION}"]
-        self.assertEqual({key: model[key] for key in ("expressionControl", "captionKind", "cfgScales")}, cat.capability_fields("v5", True))
+        self.assertEqual({key: model[key] for key in ("expressionControl", "captionKind", "cfgScales", "speechRateRange")}, cat.capability_fields("v5", True))
         self.assertEqual(model["expressionControl"], "tags")
 
 

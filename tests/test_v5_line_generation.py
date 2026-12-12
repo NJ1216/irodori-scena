@@ -30,7 +30,7 @@ class FakeWorker:
         return {"outputs": [request["output"]], "execution": {"optimizationProfile": "upstream-eager"}}
 
 
-def generate_line(capabilities: dict, line_extra: dict | None = None, *, with_take: bool = False, project_settings: dict | None = None, restore_take: dict | None = None):
+def generate_line(capabilities: dict, line_extra: dict | None = None, *, with_take: bool = False, project_settings: dict | None = None, restore_take: dict | None = None, all_requests: bool = False):
     """Run the real create_line_take and inference request building against a fake worker."""
     worker = FakeWorker()
     with TemporaryDirectory() as directory:
@@ -55,6 +55,8 @@ def generate_line(capabilities: dict, line_extra: dict | None = None, *, with_ta
             patch("server.modules.script_routes.validate_take_execution"),
         ):
             take = create_line_take(project, line, "fast", take_id="take", restore_take=restore_take)
+    if all_requests:
+        return worker.requests, take
     assert len(worker.requests) == 1
     return (worker.requests[0], take) if with_take else worker.requests[0]
 

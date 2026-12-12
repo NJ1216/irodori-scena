@@ -5,9 +5,11 @@ import type { DraftComposerState } from "../studio/types";
 import { DraftCastPicker, DraftCastSettingsTable, DraftContentFields } from "./DraftComposerForm";
 import { DraftGenerationDialog, DraftResult } from "./DraftStatus";
 import { useModelCapabilities } from "../shared/useModelCapabilities";
+import { clamp } from "../shared/number";
 import { draftCastSettingsRequest } from "./draftCastSettings";
 import { displayedDraftProgress } from "./draftProgress";
 import { errorMessage } from "../../api-failure";
+import type { DraftThemeRun, ThemeMode } from "./useDraftThemeRun";
 
 type DraftViewProps = {
   project: StudioProject;
@@ -19,20 +21,21 @@ type DraftViewProps = {
   onStartJob: (job: DraftJob) => void;
   onCancelJob: () => Promise<void>;
   onNotice: (text: string) => void;
-  onBusy: (value: string | null) => void;
+  /** Owned by the studio so the run outlives this page. */
+  themeRun: DraftThemeRun;
 };
 
 function generatedCharacters(job: DraftJob | null) {
   return job?.generatedCharacters ?? Math.max(0, job?.acceptedCharactersTotal ?? 0);
 }
 
-export function DraftView({ project, connection, job, busy, composer, onComposerChange, onStartJob, onCancelJob, onNotice, onBusy }: DraftViewProps) {
+export function DraftView({ project, connection, job, busy, composer, onComposerChange, onStartJob, onCancelJob, onNotice, themeRun }: DraftViewProps) {
   const [elapsed, setElapsed] = useState(0);
-  const { expressionControl } = useModelCapabilities();
-  const generating = job?.status === "planning" || job?.status === "generating";
+  const { expressionControl, speechRateRange } = useModelCapabilities();
   const suggestingTheme = busy === "theme-suggestion";
+  const generating = job?.status === "planning" || job?.status === "generating";
   const selectedCharacters = project.characters.filter((character) => composer.selectedIds.includes(character.id));
-  const targetCharacters = job?.targetCharacters || Math.max(160, Math.round(composer.minutes * 360 * project.settings.speechRate));
+  const targetCharacters = job?.targetCharacters || Math.max(160, Math.round(composer.minutes * 360 * clamp(project.settings.speechRate, speechRateRange.min, speechRateRange.max)));
   const generated = generatedCharacters(job);
   const phaseElapsed = job ? Math.max(0, elapsed - Math.floor(((job.phaseStartedAt ?? job.startedAt) - job.startedAt) / 1000)) : elapsed;
   const progress = displayedDraftProgress(job, generated, targetCharacters, phaseElapsed);
@@ -54,18 +57,10 @@ export function DraftView({ project, connection, job, busy, composer, onComposer
     }
     return true;
   };
-  const suggestTheme = async (mode: "random" | "detail") => {
+  const suggestTheme = (mode: ThemeMode) => {
     if (!validate()) return;
-    onBusy("theme-suggestion");
-    try {
-      const result = await api.suggestTheme({ theme: mode === "random" ? "" : composer.theme, target_minutes: composer.minutes, character_ids: composer.selectedIds, cast_settings: draftCastSettingsRequest(composer.selectedIds, composer.castSettings, expressionControl) });
-      onComposerChange((current) => ({ ...current, theme: result.theme }));
-      onNotice("AIのテーマ案を入力欄へ反映しました。必要に応じて整えてください。");
-    } catch (error) {
-      onNotice(`テーマを提案できませんでした: ${errorMessage(error)}`);
-    } finally {
-      onBusy(null);
-    }
+    const payload = { theme: mode === "random" ? "" : composer.theme, target_minutes: composer.minutes, character_ids: composer.selectedIds, cast_settings: draftCastSettingsRequest(composer.selectedIds, composer.castSettings, expressionControl) };
+    void themeRun.start(mode, payload);
   };
   const generate = async () => {
     if (busy && !generating) return void onNotice("ほかの処理が完了してからAI台本を開始してください。");
@@ -118,7 +113,7 @@ export function DraftView({ project, connection, job, busy, composer, onComposer
           {selectedCharacters.length > 0 && (
             <>
               <DraftCastSettingsTable characters={selectedCharacters} composer={composer} onChange={onComposerChange} />
-              <DraftContentFields composer={composer} connection={connection} generating={generating} suggestingTheme={suggestingTheme} onChange={onComposerChange} onSuggestTheme={(mode) => void suggestTheme(mode)} onGenerate={() => void generate()} />
+              <DraftContentFields composer={composer} connection={connection} generating={generating} suggestingTheme={suggestingTheme} themeRun={themeRun} onChange={onComposerChange} onSuggestTheme={suggestTheme} onGenerate={() => void generate()} />
             </>
           )}
         </section>

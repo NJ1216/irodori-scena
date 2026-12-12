@@ -122,6 +122,7 @@ _MODULE_PATHS = [
     "server.modules.rhubarb_lipsync",
     "server.modules.llm_registry_routes",
     "server.modules.llm_session_routes",
+    "server.modules.inline_llm_cancellation",
     "server.modules.local_llm_routes",
     "server.modules.assistant_routes",
     "server.modules.script_assistant_context",

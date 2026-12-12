@@ -24,7 +24,7 @@ function ExternalButton({ onOpenExternal, busy }: { onOpenExternal?: () => void;
 
 function RecommendationBody({ value, busy, onDownload, onOpenExternal }: Omit<Props, "state"> & { value: RecommendedLlm }) {
   const model = value.model;
-  if (model?.tier === "26b-a4b") {
+  if (model?.tier === "31b" || model?.tier === "26b-a4b" || model?.tier === "26b-a4b-72e") {
     return (
       <>
         <h3>この PC へのおすすめ</h3>
@@ -33,7 +33,7 @@ function RecommendationBody({ value, busy, onDownload, onOpenExternal }: Omit<Pr
             {model.displayName}（{approximateSize(model.downloadBytes)}）
           </strong>
         </p>
-        <p>台本づくりに十分な品質で動く見込みです。</p>
+        <p>{model.tier === "31b" ? "いちばん品質の高い台本を書けます。そのぶん生成には時間がかかります。" : "台本づくりに十分な品質で動く見込みです。"}</p>
         <div className="llm-recommendation-actions">
           {model.installed ? (
             <Installed />

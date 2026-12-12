@@ -1,4 +1,5 @@
 import type { LlmSessionOperation, LlmSessionUsage, LlmTokenUsage } from "../../types";
+import { useLlmModelNameResolver } from "../shared/llmModelLabel";
 import { usageAccuracyLabel } from "../shared/llmUsageTypes";
 
 const format = (value: number) => value.toLocaleString("ja-JP");
@@ -8,6 +9,7 @@ const status = (value: LlmSessionOperation["status"]) => (value === "running" ? 
 
 export function TokenUsageMenu({ usage, onReset }: { usage: LlmSessionUsage | null; onReset: () => void }) {
   const total = usage?.total;
+  const modelName = useLlmModelNameResolver();
   return (
     <div className="main-window-footer-item main-window-token-menu">
       <button type="button" aria-label="セッションtoken使用量">
@@ -47,7 +49,7 @@ export function TokenUsageMenu({ usage, onReset }: { usage: LlmSessionUsage | nu
               <b>{item.name}</b>
               <span>{status(item.status)}</span>
               <small>
-                {item.model || "モデル不明"} · 入力 {format(item.usage.inputTokens)}（キャッシュ {cached(item.usage)}） / 出力 {format(item.usage.outputTokens)} / 合計 {format(item.usage.totalTokens)} · {usageAccuracyLabel(item.classification)}
+                {item.model ? modelName(item.model) : "モデル不明"} · 入力 {format(item.usage.inputTokens)}（キャッシュ {cached(item.usage)}） / 出力 {format(item.usage.outputTokens)} / 合計 {format(item.usage.totalTokens)} · {usageAccuracyLabel(item.classification)}
               </small>
             </li>
           ))}

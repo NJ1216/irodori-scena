@@ -35,8 +35,8 @@ function PronunciationCaution() {
   );
 }
 
-export function PronunciationDictionaryView({ characters, onNotice, onRegenerate }: { characters: Character[]; onNotice: (message: string) => void; onRegenerate: (ids: string[], mode: "append" | "replace") => Promise<void> }) {
-  const d = usePronunciationDictionary(characters, onNotice);
+export function PronunciationDictionaryView({ characters, onNotice, onRegenerate, lineExists }: { characters: Character[]; onNotice: (message: string) => void; onRegenerate: (ids: string[], mode: "append" | "replace") => Promise<void>; lineExists?: (lineId: string) => boolean }) {
+  const d = usePronunciationDictionary(characters, onNotice, lineExists);
   const { castEntries, manualEntries, scopeConflict, scopeRemoval } = d;
   return (
     <section className="page pronunciation-page">
@@ -46,13 +46,31 @@ export function PronunciationDictionaryView({ characters, onNotice, onRegenerate
         キャスト語 {castEntries.length}件 / 手動 {manualEntries.length}件
       </div>
       <div className="pronunciation-dictionary-columns">
-        <CastDictionaryTable entries={castEntries} characters={characters} suggestReadings={d.suggestReadings} llmBusy={d.llmBusy} suggestedIds={d.llmSuggestedIds} onSuggest={d.suggestCast} onAdd={d.addCast} onDelete={d.removeCast} onSave={d.save} onLockChange={d.setLock} onNotice={onNotice} />
+        <CastDictionaryTable
+          entries={castEntries}
+          characters={characters}
+          suggestReadings={d.suggestReadings}
+          llmBusy={d.llmBusy}
+          running={d.llmRunKind === "cast"}
+          startedAt={d.llmStartedAt}
+          suggestedIds={d.llmSuggestedIds}
+          landedIds={d.llmLandedIds}
+          onSuggest={d.suggestCast}
+          onAdd={d.addCast}
+          onDelete={d.removeCast}
+          onSave={d.save}
+          onLockChange={d.setLock}
+          onNotice={onNotice}
+        />
         <ManualDictionaryTable
           entries={manualEntries}
           castTerms={new Set(castEntries.map((entry) => entry.term.toLocaleLowerCase()))}
           suggestReadings={d.suggestReadings}
           llmBusy={d.llmBusy}
+          running={d.llmRunKind === "manual"}
+          startedAt={d.llmStartedAt}
           suggestedIds={d.llmSuggestedIds}
+          landedIds={d.llmLandedIds}
           addRequest={d.addRequest}
           onRequestAdd={d.requestAdd}
           onSuggest={d.suggestManual}

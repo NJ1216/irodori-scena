@@ -27,6 +27,7 @@ export class ProjectEditSession {
   readonly projectRef: { readonly current: StudioProject | null };
   persistence?: Persistence;
   serverRevision = 0;
+  private readonly replaceListeners = new Set<() => void>();
 
   constructor(private readonly publish: (project: StudioProject | null) => void) {
     const read = () => this.withDrafts();
@@ -51,6 +52,12 @@ export class ProjectEditSession {
     this.publish(this.committed);
   }
 
+  /** Calls the listener whenever the project is opened, closed or replaced; returns the unsubscribe function. */
+  onReplace = (listener: () => void) => {
+    this.replaceListeners.add(listener);
+    return () => void this.replaceListeners.delete(listener);
+  };
+
   replace = (project: StudioProject | null) => {
     this.persistence?.discardPending?.();
     this.generation += 1;
@@ -60,6 +67,7 @@ export class ProjectEditSession {
     this.serverRevision = project?.revision ?? 0;
     this.drafts.clear();
     this.pendingLines.clear();
+    this.replaceListeners.forEach((listener) => listener());
     this.emit();
   };
 

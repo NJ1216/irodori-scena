@@ -59,19 +59,19 @@ export function ScriptCanvas({ view: props, rootRef, dragHandlers, onKeyDown }: 
   useLayoutEffect(() => () => cancelScriptLineRestoration(), [props.project.id]);
   useLayoutEffect(() => () => cancelScriptSceneDeletionEffects(), [props.project.id]);
   const [preview, setPreview] = useState<NumericPreview | null>(null);
+  const { supportsRuntimeCfg, captionKind, speechRateRange } = useModelCapabilities(project.ttsSelection);
   const [menu, setMenu] = useState<LineMenuState | null>(null);
   const activePreview = preview && preview.selectedLineIds.length === props.selectedLineIds.length && preview.selectedLineIds.every((id) => props.selectedLineIds.includes(id)) ? preview : null;
   const previewLines = useMemo(() => {
     if (!activePreview) return undefined;
-    const adjusted = activePreview.field === "gap" ? adjustSelectedLineGaps(project, activePreview.selectedLineIds, activePreview.directions) : adjustSelectedLineNumericField(project, activePreview.selectedLineIds, activePreview.field, activePreview.directions);
+    const adjusted = activePreview.field === "gap" ? adjustSelectedLineGaps(project, activePreview.selectedLineIds, activePreview.directions) : adjustSelectedLineNumericField(project, activePreview.selectedLineIds, activePreview.field, activePreview.directions, speechRateRange);
     return new Map<string, DialogueLine>(adjusted.scenes.flatMap((scene) => scene.lines.map((line) => [line.id, line] as const)));
-  }, [project, activePreview]);
+  }, [project, activePreview, speechRateRange]);
   const updatePreview = (sourceLineId: string, field: BatchLineNumericField | "gap", directions: readonly (-1 | 1)[] | null) => {
     setPreview(directions ? { sourceLineId, selectedLineIds: [...props.selectedLineIds], field, directions } : null);
   };
   const effectiveGapByLine = useMemo(() => projectEffectiveGaps(project), [project]);
   const totalLineCount = useMemo(() => project.scenes.reduce((count, scene) => count + scene.lines.length, 0), [project.scenes]);
-  const { supportsRuntimeCfg, captionKind } = useModelCapabilities(project.ttsSelection);
   const modelRepo = project.ttsSelection?.model?.repo;
   const captionSupported = captionSupportedFor(modelRepo, captionKind);
   const { numbers: lineNumbers, references: lineReferences } = useMemo(() => scriptLineMaps(project), [project]);

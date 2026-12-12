@@ -1,32 +1,71 @@
 {
   "schemaVersion": 1,
-  "version": "b10647",
+  "version": "b13171",
   "license": {
     "spdx": "MIT",
-    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b10647/LICENSE",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13171/LICENSE",
     "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
   },
   "backends": {
     "cpu": {
       "artifacts": [
         {
-          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b10647/llama-b10647-bin-win-cpu-x64.zip",
-          "sha256": "b0ffb2672e97460a939826336eacd70a8cee2da5b2dc50c8ddc4d8409d3b2d33"
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-cpu-x64.zip",
+          "size": 25741203,
+          "sha256": "5d91f747a77f5418ba825ec7f6b7a51c31fdbada720a51ad6ba3c3982525fbef"
         }
       ]
     },
     "cuda": {
       "artifacts": [
         {
-          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b10647/llama-b10647-bin-win-cuda-12.4-x64.zip",
-          "sha256": "586d95426093250d15682118003802b1f9d36c32ba8d7399e17b8a57e70ffa0c"
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-cuda-12.4-x64.zip",
+          "size": 377856069,
+          "sha256": "eeb76673d161f9711eccc069628d922ed2e21447f9204908a8b51c48bf07207b"
         },
         {
-          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b10647/cudart-llama-bin-win-cuda-12.4-x64.zip",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/cudart-llama-bin-win-cuda-12.4-x64.zip",
+          "size": 391443627,
           "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
         }
       ]
     }
   },
-  "required": ["llama-server.exe", "LICENSE"]
+  "required": ["llama-server.exe", "LICENSE"],
+  "retained": [
+    {
+      "version": "b10647",
+      "note": "Previous recommendation, kept so model cards bound to it keep loading and can be re-prepared.",
+      "license": {
+        "spdx": "MIT",
+        "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b10647/LICENSE",
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+      },
+      "backends": {
+        "cpu": {
+          "artifacts": [
+            {
+              "url": "https://github.com/ggml-org/llama.cpp/releases/download/b10647/llama-b10647-bin-win-cpu-x64.zip",
+              "size": 18080224,
+              "sha256": "b0ffb2672e97460a939826336eacd70a8cee2da5b2dc50c8ddc4d8409d3b2d33"
+            }
+          ]
+        },
+        "cuda": {
+          "artifacts": [
+            {
+              "url": "https://github.com/ggml-org/llama.cpp/releases/download/b10647/llama-b10647-bin-win-cuda-12.4-x64.zip",
+              "size": 250482082,
+              "sha256": "586d95426093250d15682118003802b1f9d36c32ba8d7399e17b8a57e70ffa0c"
+            },
+            {
+              "url": "https://github.com/ggml-org/llama.cpp/releases/download/b10647/cudart-llama-bin-win-cuda-12.4-x64.zip",
+              "size": 391443627,
+              "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+            }
+          ]
+        }
+      }
+    }
+  ]
 }

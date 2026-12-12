@@ -7,7 +7,7 @@ const DraftView = lazy(loadDraftView);
 const SettingsView = lazy(loadSettingsView);
 
 export function StudioSecondaryTabs({ model }: { model: StudioController }) {
-  const { tab, project, workspace, connection, draftJob, draftComposer, setDraftComposer, busy, startDraftJob, cancelDraftJob, setNotice, setBusy, setConnection, editSession } = model;
+  const { tab, project, workspace, connection, draftJob, draftComposer, setDraftComposer, busy, startDraftJob, cancelDraftJob, setNotice, setConnection, editSession, draftThemeRun } = model;
   if (!project) return null;
   const operation = editSession.capture();
   if (tab === "lora")
@@ -22,7 +22,7 @@ export function StudioSecondaryTabs({ model }: { model: StudioController }) {
     return (
       <LazyLoadBoundary>
         <Suspense fallback={<div className="boot-card">AI台本を読み込んでいます…</div>}>
-          <DraftView project={project} connection={connection} job={draftJob} composer={draftComposer} onComposerChange={setDraftComposer} busy={busy} onStartJob={startDraftJob} onCancelJob={cancelDraftJob} onNotice={setNotice} onBusy={setBusy} />
+          <DraftView project={project} connection={connection} job={draftJob} composer={draftComposer} onComposerChange={setDraftComposer} busy={busy} onStartJob={startDraftJob} onCancelJob={cancelDraftJob} onNotice={setNotice} themeRun={draftThemeRun} />
         </Suspense>
       </LazyLoadBoundary>
     );

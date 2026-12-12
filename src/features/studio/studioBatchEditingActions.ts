@@ -3,6 +3,7 @@ import { adjustSelectedLineNumericField, setSelectedLineNumericField, type Batch
 import { moveProjectLines, type LineDropTarget } from "../script/lineReorder";
 import { setSelectedLineSeeds, type LineSeedPatch } from "../script/lineSeedBatch";
 import type { StudioEditingModel } from "./studioEditingModel";
+import { activeSpeechRateRange } from "../shared/useModelCapabilities";
 import type { StudioProject } from "../../types";
 
 export function createStudioBatchEditingActions(model: StudioEditingModel, updateProject: (mutator: (current: StudioProject) => StudioProject, message?: string) => void, queueAutoRender: (lineId: string, options?: { targetTakeId?: string; historyBaseRevision?: number }) => void) {
@@ -31,7 +32,7 @@ export function createStudioBatchEditingActions(model: StudioEditingModel, updat
       }
     });
   }
-  const adjustLineNumericField = (ids: string[], field: BatchLineNumericField, directions: readonly (-1 | 1)[]) => saveNumeric(ids, field, (project) => adjustSelectedLineNumericField(project, ids, field, directions));
+  const adjustLineNumericField = (ids: string[], field: BatchLineNumericField, directions: readonly (-1 | 1)[]) => saveNumeric(ids, field, (project) => adjustSelectedLineNumericField(project, ids, field, directions, activeSpeechRateRange()));
   const setLineNumericField = (ids: string[], field: BatchLineNumericField, value: number | undefined) => saveNumeric(ids, field, (project) => setSelectedLineNumericField(project, ids, field, value));
   const setLineSeeds = (ids: string[], patch: LineSeedPatch) => updateProject((project) => setSelectedLineSeeds(project, ids, patch), "Seed設定を保存しました");
   function moveLines(ids: string[], target: LineDropTarget) {

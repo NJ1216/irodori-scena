@@ -11,6 +11,8 @@ from server.modules.direction_tags import directed_tag_text, directed_tags
 from server.modules.tag_duplicates import without_redundant_tags
 from server.modules.llm_expression_mode import enabled_tag_kinds
 from server.modules.llm_tag_policy import TagReport, direction_prose
+from server.modules.speech_rate_range import speech_rate_range
+from server.modules.v5_pace import rate_band_prompt
 from server.registry import deps
 
 
@@ -106,7 +108,7 @@ def performance_direction_policy(request: Any) -> PerformanceDirectionPolicy:
         cue = False
         negative_gap = False
         overwrite = True
-        rate_min, rate_max = deps.LINE_SPEECH_RATE_MIN, deps.LINE_SPEECH_RATE_MAX
+        rate_min, rate_max = speech_rate_range(getattr(request, "expression_control", "emoji") == "tags")
         gap_min, gap_max = 0.0, 5.0
         allowed = deps.IRODORI_EMOJIS
     expression_control = str(getattr(request, "expression_control", "emoji"))
@@ -182,7 +184,9 @@ def performance_direction_prompt_rules(policy: PerformanceDirectionPolicy) -> st
         return (
             f"{deps.tag_field_rules(policy)}"
             f"rateは{policy.speech_rate_min:.2f}〜{policy.speech_rate_max:.2f}、"
-            f"gapは{policy.gap_min:.2f}〜{policy.gap_max:.2f}。directionは肯定形の簡潔な演技指示。"
+            f"gapは{policy.gap_min:.2f}〜{policy.gap_max:.2f}。"
+            f"{rate_band_prompt(policy.speech_rate_min, policy.speech_rate_max) if policy.speech_rate else ''}"
+            "directionは肯定形の簡潔な演技指示。"
             f"{negative_gap}{cue if policy.cue else ''}各フィールドは独立して返し、値がない項目はNONEなどの代わりの値を書かずに省略する"
             "（全項目が必須の出力形式ではnullにする）。"
         )

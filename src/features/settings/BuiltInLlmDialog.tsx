@@ -231,7 +231,7 @@ function BuiltInRouteBody({ model: m, onOpenExternal }: { model: DialogModel; on
   );
 }
 
-export function BuiltInLlmDialog({ onClose, onAdded, onOpenExternal }: { onClose: () => void; onAdded: (name: string) => Promise<void>; onOpenExternal?: () => void }) {
+export function BuiltInLlmDialog({ onClose, onAdded, onOpenExternal }: { onClose: () => void; onAdded: (name: string, cardId?: string) => Promise<void>; onOpenExternal?: () => void }) {
   const m = useBuiltInLlmDialogModel(onAdded);
   const selected = m.route === "hf" ? m.search.selected : m.local.selected;
   return (

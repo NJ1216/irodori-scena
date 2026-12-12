@@ -10,6 +10,7 @@ import { ScriptAssistantSettings } from "./ScriptAssistantSettings";
 import { buildLineAssistantPayload, lineAssistantValidationMessage } from "./lineAssistantModel";
 import { LineAssistantFooter, LineAssistantProgress } from "./LineAssistantParts";
 import { useLineAssistantForm } from "./useLineAssistantForm";
+import { useLineAssistantRunOwnership } from "./useLineAssistantRunOwnership";
 import { useScriptAssistantPolling } from "./useScriptAssistantPolling";
 import { errorMessage } from "../../api-failure";
 
@@ -51,10 +52,14 @@ export function LineAssistantDialog({
     return !message;
   };
 
-  const { startGeneration, refine, applyProposal } = useLineAssistantRequests({ projectSession, validate, payload, instruction: form.instruction, setInstruction: form.setInstruction, job, setJob, acceptedRows, acceptedGroups, onBusy, onNotice, onGenerated });
+  const { startGeneration, refine, applyProposal, refineRun } = useLineAssistantRequests({ projectSession, validate, payload, instruction: form.instruction, setInstruction: form.setInstruction, job, setJob, acceptedRows, acceptedGroups, onBusy, onNotice, onGenerated });
+
+  const ownership = useLineAssistantRunOwnership({ job, running, busy, onBusy });
 
   async function close() {
     if (running && job) await api.cancelScriptAssistantJob(job.id).catch(() => undefined);
+    ownership.markJobCancelled(); // the unmount that follows must not cancel it a second time
+    refineRun.onCancel();
     onBusy(null);
     onClose();
   }
@@ -69,7 +74,7 @@ export function LineAssistantDialog({
   }
 
   const preview = job?.status === "completed" && job.groups;
-  if (running && job) return <LineAssistantProgress job={job} insert={insert} onCancel={cancelGeneration} />;
+  if (running && job) return <LineAssistantProgress job={job} insert={insert} onCancel={cancelGeneration} onDismiss={() => void close()} />;
   return (
     <div className="modal-backdrop">
       <section className={`modal line-assistant-modal${insert ? " is-insert" : ""}`} role="dialog" aria-modal="true" aria-label="AIで台本を編集">
@@ -109,6 +114,7 @@ export function LineAssistantDialog({
             onPerformance={form.setPerformance}
             sparse={form.sparse}
             busy={Boolean(busy)}
+            refineRun={refineRun}
             onRefine={() => void refine()}
             onSuggestRandom={() => void refine("")}
             onGenerate={() => void startGeneration()}

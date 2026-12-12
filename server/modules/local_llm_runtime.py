@@ -226,8 +226,9 @@ def start_local_llm(memory_guard: str = "safe", *, runtime_id: str | None = None
                 "info",
             ],
             env={
-                **os.environ,
+                **{key: value for key, value in os.environ.items() if key not in {"HF_HOME", "HF_HUB_CACHE"}},
                 "HF_HOME": str(root / "cache"),
+                "OMLX_HF_CACHE_ENABLED": "0",  # oMLX 0.8.5+ also scans the HF cache; older releases ignore this
                 "OMLX_API_KEY": RUNTIME_API_KEY,
                 "OMLX_HOT_CACHE_ONLY": "1",
                 "OMLX_GDN_SNAPSHOT_STORAGE": "embedded",
@@ -279,37 +280,37 @@ def _apply_model_settings(model_id: str, settings: dict[str, Any]) -> None:
         pass
 
 
-def _load_windows_llm(model_id: str, settings: dict[str, Any], required_context: int | None = None) -> dict[str, Any]:
+def _load_windows_llm(model_id: str, settings: dict[str, Any], required_context: int | None = None,
+                      runtime_id: str | None = None) -> dict[str, Any]:
     global LOADED_MODEL, RUNTIME_PROCESS, RUNTIME_PORT, RUNTIME_API_KEY, RUNTIME_BACKEND, RUNTIME_ERROR, RUNTIME_ID, RUNTIME_CONTEXT_SIZE, RUNTIME_MANUAL_LIMIT
     backend = str(settings.get("backend") or deps.selected_backend())
     deps.acquire_llm_memory(f"モデル {model_id} をロード")
-    runtime = deps.llama_cpp_runtime_status(backend)
+    card = next((item for item in deps.read_llm_registry()["cards"] if item.get("modelId") == model_id), None)
+    version = deps.card_runtime_version(runtime_id or (card or {}).get("runtimeId"), backend)
+    runtime = deps.llama_cpp_runtime_status(backend, version)
     if not runtime["ready"]:
         raise HTTPException(409, "llama.cpp実行基盤の準備が必要です。")
-    card = next((item for item in deps.read_llm_registry()["cards"] if item.get("modelId") == model_id), None)
     metadata = (card or {}).get("localMetadata") or {}
     available = deps.available_memory_bytes(backend)
     if RUNTIME_PROCESS is not None and RUNTIME_PROCESS.poll() is None and LOADED_MODEL == model_id and RUNTIME_BACKEND == backend and isinstance(metadata.get("diskBytes"), int) and isinstance(available, int):
         available += metadata["diskBytes"]
     manual = settings.get("contextLimit") if isinstance(settings.get("contextLimit"), int) else None
-    running = RUNTIME_PROCESS is not None and RUNTIME_PROCESS.poll() is None and LOADED_MODEL == model_id and RUNTIME_BACKEND == backend
+    target_id = f"llama.cpp-{version}-{backend}"
+    running = RUNTIME_PROCESS is not None and RUNTIME_PROCESS.poll() is None and LOADED_MODEL == model_id and RUNTIME_ID == target_id
     if running and deps.keep_running_context(RUNTIME_CONTEXT_SIZE, required_context, manual, RUNTIME_MANUAL_LIMIT):
         return local_llm_status()
     context_size = deps.select_context_size(metadata, backend, manual if isinstance(manual, int) else None, available_bytes=available, required=required_context)
     if RUNTIME_PROCESS is not None and RUNTIME_PROCESS.poll() is None:
-        if LOADED_MODEL == model_id and RUNTIME_BACKEND == backend and RUNTIME_CONTEXT_SIZE == context_size:
+        if LOADED_MODEL == model_id and RUNTIME_ID == target_id and RUNTIME_CONTEXT_SIZE == context_size:
             return local_llm_status()
         stop_local_llm()
     for candidate in deps.fallback_contexts(context_size):
         log_offset = _llama_log_size()
         RUNTIME_PORT, RUNTIME_API_KEY = _select_runtime_port(), secrets.token_urlsafe(32)
         RUNTIME_MANUAL_LIMIT = manual
-        RUNTIME_BACKEND, RUNTIME_ID, RUNTIME_CONTEXT_SIZE = (
-            backend,
-            f"llama.cpp-{runtime['version']}-{backend}",
-            candidate,
-        )
-        RUNTIME_PROCESS = __import__("server.modules.llama_cpp_server", fromlist=["spawn"]).spawn(model_id, RUNTIME_PORT, RUNTIME_API_KEY, backend, candidate)
+        RUNTIME_BACKEND, RUNTIME_ID, RUNTIME_CONTEXT_SIZE = backend, target_id, candidate
+        RUNTIME_PROCESS = __import__("server.modules.llama_cpp_server", fromlist=["spawn"]).spawn(
+            model_id, RUNTIME_PORT, RUNTIME_API_KEY, backend, candidate, version=version)
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline and RUNTIME_PROCESS.poll() is None:
             if _runtime_health(_runtime_endpoint()):
@@ -338,7 +339,7 @@ def load_local_llm(model_id: str, *, settings: dict[str, Any] | None = None, run
     require_load_available(model_id)
     settings = settings or {}
     if platform.system() == "Windows" and not os.getenv("SCENA_LOCAL_LLM_ENDPOINT"):
-        return _load_windows_llm(model_id, settings, required_context)
+        return _load_windows_llm(model_id, settings, required_context, runtime_id)
     external = next((item for item in deps.external_local_llm_models() if item["id"] == model_id), None)
     managed_path = deps.LOCAL_LLM_ROOT / "models" / model_id
     if external is None:
@@ -403,7 +404,8 @@ def local_llm_status() -> dict[str, Any]:
     external = bool(os.getenv("SCENA_LOCAL_LLM_ENDPOINT"))
     running = external or (RUNTIME_PROCESS is not None and RUNTIME_PROCESS.poll() is None)
     windows = platform.system() == "Windows"
-    environment = deps.llama_cpp_runtime_status(RUNTIME_BACKEND if windows else None) if windows else deps.omlx_environment_status()
+    running_version = (RUNTIME_ID or "").removeprefix("llama.cpp-").rsplit("-", 1)[0] or None
+    environment = deps.llama_cpp_runtime_status(RUNTIME_BACKEND, running_version) if windows else deps.omlx_environment_status()
     engine = "llama.cpp" if windows else "omlx"
     version = environment.get("version") if windows else environment.get("omlxVersion")
     return {

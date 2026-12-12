@@ -9,7 +9,10 @@ export function ManualDictionaryTable({
   castTerms,
   suggestReadings,
   llmBusy,
+  running = false,
+  startedAt,
   suggestedIds,
+  landedIds,
   addRequest,
   onRequestAdd,
   onSuggest,
@@ -24,7 +27,11 @@ export function ManualDictionaryTable({
   castTerms: Set<string>;
   suggestReadings: boolean;
   llmBusy: boolean;
+  /** This table's 読みを推測 run is in progress (it outlives the page), and when it began. */
+  running?: boolean;
+  startedAt?: number | null;
   suggestedIds: Set<string>;
+  landedIds: Set<string>;
   addRequest: number;
   onRequestAdd: () => void;
   onSuggest: () => Promise<void>;
@@ -35,11 +42,11 @@ export function ManualDictionaryTable({
   scopeBusy?: boolean;
   onNotice: (message: string) => void;
 }) {
-  const draft = useManualDictionaryDraft({ entries, addRequest, onAdd, onSuggest });
+  const draft = useManualDictionaryDraft({ entries, addRequest, onAdd });
   const { term, error, requestedScopes } = draft;
   return (
     <section className="dictionary-section manual-dictionary-section">
-      <ManualDictionaryHeader suggestReadings={suggestReadings} suggesting={draft.suggesting} llmBusy={llmBusy} onSuggest={draft.suggest} onRequestAdd={onRequestAdd} />
+      <ManualDictionaryHeader suggestReadings={suggestReadings} suggesting={running} startedAt={startedAt} llmBusy={llmBusy} onSuggest={onSuggest} onRequestAdd={onRequestAdd} />
       <div className="dictionary-table-wrap">
         <table className="dictionary-table manual-dictionary-table">
           <colgroup>
@@ -82,7 +89,19 @@ export function ManualDictionaryTable({
               />
             )}
             {entries.map((entry) => (
-              <ManualRow key={`${entry.globalId ?? ""}:${entry.projectId ?? ""}`} entry={entry} suggested={suggestedIds.has(entry.id)} castConflict={castTerms.has(entry.term.toLocaleLowerCase())} onSave={onSave} onLockChange={onLockChange} onToggleScope={onToggleScope} scopeBusy={scopeBusy} onNotice={onNotice} />
+              <ManualRow
+                key={`${entry.globalId ?? ""}:${entry.projectId ?? ""}`}
+                entry={entry}
+                suggested={suggestedIds.has(entry.id)}
+                receiving={running}
+                landed={landedIds.has(entry.id)}
+                castConflict={castTerms.has(entry.term.toLocaleLowerCase())}
+                onSave={onSave}
+                onLockChange={onLockChange}
+                onToggleScope={onToggleScope}
+                scopeBusy={scopeBusy}
+                onNotice={onNotice}
+              />
             ))}
           </tbody>
         </table>

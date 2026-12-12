@@ -27,7 +27,9 @@ from server.registry import deps
 import server.modules.common  # noqa: F401  (registers now_ms, which this module reads through deps)
 from server.modules.llm_runtime_binding import serialized
 
-OMLX_VERSION, PYTHON_VERSION = "0.6.4", "3.12"
+OMLX_VERSION, PYTHON_VERSION = "0.8.5", "3.12"
+# SCENA-manifest runtimes of these versions were verified by a SCENA release; cards bound to 0.6.4 keep that label.
+VERIFIED_OMLX_VERSIONS = frozenset({"0.6.4", OMLX_VERSION})
 BUSY = {"resolving", "downloading", "installing", "verifying", "cancelling"}
 _LOCK = threading.RLock()
 _JOB: dict[str, Any] = {"id": None, "runtimeId": None, "state": "idle", "message": ""}
@@ -74,6 +76,8 @@ def _manifest_versions() -> dict[str, str]:
             result[match[1]] = match[2]
         elif match := re.match(r"omlx\s+@.+@([0-9a-f]{40})$", line.strip()):
             result["omlxCommit"] = match[1]
+        elif match := re.match(r"([\w-]+)\s+@\s+git\+\S+@([0-9a-f]{40})$", line.strip()):
+            result[match[1]] = f"git {match[2][:12]}"
     return result
 
 
@@ -153,6 +157,7 @@ def omlx_runtimes_status() -> dict[str, Any]:
             item["diskBytes"] = _size(Path(item["path"]))
         if not (Path(item["path"]) / ".ready").is_file():
             item["state"] = "missing"
+        item["scenaVerified"] = item.get("verification") == "verified" and item.get("omlxVersion") in VERIFIED_OMLX_VERSIONS
     with _LOCK:
         job = dict(_JOB)
     recommended = _recommended_id()

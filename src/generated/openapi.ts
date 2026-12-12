@@ -438,8 +438,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Suggest Character Image Prompt */
-        post: operations["suggest_character_image_prompt_api_characters_image_prompt_suggestion_post"];
+        /** Suggest Character Image Prompt Route */
+        post: operations["suggest_character_image_prompt_route_api_characters_image_prompt_suggestion_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1957,6 +1957,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/llm/inline/{key}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Inline Llm Request */
+        post: operations["cancel_inline_llm_request_api_llm_inline__key__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/local-llm/status": {
         parameters: {
             query?: never;
@@ -3368,7 +3385,7 @@ export interface components {
             };
             /**
              * Performance Speech Rate Min
-             * @default 0.85
+             * @default 0.7
              */
             performance_speech_rate_min: number;
             /**
@@ -3444,7 +3461,7 @@ export interface components {
             allowed_emojis?: string[];
             /**
              * Speech Rate Min
-             * @default 0.85
+             * @default 0.7
              */
             speech_rate_min: number;
             /**
@@ -4951,7 +4968,7 @@ export interface components {
             };
             /**
              * Performance Speech Rate Min
-             * @default 0.85
+             * @default 0.7
              */
             performance_speech_rate_min: number;
             /**
@@ -5945,10 +5962,12 @@ export interface operations {
             };
         };
     };
-    suggest_character_image_prompt_api_characters_image_prompt_suggestion_post: {
+    suggest_character_image_prompt_route_api_characters_image_prompt_suggestion_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-SCENA-Cancel-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -8958,6 +8977,39 @@ export interface operations {
             };
         };
     };
+    cancel_inline_llm_request_api_llm_inline__key__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_local_llm_status_api_local_llm_status_get: {
         parameters: {
             query?: never;
@@ -9272,7 +9324,9 @@ export interface operations {
     suggest_draft_theme_api_drafts_theme_suggestion_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-SCENA-Cancel-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -9377,7 +9431,9 @@ export interface operations {
     suggest_voice_design_api_characters_voice_design_suggestion_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-SCENA-Cancel-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -9447,7 +9503,9 @@ export interface operations {
     suggest_script_assistant_instruction_api_lines_assistant_suggest_v2_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-SCENA-Cancel-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };

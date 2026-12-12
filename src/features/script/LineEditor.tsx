@@ -17,6 +17,7 @@ import { LineSeedMenu } from "./LineSeedMenu";
 import type { LineSeedPatch } from "./lineSeedBatch";
 import { LineContentRows } from "./LineContentRows";
 import { takeSamplingPresentation } from "../shared/ttsSampling";
+import { useModelCapabilities } from "../shared/useModelCapabilities";
 
 function TakeSamplingPill({ take }: { take: Take }) {
   const sampling = takeSamplingPresentation(take);
@@ -39,19 +40,20 @@ function SpeechRateControl({
   onSetSelected?: (field: BatchLineNumericField, value: number | undefined) => void;
   onPreviewSelected?: (field: BatchLineNumericField, directions: readonly (-1 | 1)[] | null) => void;
 }) {
+  const { speechRateRange } = useModelCapabilities();
   return (
     <label className="line-gap-control">
       <DeferredNumberInput
         className={line.speechRate === undefined ? "is-shared" : ""}
-        min={0.5}
-        max={2}
+        min={speechRateRange.min}
+        max={speechRateRange.max}
         step={0.05}
         value={line.speechRate}
         placeholder={defaultSpeechRate.toFixed(2)}
         aria-label="発話行ごとの話速"
         data-preserve-line-selection="true"
         onArrowStep={(direction, current) => {
-          return adjustedLineNumericValue("speechRate", current, defaultSpeechRate, direction);
+          return adjustedLineNumericValue("speechRate", current, defaultSpeechRate, direction, speechRateRange);
         }}
         onArrowCommit={onAdjustSelected ? (_value, directions) => onAdjustSelected("speechRate", directions) : undefined}
         onArrowPreview={onAdjustSelected ? (directions) => onPreviewSelected?.("speechRate", directions) : undefined}

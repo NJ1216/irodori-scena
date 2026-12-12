@@ -132,6 +132,8 @@ export type OmlxRuntime = {
   omlxVersion: string;
   source: "scena" | "github-release" | "migrated";
   verification: "verified" | "unverified" | "failed";
+  /** A SCENA-manifest runtime of a version some SCENA release verified (kept for existing bindings). */
+  scenaVerified?: boolean;
   state: "ready" | "missing" | "failed";
   diskBytes: number;
   installedAt: number;
@@ -213,6 +215,8 @@ export type TtsAssetCard = {
   expressionControl?: "emoji" | "tags";
   captionKind?: "single" | "voice+style";
   cfgScales?: { key: string; default: number; scope: "line" | "voiceDesign" }[];
+  /** The 話速 range the model accepts (v4.1 0.7–1.35, v5 0.5–2.0); server/modules/speech_rate_range.py. */
+  speechRateRange?: { min: number; max: number };
   requiredVramBytes?: number;
   libraryId?: string;
   engineId?: string;
@@ -259,7 +263,10 @@ export type TtsRegistry = {
   projectSelection: TtsProjectSelection | null;
   activeModelId?: string | null;
   missingProjectAssets?: Array<"engine" | "model">;
-  selectedModelCapabilities?: Pick<TtsAssetCard, "generation" | "referenceVoice" | "voiceDesign" | "combinedReferenceCaption" | "legacy" | "recommendedOrder" | "flowParameterization" | "fixedSteps" | "supportsRuntimeCfg" | "supportsQualityPresets" | "expressionControl" | "captionKind" | "cfgScales"> | null;
+  selectedModelCapabilities?: Pick<
+    TtsAssetCard,
+    "generation" | "referenceVoice" | "voiceDesign" | "combinedReferenceCaption" | "legacy" | "recommendedOrder" | "flowParameterization" | "fixedSteps" | "supportsRuntimeCfg" | "supportsQualityPresets" | "expressionControl" | "captionKind" | "cfgScales" | "speechRateRange"
+  > | null;
 };
 export type TtsCatalogItem = {
   id: string;
@@ -294,6 +301,8 @@ export type TtsCatalogItem = {
   expressionControl?: "emoji" | "tags";
   captionKind?: "single" | "voice+style";
   cfgScales?: { key: string; default: number; scope: "line" | "voiceDesign" }[];
+  /** The 話速 range the model accepts (v4.1 0.7–1.35, v5 0.5–2.0); server/modules/speech_rate_range.py. */
+  speechRateRange?: { min: number; max: number };
   variants?: TtsCatalogVariant[];
 };
 export type TtsCatalogVariant = {

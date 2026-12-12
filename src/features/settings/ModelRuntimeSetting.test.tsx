@@ -95,3 +95,19 @@ it("offers cancellation only while preparing", () => {
   fireEvent.click(screen.getByRole("button", { name: "取消" }));
   expect(cancel).toHaveBeenCalledWith("one");
 });
+
+it("keeps the SCENA verified label for an existing 0.6.4 binding after the recommendation moves on", async () => {
+  // Review 2026-12-12 (M1): 0.6.4 left the catalog, but SCENA verified it, so the re-prepare dialog must not call it unverified.
+  const bound = { ...card, runtimeId: "scena-064", runtime: { ...card.runtime!, state: "missing", version: "0.6.4", runtimeId: "scena-064" } };
+  vi.spyOn(api, "omlxRuntimes").mockResolvedValue({
+    ...status,
+    catalog: [{ id: "new", omlxVersion: "0.8.5" }],
+    installedRuntimes: [{ id: "scena-064", omlxVersion: "0.6.4", state: "missing", verification: "verified", scenaVerified: true }],
+  } as unknown as OmlxRuntimeStatus);
+  render(<ModelRuntimeSetting card={bound} onRefresh={vi.fn()} />);
+  expect(await screen.findByRole("option", { name: "oMLX 0.6.4 · SCENA検証済み" })).toBeInTheDocument();
+  expect(screen.getByRole("option", { name: "oMLX 0.8.5 · SCENA検証済み" })).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: "scena-064" } });
+  const dialog = within(screen.getByRole("dialog", { name: "oMLX 0.6.4を取得しますか？" }));
+  expect(dialog.queryByText(/SCENA未検証/)).toBeNull();
+});

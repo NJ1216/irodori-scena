@@ -5,7 +5,8 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | 
   value: number | undefined;
   onCommit: (value: number | undefined) => void;
   onPrimaryEnter?: (value: number | undefined) => void;
-  onArrowStep?: (direction: -1 | 1, current: number | undefined) => number;
+  /** The next value, or undefined to leave the field empty (a step that changes nothing on an inherited value). */
+  onArrowStep?: (direction: -1 | 1, current: number | undefined) => number | undefined;
   onArrowCommit?: (value: number | undefined, directions: readonly (-1 | 1)[]) => void;
   onArrowPreview?: (directions: readonly (-1 | 1)[] | null) => void;
 };
@@ -13,6 +14,9 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | 
 function isPrimaryEnter(event: { key: string; metaKey: boolean; ctrlKey: boolean }) {
   return event.key === "Enter" && (event.metaKey || event.ctrlKey);
 }
+
+/** The text a field shows for a value; empty for an inherited (undefined) value. */
+const draftText = (number: number | undefined) => (number === undefined ? "" : String(number));
 
 export function DeferredNumberInput({ value, onCommit, onPrimaryEnter, onArrowStep, onArrowCommit, onArrowPreview, min, max, ...props }: Props) {
   const [draft, setDraft] = useState(value === undefined ? "" : String(value));
@@ -84,7 +88,7 @@ export function DeferredNumberInput({ value, onCommit, onPrimaryEnter, onArrowSt
           arrowSteps.current.push(direction);
           onArrowPreview?.([...arrowSteps.current]);
           skipBlurCommit.current = false;
-          setDraft(String(next));
+          setDraft(draftText(next));
           setError("");
           return;
         }
@@ -95,7 +99,7 @@ export function DeferredNumberInput({ value, onCommit, onPrimaryEnter, onArrowSt
           clearPreview();
           skipBlurCommit.current = true;
           arrowSteps.current = [];
-          setDraft(value === undefined ? "" : String(value));
+          setDraft(draftText(value));
           setError("");
           event.currentTarget.blur();
         }

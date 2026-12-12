@@ -333,9 +333,19 @@
   align-items: center;
   gap: 6px;
 }
-.dictionary-reading-cell .dictionary-cell-button {
+.dictionary-reading-cell > .scena-ai-receiving {
+  --scena-ai-field-radius: var(--scena-radius-sm);
   flex: 1 1 80px;
-  width: auto;
+}
+/* The segmented actions and the table cells clip overflow, so the flowing border is drawn just inside them. */
+.dictionary-section-actions {
+  --scena-ai-action-radius: 0;
+}
+.dictionary-section-actions .scena-ai-flow,
+.dictionary-reading-cell > .scena-ai-receiving > .scena-ai-flow {
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
 }
 .dictionary-lock {
   display: grid;
@@ -373,28 +383,6 @@
 }
 .dictionary-reading-cell small {
   flex-basis: 100%;
-}
-.dictionary-section-actions button.is-suggesting {
-  position: relative;
-  color: var(--scena-ai-strong);
-  background: #dff4ed;
-  isolation: isolate;
-}
-/* The darker tint is a layer whose opacity animates (compositor-only) instead of an animated inset shadow. */
-.dictionary-section-actions button.is-suggesting::before {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  content: "";
-  background: var(--scena-ai-border);
-  opacity: 0;
-  animation: pronunciation-suggest-pulse 1s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes pronunciation-suggest-pulse {
-  50% {
-    opacity: 1;
-  }
 }
 .cast-avatar-picker {
   position: relative;

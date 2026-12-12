@@ -68,6 +68,7 @@ export const modelRegistryCache = {
   setLlm: (value: LlmRegistry) => {
     llmRegistry = value;
     persist();
+    emit();
   },
   setTts: (value: TtsRegistry) => {
     ttsRegistry = value;

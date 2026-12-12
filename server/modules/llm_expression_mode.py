@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, TypeVar
 
+from server.modules.speech_rate_range import engine_speech_rate_fields
 from server.modules.tag_kinds import ALL_TAG_GROUPS, TAG_GROUPS, group_labels
 from server.registry import deps
 
@@ -18,8 +19,11 @@ def current_expression_control() -> ExpressionControl:
 
 
 def with_expression_control(request: M) -> M:
-    """Copy the request with the generation read now; the job never reads it again."""
-    return request.model_copy(update={"expression_control": current_expression_control()})  # type: ignore[attr-defined]
+    """Copy the request with the generation read now; the job never reads it again. Its AI 話速 ranges are
+    fitted into that generation's range, so the prompt and acceptance use one range (the project 話速 is kept)."""
+    control = current_expression_control()
+    update = {"expression_control": control, **engine_speech_rate_fields(request, v5=control == "tags")}
+    return request.model_copy(update=update)  # type: ignore[attr-defined]
 
 
 def splits_tag_kinds(request: Any) -> bool:

@@ -32,8 +32,9 @@ def model_files(model_id: str) -> list[Path]:
     return paths
 
 
-def command(model_id: str, port: int, api_key: str, backend: str, context_size: int) -> tuple[list[str], Any]:
-    runtime = deps.llama_cpp_runtime_status(backend)
+def command(model_id: str, port: int, api_key: str, backend: str, context_size: int,
+            version: str | None = None) -> tuple[list[str], Any]:
+    runtime = deps.llama_cpp_runtime_status(backend, version)
     if not runtime["ready"]:
         raise HTTPException(409, "llama.cpp実行基盤の準備が必要です。")
     files = model_files(model_id)
@@ -44,14 +45,18 @@ def command(model_id: str, port: int, api_key: str, backend: str, context_size: 
             "--api-key", api_key, "--no-webui", "--parallel", "1", "--ctx-size", str(context_size),
             "--model", str(files[0])]
     if backend == "cuda":
-        args.extend(["--fit", "on", "--fit-target", "2048", "--fit-ctx", "8192"])
+        # The host prompt cache (default 8 GiB) is capped at 2 GiB (decisions/Local LLM context sizing).
+        args.extend(["--fit", "on", "--fit-target", "2048", "--fit-ctx", "8192", "--cache-ram", "2048"])
     else:
-        args.extend(["--n-gpu-layers", "0"])
+        # CPU repacking keeps a second copy of the Q4_0 weights and the host prompt cache grows
+        # to 8 GiB; both off cut the measured commit from 12.9 GB to 3.9 GB (decisions/Local LLM context sizing).
+        args.extend(["--n-gpu-layers", "0", "--no-repack", "--cache-ram", "0"])
     return args, log
 
 
-def spawn(model_id: str, port: int, api_key: str, backend: str, context_size: int) -> subprocess.Popen[str]:
-    args, log = command(model_id, port, api_key, backend, context_size)
+def spawn(model_id: str, port: int, api_key: str, backend: str, context_size: int,
+          version: str | None = None) -> subprocess.Popen[str]:
+    args, log = command(model_id, port, api_key, backend, context_size, version)
     try:
         return subprocess.Popen(args, env={**os.environ}, stdout=log, stderr=subprocess.STDOUT, text=True)
     except OSError as error:

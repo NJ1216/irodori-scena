@@ -299,7 +299,7 @@ def ollama_native_completion(
     except deps.GenerationCancelled:
         raise
     except (OSError, ValueError, http.client.HTTPException) as error:
-        if should_cancel and should_cancel():
+        if deps._cancel_requested(should_cancel):
             raise deps.GenerationCancelled("台本生成をキャンセルしました。") from error
         raise deps.TransportFailure("connection", "stream" if stream else "response", partial_body=content) from error
     finally:

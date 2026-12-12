@@ -3,6 +3,8 @@
 The fixture `tests/fixtures/llm-v41-prompts.json` was written once from the
 unchanged v4.1 code. Stage 4 (v5 tags) must keep every value byte-identical;
 a diff here is a regression to fix in code, never a reason to regenerate.
+Only owner-decided changes are substituted in place: 2026-12-12 the v4.1 話速 range
+0.85–1.35 became 0.70–1.35 (only that range text and value changed).
 """
 
 from __future__ import annotations

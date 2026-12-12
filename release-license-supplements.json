@@ -7640,6 +7640,23 @@
       ]
     },
     {
+      "id": "download:Aratako/Irodori-TTS-v4-Small-Quantized@4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab",
+      "ecosystem": "huggingface",
+      "name": "Aratako/Irodori-TTS-v4-Small-Quantized",
+      "version": "4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab",
+      "source": "https://huggingface.co/Aratako/Irodori-TTS-v4-Small-Quantized/tree/4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/6cc11b710eefed97f1f6990fec35a23b9f13ed971ce234869c67d861c27c313f.txt"
+      ],
+      "noticeBasis": "MIT declaration and ethical restrictions in the original fixed-revision model card. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/Aratako/Irodori-TTS-v4-Small-Quantized/resolve/4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab/README.md"
+      ]
+    },
+    {
       "id": "download:Aratako/Irodori-TTS-v4-Small@4c92c7ee2bb15c19a97cf4e86d24fd6bf33b0135",
       "ecosystem": "huggingface",
       "name": "Aratako/Irodori-TTS-v4-Small",
@@ -7674,40 +7691,6 @@
       ]
     },
     {
-      "id": "download:Aratako/Irodori-TTS-v4.1-Small@2b28324dc263ed5e6638b3cf3dd94c82ead07b4b",
-      "ecosystem": "huggingface",
-      "name": "Aratako/Irodori-TTS-v4.1-Small",
-      "version": "2b28324dc263ed5e6638b3cf3dd94c82ead07b4b",
-      "source": "https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small/tree/2b28324dc263ed5e6638b3cf3dd94c82ead07b4b",
-      "license": "mit",
-      "scope": "runtime-download",
-      "status": "collected",
-      "files": [
-        "licenses/texts/6e567e05da47e999635719e71946c4e2a08cd339148c20d2d78d4f03e5711c90.txt"
-      ],
-      "noticeBasis": "License declaration and usage terms in the original fixed-revision model card. Weights are downloaded separately, not redistributed.",
-      "upstreamNoticeSources": [
-        "https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small/resolve/2b28324dc263ed5e6638b3cf3dd94c82ead07b4b/README.md"
-      ]
-    },
-    {
-      "id": "download:Aratako/Irodori-TTS-v4-Small-Quantized@4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab",
-      "ecosystem": "huggingface",
-      "name": "Aratako/Irodori-TTS-v4-Small-Quantized",
-      "version": "4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab",
-      "source": "https://huggingface.co/Aratako/Irodori-TTS-v4-Small-Quantized/tree/4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab",
-      "license": "mit",
-      "scope": "runtime-download",
-      "status": "collected",
-      "files": [
-        "licenses/texts/6cc11b710eefed97f1f6990fec35a23b9f13ed971ce234869c67d861c27c313f.txt"
-      ],
-      "noticeBasis": "MIT declaration and ethical restrictions in the original fixed-revision model card. Weights are downloaded separately, not redistributed.",
-      "upstreamNoticeSources": [
-        "https://huggingface.co/Aratako/Irodori-TTS-v4-Small-Quantized/resolve/4a5a4d68c5a73d2742fbdb0ce679522f8c7fbdab/README.md"
-      ]
-    },
-    {
       "id": "download:Aratako/Irodori-TTS-v4.1-Small-Quantized@ef04e6c3ba56138ae23e86a2eabc004f76990e37",
       "ecosystem": "huggingface",
       "name": "Aratako/Irodori-TTS-v4.1-Small-Quantized",
@@ -7722,6 +7705,23 @@
       "noticeBasis": "MIT declaration and ethical restrictions in the original fixed-revision model card. Weights are downloaded separately, not redistributed.",
       "upstreamNoticeSources": [
         "https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-Quantized/resolve/ef04e6c3ba56138ae23e86a2eabc004f76990e37/README.md"
+      ]
+    },
+    {
+      "id": "download:Aratako/Irodori-TTS-v4.1-Small@2b28324dc263ed5e6638b3cf3dd94c82ead07b4b",
+      "ecosystem": "huggingface",
+      "name": "Aratako/Irodori-TTS-v4.1-Small",
+      "version": "2b28324dc263ed5e6638b3cf3dd94c82ead07b4b",
+      "source": "https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small/tree/2b28324dc263ed5e6638b3cf3dd94c82ead07b4b",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/6e567e05da47e999635719e71946c4e2a08cd339148c20d2d78d4f03e5711c90.txt"
+      ],
+      "noticeBasis": "License declaration and usage terms in the original fixed-revision model card. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small/resolve/2b28324dc263ed5e6638b3cf3dd94c82ead07b4b/README.md"
       ]
     },
     {
@@ -7858,6 +7858,25 @@
       "upstreamNoticeSources": [
         "https://docs.nvidia.com/cuda/eula/index.html",
         "https://github.com/ggml-org/llama.cpp/releases/download/b10647/cudart-llama-bin-win-cuda-12.4-x64.zip"
+      ],
+      "retained": "llama.cpp b10647: kept for model cards bound to it"
+    },
+    {
+      "id": "download:cudart-llama-bin-win-cuda-12.4-x64@b13171",
+      "ecosystem": "release-asset",
+      "name": "cudart-llama-bin-win-cuda-12.4-x64",
+      "version": "b13171",
+      "source": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/cudart-llama-bin-win-cuda-12.4-x64.zip",
+      "license": "nvidia-cuda-eula",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/827c2a7ef68d41d8640690fb48a7095361e90ad372b27ae9cb105d2695d19e1a.txt"
+      ],
+      "noticeBasis": "NVIDIA CUDA runtime libraries from the llama.cpp b13171 release (archive sha256 8c79a9b2..., byte-identical to the b10647 archive reviewed before, verified against server/catalogs/llama-cpp-runtime.json): cublas64_12.dll, cublasLt64_12.dll and cudart64_12.dll, with no licence file inside. Terms: the NVIDIA Software Development Kits (CUDA) EULA, last updated January 26, 2026, from https://docs.nvidia.com/cuda/eula/index.html, retrieved 2026-12-10 and converted to plain text. This is the currently published EULA; the archive is CUDA 12.4, so the terms in force when 12.4 shipped may differ and were not checked. Attachment A of this EULA lists cudart.dll, cublas.dll and cublasLt.dll as redistributable, including variants with a version number embedded in the file name (the example given is cudart64_90.dll), which covers the three 12.x DLLs. Libraries are downloaded at run time from the llama.cpp release, not redistributed by this app.",
+      "upstreamNoticeSources": [
+        "https://docs.nvidia.com/cuda/eula/index.html",
+        "https://github.com/ggml-org/llama.cpp/releases/download/b13171/cudart-llama-bin-win-cuda-12.4-x64.zip"
       ]
     },
     {
@@ -7874,7 +7893,8 @@
       ],
       "upstreamNoticeSources": [
         "https://raw.githubusercontent.com/jundot/dflash-mlx/b7f625504a733216d9e06caa3f7847a048241d94/LICENSE"
-      ]
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
     },
     {
       "id": "download:ggml-org/llama.cpp@b10647",
@@ -7892,6 +7912,25 @@
       "upstreamNoticeSources": [
         "https://raw.githubusercontent.com/ggml-org/llama.cpp/b10647/LICENSE",
         "https://github.com/ggml-org/llama.cpp/releases/download/b10647/cudart-llama-bin-win-cuda-12.4-x64.zip"
+      ],
+      "retained": "llama.cpp b10647: kept for model cards bound to it"
+    },
+    {
+      "id": "download:ggml-org/llama.cpp@b13171",
+      "ecosystem": "github",
+      "name": "ggml-org/llama.cpp",
+      "version": "b13171",
+      "source": "https://github.com/ggml-org/llama.cpp/tree/b13171",
+      "license": "MIT",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d.txt"
+      ],
+      "noticeBasis": "MIT LICENSE of the pinned llama.cpp b13171 repository (https://raw.githubusercontent.com/ggml-org/llama.cpp/b13171/LICENSE; sha256 matches the pin in server/catalogs/llama-cpp-runtime.json). The release zips themselves contain no llama.cpp LICENSE: the CPU zip (52 entries) and the CUDA 12.4 zip (53 entries) hold only DLL/EXE files plus LICENSE-LLVM-OpenMP, which is recorded as its own entry. The CUDA build also downloads cudart-llama-bin-win-cuda-12.4-x64.zip (cublas64_12.dll, cublasLt64_12.dll, cudart64_12.dll only), recorded as its own entry under NVIDIA's CUDA EULA. Binaries are downloaded at run time, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13171/LICENSE",
+        "https://github.com/ggml-org/llama.cpp/releases/download/b13171/cudart-llama-bin-win-cuda-12.4-x64.zip"
       ]
     },
     {
@@ -7944,6 +7983,42 @@
       "upstreamNoticeSources": [
         "https://github.com/ggml-org/llama.cpp/releases/download/b10647/llama-b10647-bin-win-cpu-x64.zip",
         "https://github.com/ggml-org/llama.cpp/releases/download/b10647/llama-b10647-bin-win-cuda-12.4-x64.zip"
+      ],
+      "retained": "llama.cpp b10647: kept for model cards bound to it"
+    },
+    {
+      "id": "download:llvm-openmp-bundled-in-llama-cpp-windows@b13171",
+      "ecosystem": "release-asset",
+      "name": "llvm-openmp-bundled-in-llama-cpp-windows",
+      "version": "b13171",
+      "source": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-cpu-x64.zip",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/fdad1758a9e1f9d5a81e18879b3406772115edc92c24bfa36b70c654f325e8e4.txt"
+      ],
+      "noticeBasis": "LICENSE-LLVM-OpenMP shipped inside both llama.cpp b13171 Windows zips (CPU and CUDA 12.4); the two copies are identical (SHA-256 fdad1758...). The text is 'Apache License v2.0 with LLVM Exceptions' (SPDX Apache-2.0 WITH LLVM-exception). Zip member lists were read from the central directories by HTTP range requests, without a full download: the CPU zip has 52 entries and the CUDA zip 53, all DLL/EXE files except this licence file. Downloaded at run time, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-cpu-x64.zip",
+        "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-cuda-12.4-x64.zip"
+      ]
+    },
+    {
+      "id": "download:mlx-audio@1157775c1999654b1ebde41ed03d88108e23f88b",
+      "ecosystem": "github",
+      "name": "mlx-audio",
+      "version": "1157775c1999654b1ebde41ed03d88108e23f88b",
+      "source": "https://github.com/Neywa-Labs/mlx-audio/tree/1157775c1999654b1ebde41ed03d88108e23f88b",
+      "license": "MIT",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/11d27e0259dec3a323fa6c04c330621d0950ab96c6760d5aac3e2e97229e6f22.txt"
+      ],
+      "noticeBasis": "LICENSE (MIT, Prince Canuma) of the Neywa-Labs mlx-audio fork commit (v0.6.5) that oMLX v0.8.5 pins. oMLX's VLM engine imports it at start-up, so the text-only runtime installs the package itself with --no-deps (no audio extras). Installed at run time, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://raw.githubusercontent.com/Neywa-Labs/mlx-audio/1157775c1999654b1ebde41ed03d88108e23f88b/LICENSE"
       ]
     },
     {
@@ -8219,6 +8294,40 @@
       ]
     },
     {
+      "id": "download:mlx-lm@0d4d3d04f8ab7ce4a51e7209e8615755a48ba94d",
+      "ecosystem": "github",
+      "name": "mlx-lm",
+      "version": "0d4d3d04f8ab7ce4a51e7209e8615755a48ba94d",
+      "source": "https://github.com/ml-explore/mlx-lm/tree/0d4d3d04f8ab7ce4a51e7209e8615755a48ba94d",
+      "license": "MIT",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/ccfab7ccb2ea306f71531c8ca77bb55507606cd90768b1e32b8b52ab5b48cf01.txt"
+      ],
+      "noticeBasis": "LICENSE (MIT, Apple Inc.) of the mlx-lm main commit that oMLX v0.8.5 pins; identical to the text already collected for the PyPI mlx-lm releases. Installed at run time, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://raw.githubusercontent.com/ml-explore/mlx-lm/0d4d3d04f8ab7ce4a51e7209e8615755a48ba94d/LICENSE"
+      ]
+    },
+    {
+      "id": "download:mlx-vlm@36494b42c7676081aa3c14878b3175b90c2fedf4",
+      "ecosystem": "github",
+      "name": "mlx-vlm",
+      "version": "36494b42c7676081aa3c14878b3175b90c2fedf4",
+      "source": "https://github.com/Neywa-Labs/mlx-vlm/tree/36494b42c7676081aa3c14878b3175b90c2fedf4",
+      "license": "MIT",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/f74c448746be3376e27dee43e2be9ec9d55f4820cd7466c603a6c7d1fd2d25b8.txt"
+      ],
+      "noticeBasis": "LICENSE (MIT, Prince Canuma) of the Neywa-Labs mlx-vlm fork commit (v0.8.1) that oMLX v0.8.5 pins; identical to the upstream mlx-vlm licence text already collected. Installed at run time, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://raw.githubusercontent.com/Neywa-Labs/mlx-vlm/36494b42c7676081aa3c14878b3175b90c2fedf4/LICENSE"
+      ]
+    },
+    {
       "id": "download:omlx@1d7826185c5b5b69b38b27cbe57d7597b7551fd7",
       "ecosystem": "github",
       "name": "omlx",
@@ -8232,6 +8341,24 @@
       ],
       "upstreamNoticeSources": [
         "https://raw.githubusercontent.com/jundot/omlx/1d7826185c5b5b69b38b27cbe57d7597b7551fd7/LICENSE"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:omlx@318f6c65e1ba74772233e67b0c0e1b094f5ba96c",
+      "ecosystem": "github",
+      "name": "omlx",
+      "version": "318f6c65e1ba74772233e67b0c0e1b094f5ba96c",
+      "source": "https://github.com/jundot/omlx/tree/318f6c65e1ba74772233e67b0c0e1b094f5ba96c",
+      "license": "Apache-2.0",
+      "scope": "runtime-download",
+      "status": "collected",
+      "files": [
+        "licenses/texts/de69b4352c9952cd5f0f4b8cb4584782a07f02c9ba82aeb5d496aa2b7fe5457d.txt"
+      ],
+      "noticeBasis": "LICENSE (Apache-2.0) of the oMLX v0.8.5 tag commit; the text is byte-identical to the previously reviewed 0.6.4 commit. Installed at run time into a managed environment, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://raw.githubusercontent.com/jundot/omlx/318f6c65e1ba74772233e67b0c0e1b094f5ba96c/LICENSE"
       ]
     },
     {
@@ -8262,6 +8389,16 @@
       "status": "collected",
       "files": [
         "licenses/texts/fff170779a6acbf65abdb405c087f1cee1786691e4a96a4034517e4a504a0cdf.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:annotated-doc@0.0.7",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/5e/b1/9530d6bee606979d54501adcc767d958a38929827f11a524b0d93429d2ad/annotated_doc-0.0.7-py3-none-any.whl",
+      "archiveSha256": "6bc31bbbec6dfaaedc1676dbc11dbda96fe22a2b5c400e9ebad113fec44a9dc6",
+      "files": [
+        "licenses/texts/fff170779a6acbf65abdb405c087f1cee1786691e4a96a4034517e4a504a0cdf.txt"
       ]
     },
     {
@@ -8288,6 +8425,28 @@
       "status": "collected",
       "files": [
         "licenses/texts/5361ac9dc58f2ef5fd2e9b09c68297c17f04950909bbc8023bdb82eacf22c2b0.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:anyio@4.16.0",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/a9/16/7757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a/anyio-4.16.0-py3-none-any.whl",
+      "archiveSha256": "c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026",
+      "files": [
+        "licenses/texts/5361ac9dc58f2ef5fd2e9b09c68297c17f04950909bbc8023bdb82eacf22c2b0.txt"
+      ]
+    },
+    {
+      "id": "download:pypi:apache-tvm-ffi@0.1.11",
+      "license": "Apache 2.0",
+      "archiveUrl": "https://files.pythonhosted.org/packages/99/07/c17d9608f4c9e4637091210a07e30be0f34b303ecb46bd5a0dd2838a2e0d/apache_tvm_ffi-0.1.11-cp310-cp310-macosx_11_0_arm64.whl",
+      "archiveSha256": "3587eb393096832d356be94b2241c6f13b8f41ff729556ce0dc69a4fc7fed73a",
+      "files": [
+        "licenses/texts/5181189219b74687e08884d813b8f98c874d0e4ba84eb7afc4bb350d22502c24.txt",
+        "licenses/texts/bb354d8b94589ad8817f2dff029d39a1133d217407f73679d0b0311c980e511f.txt",
+        "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt",
+        "licenses/texts/ef8a9b3247488f8901ca60de9b17b745d7bd67e5ec1e622f80d62364572200d8.txt"
       ]
     },
     {
@@ -8306,7 +8465,8 @@
         "licenses/texts/bb354d8b94589ad8817f2dff029d39a1133d217407f73679d0b0311c980e511f.txt",
         "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt",
         "licenses/texts/ef8a9b3247488f8901ca60de9b17b745d7bd67e5ec1e622f80d62364572200d8.txt"
-      ]
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
     },
     {
       "id": "download:pypi:attrs@26.1.0",
@@ -8324,6 +8484,15 @@
       ]
     },
     {
+      "id": "download:pypi:certifi@2026.11.20",
+      "license": "MPL-2.0",
+      "archiveUrl": "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl",
+      "archiveSha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f",
+      "files": [
+        "licenses/texts/e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7.txt"
+      ]
+    },
+    {
       "id": "download:pypi:certifi@2026.7.22",
       "ecosystem": "pypi",
       "name": "certifi",
@@ -8334,7 +8503,8 @@
       "status": "collected",
       "files": [
         "licenses/texts/e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7.txt"
-      ]
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
     },
     {
       "id": "download:pypi:charset-normalizer@3.5.1",
@@ -8347,6 +8517,17 @@
       "archiveUrl": "https://files.pythonhosted.org/packages/71/aa/554e2614f38fc34c58ff1d0911ae8535ad2516440d5482d76fe59f1088b0/charset_normalizer-3.5.1-cp310-cp310-macosx_10_9_universal2.whl",
       "archiveSha256": "d1ee1e296209fdce05b81b663250eefa02213a2da7b41bf26f7829b8ba3545aa",
       "status": "collected",
+      "files": [
+        "licenses/texts/6d0d41bfe170ac6c7dc248c9a63e254d0fb45a60d50a8257d0af92c6e249b887.txt",
+        "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:charset-normalizer@3.5.3",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/82/60/b6b70cc6e45cf77ac0a743f47f199080eb18e824f4c28e53dd63edbd8039/charset_normalizer-3.5.3-cp310-cp310-macosx_10_9_universal2.whl",
+      "archiveSha256": "885f202d6e4e2298bea9802ffc6d8c7dc45394199a8dd9e1492f05fe32dce311",
       "files": [
         "licenses/texts/6d0d41bfe170ac6c7dc248c9a63e254d0fb45a60d50a8257d0af92c6e249b887.txt",
         "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
@@ -8363,6 +8544,16 @@
       "status": "collected",
       "files": [
         "licenses/texts/9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:click@8.5.1",
+      "license": "BSD-3-Clause",
+      "archiveUrl": "https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl",
+      "archiveSha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+      "files": [
+        "licenses/texts/9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d.txt"
       ]
     },
     {
@@ -8374,6 +8565,16 @@
       "license": "MIT",
       "scope": "runtime-download",
       "status": "collected",
+      "files": [
+        "licenses/texts/4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:fastapi@0.168.0",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/cb/0a/9fed16b3e438813648fab616ec85298f2b2293c6dc2fd489a3d31c7186b4/fastapi-0.168.0-py3-none-any.whl",
+      "archiveSha256": "9f16e57ab409c564c4e344bc40630150a37777f68166e83cac170ec23617bc98",
       "files": [
         "licenses/texts/4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e.txt"
       ]
@@ -8389,6 +8590,16 @@
       "status": "collected",
       "files": [
         "licenses/texts/608c89d5060ae9921adccf3236695bc654a9946e12323ef6c021dfa04e294d48.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:filelock@4.5.1",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/44/5d/bbfbb4081910aea682908901ccceb34158e6bc97f575c75e9841b4037946/filelock-4.5.1-py3-none-any.whl",
+      "archiveSha256": "45cc800b5371a30a688357e39462584ea36dfacc1409aa6e9fc384de395922aa",
+      "files": [
+        "licenses/texts/608c89d5060ae9921adccf3236695bc654a9946e12323ef6c021dfa04e294d48.txt"
       ]
     },
     {
@@ -8400,6 +8611,16 @@
       "license": "BSD-3-Clause",
       "scope": "runtime-download",
       "status": "collected",
+      "files": [
+        "licenses/texts/2dc35496ce53a7307915c008a844aad53e772b49b34cdd00445067691407ec94.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:fsspec@2026.9.0",
+      "license": "BSD-3-Clause",
+      "archiveUrl": "https://files.pythonhosted.org/packages/6c/c0/a98505f18594f1bce828bb159cec0fcf9860562f1a2c85913409fc8f3d9e/fsspec-2026.9.0-py3-none-any.whl",
+      "archiveSha256": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f",
       "files": [
         "licenses/texts/2dc35496ce53a7307915c008a844aad53e772b49b34cdd00445067691407ec94.txt"
       ]
@@ -8418,6 +8639,15 @@
       ]
     },
     {
+      "id": "download:pypi:httpcore2@2.18.1",
+      "license": "BSD-3-Clause",
+      "archiveUrl": "https://files.pythonhosted.org/packages/3a/99/f09b0debe5548a1c72bda118309d664b281d463670d7afc54094e21784ab/httpcore2-2.18.1-py3-none-any.whl",
+      "archiveSha256": "7efa2a2bb6ee1c499859276252e65083b7ac434f9781a96c9a6d7178b9eec252",
+      "files": [
+        "licenses/texts/c4df125c807b0613501e943a5c92496dd11d2c16604ce396097a8dde396304d9.txt"
+      ]
+    },
+    {
       "id": "download:pypi:httpcore@1.0.9",
       "ecosystem": "pypi",
       "name": "httpcore",
@@ -8431,6 +8661,15 @@
       ]
     },
     {
+      "id": "download:pypi:httpx2@2.18.1",
+      "license": "BSD-3-Clause",
+      "archiveUrl": "https://files.pythonhosted.org/packages/ec/bc/be583006efe6a5bd50d64d3bbbea90d2bd42a5541868eda4d13359e17d18/httpx2-2.18.1-py3-none-any.whl",
+      "archiveSha256": "72412b3d2491b60287ed0d261b197e3b1b884212a2054925cc486a8f3d878372",
+      "files": [
+        "licenses/texts/7e7d6dbaf7fe160d39fd6e84fd02c33cab96bcbea34d36998d545bceb4a19c30.txt"
+      ]
+    },
+    {
       "id": "download:pypi:httpx@0.28.1",
       "ecosystem": "pypi",
       "name": "httpx",
@@ -8439,6 +8678,16 @@
       "license": "BSD-3-Clause",
       "scope": "runtime-download",
       "status": "collected",
+      "files": [
+        "licenses/texts/4ec59d544f12b5f539a3a716fd321ac58ccd8030b465221f2c880200cdf28d8d.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:httpx@0.29.0",
+      "license": "BSD-3-Clause",
+      "archiveUrl": "https://files.pythonhosted.org/packages/82/c6/dddba524648da23345e446e6413530474e19e44122dba752d34ae7c4ae57/httpx-0.29.0-py3-none-any.whl",
+      "archiveSha256": "6734dcf742ced6e8018e45d3f9f7728975b6b3e1085a24f3e2c056069d858bd1",
       "files": [
         "licenses/texts/4ec59d544f12b5f539a3a716fd321ac58ccd8030b465221f2c880200cdf28d8d.txt"
       ]
@@ -8454,6 +8703,16 @@
       "status": "collected",
       "files": [
         "licenses/texts/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:huggingface-hub@2.7.0",
+      "license": "Apache-2.0",
+      "archiveUrl": "https://files.pythonhosted.org/packages/e7/1d/f38f1969e053cca5392d8dd6582f945df1d8a11ea32e9364a337c0c859aa/huggingface_hub-2.7.0-py3-none-any.whl",
+      "archiveSha256": "25ba03433b07d6283d9e2e44dec70dc81995018c2800d72653dcb2ec2a2f8ad6",
+      "files": [
+        "licenses/texts/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4.txt"
       ]
     },
     {
@@ -8465,6 +8724,16 @@
       "license": "BSD-3-Clause",
       "scope": "runtime-download",
       "status": "collected",
+      "files": [
+        "licenses/texts/1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:idna@3.22",
+      "license": "BSD-3-Clause",
+      "archiveUrl": "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl",
+      "archiveSha256": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4",
       "files": [
         "licenses/texts/1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04.txt"
       ]
@@ -8543,6 +8812,17 @@
       "files": [
         "licenses/texts/4a2260d6e2cd0f5a151a1e86dbfe7d3ed552b1e2beabf9941c1ba5c49cbce484.txt",
         "licenses/texts/792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:markdown-it-py@4.3.0",
+      "license": "MIT License",
+      "archiveUrl": "https://files.pythonhosted.org/packages/c9/31/5f0ac2f1a1c67423c995c731a11cd4ad05d081a2be969d74f868bdb9cc70/markdown_it_py-4.3.0-py3-none-any.whl",
+      "archiveSha256": "7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa",
+      "files": [
+        "licenses/texts/4a2260d6e2cd0f5a151a1e86dbfe7d3ed552b1e2beabf9941c1ba5c49cbce484.txt",
+        "licenses/texts/792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473.txt"
       ]
     },
     {
@@ -8556,6 +8836,17 @@
       "archiveUrl": "https://files.pythonhosted.org/packages/e8/4b/3541d44f3937ba468b75da9eebcae497dcf67adb65caa16760b0a6807ebb/markupsafe-3.0.3-cp310-cp310-macosx_10_9_x86_64.whl",
       "archiveSha256": "2f981d352f04553a7171b8e44369f2af4055f888dfb147d55e42d29e29e74559",
       "status": "collected",
+      "files": [
+        "licenses/texts/489a8e1108509ed98a37bb983e11e0f7e1d31f0bd8f99a79c8448e7ff37d07ea.txt",
+        "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:markupsafe@3.0.4",
+      "license": "BSD-3-Clause",
+      "archiveUrl": "https://files.pythonhosted.org/packages/41/aa/9a65962e364bf19745f6bec7bde398fb1f5ca53ad2e734258e6198cc32ba/markupsafe-3.0.4-cp310-cp310-macosx_10_9_x86_64.whl",
+      "archiveSha256": "dd8ea6ebee7aedbf7c749fa80521d9ccf1ba473e0d1e14805caafbaad281c889",
       "files": [
         "licenses/texts/489a8e1108509ed98a37bb983e11e0f7e1d31f0bd8f99a79c8448e7ff37d07ea.txt",
         "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
@@ -8606,7 +8897,8 @@
       "status": "collected",
       "files": [
         "licenses/texts/ccfab7ccb2ea306f71531c8ca77bb55507606cd90768b1e32b8b52ab5b48cf01.txt"
-      ]
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
     },
     {
       "id": "download:pypi:mlx-metal@0.32.0",
@@ -8619,6 +8911,17 @@
       "archiveUrl": "https://files.pythonhosted.org/packages/d6/ef/d74ae99cfe9ddb59fd08abd14f47754c3d199291a93756903fa595b31b8a/mlx_metal-0.32.0-py3-none-macosx_14_0_arm64.whl",
       "archiveSha256": "5b64b20ac24b0c401f489de01e8209edc4d372125201f19314e6f39e385322aa",
       "status": "collected",
+      "files": [
+        "licenses/texts/ccfab7ccb2ea306f71531c8ca77bb55507606cd90768b1e32b8b52ab5b48cf01.txt",
+        "licenses/texts/f4e92c7fe2aa066e294c0da9d08683dc9fb741ee6e6debbfad99a0c96e07c1f2.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:mlx-metal@0.32.5",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/82/9f/de0f97f5f59cef6335c5a22ce9f262da0f1743f70e7ab080286f5fb3bdee/mlx_metal-0.32.5-py3-none-macosx_14_0_arm64.whl",
+      "archiveSha256": "c662c3543b9c5da2cbe121269cdf099d14447a48dac2d4d3e96965df3629c787",
       "files": [
         "licenses/texts/ccfab7ccb2ea306f71531c8ca77bb55507606cd90768b1e32b8b52ab5b48cf01.txt",
         "licenses/texts/f4e92c7fe2aa066e294c0da9d08683dc9fb741ee6e6debbfad99a0c96e07c1f2.txt"
@@ -8637,7 +8940,8 @@
       "status": "collected",
       "files": [
         "licenses/texts/f74c448746be3376e27dee43e2be9ec9d55f4820cd7466c603a6c7d1fd2d25b8.txt"
-      ]
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
     },
     {
       "id": "download:pypi:mlx@0.32.0",
@@ -8650,6 +8954,16 @@
       "archiveUrl": "https://files.pythonhosted.org/packages/df/38/a034159df4d21ef7b5721225a2c46092e20a2c627724f57be3e89fa7dbce/mlx-0.32.0-cp310-cp310-macosx_14_0_arm64.whl",
       "archiveSha256": "c6feb17e32160b70c7634aab925cf3f8c5c7bebbf99f227c48450478e1008af2",
       "status": "collected",
+      "files": [
+        "licenses/texts/ccfab7ccb2ea306f71531c8ca77bb55507606cd90768b1e32b8b52ab5b48cf01.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:mlx@0.32.5",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/89/5d/32d645059e8d364841cf677b6cb7ea10d892f985e58bc468fffd1336f9a7/mlx-0.32.5-cp310-cp310-macosx_14_0_arm64.whl",
+      "archiveSha256": "ca04f7777c7d25a627e7f3535766f722b4edff1e7fe5dc6dd929997f96467d36",
       "files": [
         "licenses/texts/ccfab7ccb2ea306f71531c8ca77bb55507606cd90768b1e32b8b52ab5b48cf01.txt"
       ]
@@ -8687,6 +9001,15 @@
       "noticeBasis": "Archive license text explicitly identifies Apache License Version 2.0."
     },
     {
+      "id": "download:pypi:opentelemetry-api@1.46.1",
+      "license": "Apache-2.0",
+      "archiveUrl": "https://files.pythonhosted.org/packages/f1/f0/20152aa78eaed1f3546b5ab5694084370244c562f930f74c4ad8a31170dd/opentelemetry_api-1.46.1-py3-none-any.whl",
+      "archiveSha256": "d1250d198381c8e55dc42239e073a9c413cd4149281419971ab766f9e8e2e4b5",
+      "files": [
+        "licenses/texts/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4.txt"
+      ]
+    },
+    {
       "id": "download:pypi:packaging@26.3",
       "ecosystem": "pypi",
       "name": "packaging",
@@ -8699,6 +9022,20 @@
         "licenses/texts/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
         "licenses/texts/b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5.txt",
         "licenses/texts/cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:packaging@26.4",
+      "license": "Apache-2.0 OR BSD-2-Clause",
+      "archiveUrl": "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl",
+      "archiveSha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+      "files": [
+        "licenses/texts/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
+        "licenses/texts/3535b48e8ea739daed1fed42f5a1814f5e6537516f749fb04846c75766a32c68.txt",
+        "licenses/texts/b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5.txt",
+        "licenses/texts/cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48.txt",
+        "licenses/texts/e0184dcd384af0043325511a6871eabf6d49ce92d74fa90da678e28456373cb0.txt"
       ]
     },
     {
@@ -8715,6 +9052,17 @@
       "files": [
         "licenses/texts/dda12a98c1979cf3d94df1cff45d27a4cb3f04a60c76f76902ac54cac03ec0ce.txt",
         "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:pillow@13.0.0",
+      "license": "MIT-CMU",
+      "archiveUrl": "https://files.pythonhosted.org/packages/6c/d7/af6af1b8cc55e07cb0489d5b0950bf5a9bb1461eeba825700b6d8d0e26ea/pillow-13.0.0-cp311-cp311-macosx_10_10_x86_64.whl",
+      "archiveSha256": "6f38f3f885a09cafc93fd667b1173a92f379e43785d635e7983c893f0da319fb",
+      "files": [
+        "licenses/texts/dda12a98c1979cf3d94df1cff45d27a4cb3f04a60c76f76902ac54cac03ec0ce.txt",
+        "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
       ]
     },
     {
@@ -8728,6 +9076,16 @@
       "archiveUrl": "https://files.pythonhosted.org/packages/8f/ae/58e3ca96cb2e118cc546b677359b3c6659f79a140935c08dec94c7998585/protobuf-7.36.0-cp310-abi3-macosx_10_9_universal2.whl",
       "archiveSha256": "9103532dffd80c6fab7e50c65a31007680a06eb57537d437bb1b35812c138a37",
       "status": "collected",
+      "files": [
+        "licenses/texts/6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:protobuf@7.37.0",
+      "license": "BSD-3-Clause",
+      "archiveUrl": "https://files.pythonhosted.org/packages/53/e5/f82eb3a0ea14f7894eaa586320f3b62765365c2b49de1669836f2bc1f697/protobuf-7.37.0-cp310-abi3-macosx_10_9_universal2.whl",
+      "archiveSha256": "707d3e47a92fa0756dba406fef964afd19b43983dbeb95fda408c9915b78cd18",
       "files": [
         "licenses/texts/6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d.txt"
       ]
@@ -8756,6 +9114,16 @@
       "status": "collected",
       "files": [
         "licenses/texts/2afdd30d54b4d62b6f488a6bcc1546e84ec5061f13f4209c03d012348783795a.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:pydantic-core@2.50.5",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/87/0b/92692ed14443ef68fe3b642cf08585781f64cf5b13ab028c27acd9f95fb6/pydantic_core-2.50.5-cp310-cp310-macosx_10_12_x86_64.whl",
+      "archiveSha256": "302517f9f5589e07ead02d38fbb443947a211461b39b18f46948b20941fa8d98",
+      "files": [
+        "licenses/texts/2afdd30d54b4d62b6f488a6bcc1546e84ec5061f13f4209c03d012348783795a.txt"
       ]
     },
     {
@@ -8767,6 +9135,16 @@
       "license": "MIT",
       "scope": "runtime-download",
       "status": "collected",
+      "files": [
+        "licenses/texts/a9e186f3ca16b5eef84318e7a701721351a00cb7b8ae3a4394b67b49e3529ef3.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:pydantic@2.14.4",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/8a/8c/824a686c4ba815ddb0722f9e66272088bccd4e1ae1d2f7015375e4a4fc7f/pydantic-2.14.4-py3-none-any.whl",
+      "archiveSha256": "653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc",
       "files": [
         "licenses/texts/a9e186f3ca16b5eef84318e7a701721351a00cb7b8ae3a4394b67b49e3529ef3.txt"
       ]
@@ -8798,6 +9176,16 @@
       "status": "collected",
       "files": [
         "licenses/texts/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:python-multipart@0.0.34",
+      "license": "Apache-2.0",
+      "archiveUrl": "https://files.pythonhosted.org/packages/f5/0e/090c52b122d8ec5fa37942c1410fea9cf04ce98bca0c84dde7f0aa11594d/python_multipart-0.0.34-py3-none-any.whl",
+      "archiveSha256": "ebacd224bd686eee2f9aa1066a657affe07435a185834e05e5235e2e59173e91",
+      "files": [
+        "licenses/texts/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt"
       ]
     },
     {
@@ -8811,6 +9199,17 @@
       "status": "collected",
       "files": [
         "licenses/texts/8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:pyyaml@6.0.4",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/b4/d6/10c1227ed099bde0d79f826e919495100a6f6052a1f38090181cbf83f863/pyyaml-6.0.4-cp310-cp310-macosx_10_15_x86_64.whl",
+      "archiveSha256": "78be5a1b05a5d1fd46d0290393e5deeb581fa617585462c1b84f7c6b0cb1e489",
+      "files": [
+        "licenses/texts/8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4.txt",
+        "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
       ]
     },
     {
@@ -8829,6 +9228,16 @@
       ]
     },
     {
+      "id": "download:pypi:regex@2026.12.10",
+      "license": "Apache-2.0 AND CNRI-Python",
+      "archiveUrl": "https://files.pythonhosted.org/packages/7c/c6/adce8e27d749e8f8dd41a5e8b6a916f8d71b17ed073c56fa215e72d2222e/regex-2026.12.10-cp311-cp311-macosx_10_9_universal2.whl",
+      "archiveSha256": "9c2df6b8411de799b2ad32a2b62f128e410a51936c6898ca535925100b569742",
+      "files": [
+        "licenses/texts/bff55ef4cdcc8c14ce259f8e8ab60e264418440d6335f4dc138273fbd506144d.txt",
+        "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
+      ]
+    },
+    {
       "id": "download:pypi:regex@2026.7.19",
       "ecosystem": "pypi",
       "name": "regex",
@@ -8842,7 +9251,8 @@
       "files": [
         "licenses/texts/bff55ef4cdcc8c14ce259f8e8ab60e264418440d6335f4dc138273fbd506144d.txt",
         "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
-      ]
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
     },
     {
       "id": "download:pypi:requests@2.34.2",
@@ -8888,6 +9298,16 @@
       "status": "collected",
       "files": [
         "licenses/texts/314e4e91be3baa93c0fb4bccc9e4e97cd643eb839b065af921782c2175fe9909.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:rpds-py@2026.9.1",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/f5/6d/ddb8dfcf41892ba9c672d27988592c038d30db61708230313831b6780a1b/rpds_py-2026.9.1-cp311-cp311-macosx_10_12_x86_64.whl",
+      "archiveSha256": "2711d29b653b3bce48a63d18b9c6b53274669e6d6c4094dddeb4d9a0e45128b2",
+      "files": [
+        "licenses/texts/314e4e91be3baa93c0fb4bccc9e4e97cd643eb839b065af921782c2175fe9909.txt"
       ]
     },
     {
@@ -8931,7 +9351,32 @@
         "https://files.pythonhosted.org/packages/cc/33/ea3cb3839607eb175da835244a798f797f478c5ddf0e8ecdf57ea85a4c70/sentencepiece-0.2.2.tar.gz#sentencepiece-0.2.2/sentencepiece/third_party/protobuf-lite/LICENSE"
       ],
       "noticeArchiveUrl": "https://files.pythonhosted.org/packages/cc/33/ea3cb3839607eb175da835244a798f797f478c5ddf0e8ecdf57ea85a4c70/sentencepiece-0.2.2.tar.gz",
-      "noticeArchiveSha256": "3d2b5e824b5622038dc7b490897efe05ebbbb9e7350fc142f3ecc8789ef9bdf6"
+      "noticeArchiveSha256": "3d2b5e824b5622038dc7b490897efe05ebbbb9e7350fc142f3ecc8789ef9bdf6",
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:sentencepiece@0.2.3",
+      "license": "Apache-2.0",
+      "archiveUrl": "https://files.pythonhosted.org/packages/29/ff/2da9d340530f2fdb54449865aeb1eb6b3294a0f88773ac5c856397190594/sentencepiece-0.2.3-cp310-cp310-macosx_11_0_arm64.whl",
+      "archiveSha256": "51ae35f32ddc832b8ff5f57dd69dae5a814ab6b6e027c83e6f5632335bf21e98",
+      "files": [
+        "licenses/texts/155f59997298ee336602c49f9c1110f268ac394ca2197eb02647a3555935ad52.txt",
+        "licenses/texts/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
+        "licenses/texts/e38f5960984c2350dba530a89395789c0ea6039a1b551511b478b94dec1d5dfa.txt"
+      ],
+      "ecosystem": "pypi",
+      "name": "sentencepiece",
+      "version": "0.2.3",
+      "source": "https://pypi.org/project/sentencepiece/0.2.3/",
+      "scope": "runtime-download",
+      "status": "collected",
+      "upstreamNoticeSources": [
+        "https://files.pythonhosted.org/packages/54/83/0664683546ffca8e36653d39d6217c361d931953f40ce28210b56927a9b6/sentencepiece-0.2.3.tar.gz#sentencepiece-0.2.3/sentencepiece/LICENSE",
+        "https://files.pythonhosted.org/packages/54/83/0664683546ffca8e36653d39d6217c361d931953f40ce28210b56927a9b6/sentencepiece-0.2.3.tar.gz#sentencepiece-0.2.3/sentencepiece/third_party/darts_clone/LICENSE",
+        "https://files.pythonhosted.org/packages/54/83/0664683546ffca8e36653d39d6217c361d931953f40ce28210b56927a9b6/sentencepiece-0.2.3.tar.gz#sentencepiece-0.2.3/sentencepiece/third_party/libsais/LICENSE"
+      ],
+      "noticeArchiveUrl": "https://files.pythonhosted.org/packages/54/83/0664683546ffca8e36653d39d6217c361d931953f40ce28210b56927a9b6/sentencepiece-0.2.3.tar.gz",
+      "noticeArchiveSha256": "21618ad31f0453a1ebf5ec58defed99758d54af0b670546ecac639ddd8b86fbd"
     },
     {
       "id": "download:pypi:setproctitle@1.3.7",
@@ -8944,6 +9389,17 @@
       "archiveUrl": "https://files.pythonhosted.org/packages/f2/48/fb401ec8c4953d519d05c87feca816ad668b8258448ff60579ac7a1c1386/setproctitle-1.3.7-cp310-cp310-macosx_10_9_universal2.whl",
       "archiveSha256": "cf555b6299f10a6eb44e4f96d2f5a3884c70ce25dc5c8796aaa2f7b40e72cb1b",
       "status": "collected",
+      "files": [
+        "licenses/texts/4bb8a954b08857aaecf1da3ecd722ab810d3899f2ab386052bbe27f5ff24a02a.txt",
+        "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:setproctitle@1.3.8",
+      "license": "BSD-3-Clause",
+      "archiveUrl": "https://files.pythonhosted.org/packages/d3/4e/60631727c0302cbbc9afbc2072ebf7f346ff30edf59a5e765e1474ab1cb2/setproctitle-1.3.8-cp310-cp310-macosx_10_9_universal2.whl",
+      "archiveSha256": "78cbc62de67dad0a1dbadb1b2bed1bb4b283d73b460ba5fdce16727d27396dd6",
       "files": [
         "licenses/texts/4bb8a954b08857aaecf1da3ecd722ab810d3899f2ab386052bbe27f5ff24a02a.txt",
         "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
@@ -8980,6 +9436,15 @@
       ]
     },
     {
+      "id": "download:pypi:starlette@1.10.0",
+      "license": "BSD-3-Clause",
+      "archiveUrl": "https://files.pythonhosted.org/packages/88/2e/947cfe02def9371c07cd5bf5b6b61c829e9aecb9904db02a66cfafbc1eec/starlette-1.10.0-py3-none-any.whl",
+      "archiveSha256": "478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4",
+      "files": [
+        "licenses/texts/dcb95677a02240243187e964f941847d19b17821cf99e5afae684fab328c19bf.txt"
+      ]
+    },
+    {
       "id": "download:pypi:starlette@1.6.0",
       "ecosystem": "pypi",
       "name": "starlette",
@@ -8990,7 +9455,8 @@
       "status": "collected",
       "files": [
         "licenses/texts/dcb95677a02240243187e964f941847d19b17821cf99e5afae684fab328c19bf.txt"
-      ]
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
     },
     {
       "id": "download:pypi:tabulate@0.10.0",
@@ -9041,7 +9507,28 @@
         "https://files.pythonhosted.org/packages/73/6f/f80cfef4a312e1fb34baf7d85c72d4411afde10978d4657f8cdd811d3ccc/tokenizers-0.22.2.tar.gz#tokenizers-0.22.2/tokenizers/LICENSE"
       ],
       "noticeArchiveUrl": "https://files.pythonhosted.org/packages/73/6f/f80cfef4a312e1fb34baf7d85c72d4411afde10978d4657f8cdd811d3ccc/tokenizers-0.22.2.tar.gz",
-      "noticeArchiveSha256": "473b83b915e547aa366d1eee11806deaf419e17be16310ac0a14077f1e28f917"
+      "noticeArchiveSha256": "473b83b915e547aa366d1eee11806deaf419e17be16310ac0a14077f1e28f917",
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:tokenizers@0.23.3",
+      "license": "Apache Software License",
+      "archiveUrl": "https://files.pythonhosted.org/packages/aa/2e/4ce5b9716f26e526eff6b0502ebed4ea8d7161f03b3c77617c9f25528e97/tokenizers-0.23.3-cp310-abi3-macosx_10_12_x86_64.whl",
+      "archiveSha256": "9d2b5c97daf61688c2ad1803ca851800feaba50fb68d5821779e9ea5880d968c",
+      "files": [
+        "licenses/texts/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4.txt"
+      ],
+      "ecosystem": "pypi",
+      "name": "tokenizers",
+      "version": "0.23.3",
+      "source": "https://pypi.org/project/tokenizers/0.23.3/",
+      "scope": "runtime-download",
+      "status": "collected",
+      "upstreamNoticeSources": [
+        "https://files.pythonhosted.org/packages/e0/7c/2cabb2174e772636683008f2c5621949b645da7d303c596589e84516a184/tokenizers-0.23.3.tar.gz#tokenizers-0.23.3/tokenizers/LICENSE"
+      ],
+      "noticeArchiveUrl": "https://files.pythonhosted.org/packages/e0/7c/2cabb2174e772636683008f2c5621949b645da7d303c596589e84516a184/tokenizers-0.23.3.tar.gz",
+      "noticeArchiveSha256": "cded33237c77caeef62944d32aa9a7ef42bdce2b3497e18d137e072a8c4be438"
     },
     {
       "id": "download:pypi:tqdm@4.70.0",
@@ -9052,6 +9539,16 @@
       "license": "MPL-2.0 AND MIT",
       "scope": "runtime-download",
       "status": "collected",
+      "files": [
+        "licenses/texts/fcff87c3a47ce8028a8512aa182d4fcf0ad1c90544ee75cf9b343684cac194de.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:tqdm@4.70.1",
+      "license": "MPL-2.0 AND MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/a7/03/921a3d3c75785aca9ebfbfcabfbc3a1be12e2ab5265deb026d55a5a3f83e/tqdm-4.70.1-py3-none-any.whl",
+      "archiveSha256": "c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73",
       "files": [
         "licenses/texts/fcff87c3a47ce8028a8512aa182d4fcf0ad1c90544ee75cf9b343684cac194de.txt"
       ]
@@ -9069,6 +9566,25 @@
       "status": "collected",
       "files": [
         "licenses/texts/77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:transformers@5.25.1",
+      "license": "Apache 2.0 License",
+      "archiveUrl": "https://files.pythonhosted.org/packages/08/ba/0d36a4c552415561d8e3eb6bb33152e05919a199e14514bcadbca06167fc/transformers-5.25.1-py3-none-any.whl",
+      "archiveSha256": "9fa2d4745d7adc0162afcd0a9b520dd8eed3b1e354c44e820c637abc1c0d821c",
+      "files": [
+        "licenses/texts/77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049.txt"
+      ]
+    },
+    {
+      "id": "download:pypi:truststore@0.10.5",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/51/e9/3a7820be2bb0fe53b6bc9c3be26d3d1158004e4c3ab953aa6840b955b1e9/truststore-0.10.5-py3-none-any.whl",
+      "archiveSha256": "9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c",
+      "files": [
+        "licenses/texts/33be7b7e8fa4fd19b1760e1a8ed8a668bdab852c91b692dd41424bcb725a9fca.txt"
       ]
     },
     {
@@ -9082,6 +9598,17 @@
       "archiveUrl": "https://files.pythonhosted.org/packages/43/89/9518bc0c3929bee36b3a4a8e3daddd6e03f92f9961c66d4983b837160543/typer-0.27.1-py3-none-any.whl",
       "archiveSha256": "53150287edd11baeb4e4722c8e394fcdf8181c0ae89485cba8d25c778d5edd56",
       "status": "collected",
+      "files": [
+        "licenses/texts/58992cebcf8dfb6e40c4e2112ed12126c243666dca3912a3d78b7ecac4859d49.txt",
+        "licenses/texts/9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:typer@0.29.3",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/d9/43/a3e7ce867dc4fa852f4223ada99d29bc9ba5faf32496b63ec587cd10a0d7/typer-0.29.3-py3-none-any.whl",
+      "archiveSha256": "1fd37275046faecc86caa2e0e313978c10db71533fc0fe1a48f4e03a60efc23c",
       "files": [
         "licenses/texts/58992cebcf8dfb6e40c4e2112ed12126c243666dca3912a3d78b7ecac4859d49.txt",
         "licenses/texts/9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d.txt"
@@ -9111,6 +9638,16 @@
       "status": "collected",
       "files": [
         "licenses/texts/804b59b25f2c31bd278f9202a19ae49a3945aa2664387e2d0a128c7cacc61ec3.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:typing-inspection@0.4.5",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl",
+      "archiveSha256": "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39",
+      "files": [
+        "licenses/texts/804b59b25f2c31bd278f9202a19ae49a3945aa2664387e2d0a128c7cacc61ec3.txt"
       ]
     },
     {
@@ -9126,6 +9663,16 @@
       "status": "collected",
       "files": [
         "licenses/texts/130e3a64d5fdd5d096a752694634a7d9df284469de86e5732100268041e3d686.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:urllib3@2.8.0",
+      "license": "MIT",
+      "archiveUrl": "https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl",
+      "archiveSha256": "0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3",
+      "files": [
+        "licenses/texts/130e3a64d5fdd5d096a752694634a7d9df284469de86e5732100268041e3d686.txt"
       ]
     },
     {
@@ -9137,6 +9684,16 @@
       "license": "BSD-3-Clause",
       "scope": "runtime-download",
       "status": "collected",
+      "files": [
+        "licenses/texts/efe1acf3e62fb99c288b0ec73e5a773b7268ef4320fe757ea994214e4b63c371.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:uvicorn@0.56.0",
+      "license": "BSD-3-Clause",
+      "archiveUrl": "https://files.pythonhosted.org/packages/89/03/e02c59c64b5e225d7a277e10586ac3e60ddb3c9ee839ce201313520d914a/uvicorn-0.56.0-py3-none-any.whl",
+      "archiveSha256": "978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d",
       "files": [
         "licenses/texts/efe1acf3e62fb99c288b0ec73e5a773b7268ef4320fe757ea994214e4b63c371.txt"
       ]
@@ -9152,6 +9709,18 @@
       "archiveUrl": "https://files.pythonhosted.org/packages/9b/e2/54bf9a915665d380ca09ba86b2449ceaed2500e11bd3654e0df3f9621e19/xgrammar-0.2.3-cp310-cp310-macosx_10_14_x86_64.whl",
       "archiveSha256": "5eec3987abb915b7182587cf8063ae16b9fcb51e8b5f70558d8d2f0bfb8e04c4",
       "status": "collected",
+      "files": [
+        "licenses/texts/769c6907073c65801bfcfe3ce1c0e80bf0ae4e124e2769d4f026c038ad583c0f.txt",
+        "licenses/texts/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4.txt",
+        "licenses/texts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
+      ],
+      "retained": "oMLX 0.6.4: kept for model cards bound to it"
+    },
+    {
+      "id": "download:pypi:xgrammar@0.2.9",
+      "license": "Apache 2.0",
+      "archiveUrl": "https://files.pythonhosted.org/packages/b9/96/04882432d6c0d2f436aa36a21a19202c262ff72b7280d9e3b0fcbdf072e9/xgrammar-0.2.9-cp310-cp310-macosx_10_14_x86_64.whl",
+      "archiveSha256": "fe1eb94964212d95735c6bd6b90fd23a90f323cf2a61308df5d279132fcf6bc7",
       "files": [
         "licenses/texts/769c6907073c65801bfcfe3ce1c0e80bf0ae4e124e2769d4f026c038ad583c0f.txt",
         "licenses/texts/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4.txt",
@@ -14484,20 +15053,20 @@
   "runtimeDownloadsReviewed": true,
   "review": {
     "scope": "source-only",
-    "date": "2026-11-24",
+    "date": "2026-12-12",
     "basis": "docs/public/licensing.md",
     "assetEvidence": "NJ confirmed the application icon was commissioned through Codex and is safe to publish on 2026-09-06.",
-    "dependencyEvidence": "Re-reviewed 2026-11-24 against the 2026-09-16 review: 6 new entries (Irodori-TTS v4 Large and Large-Quantized under the Gemma Terms, downloaded by the user at run time and never bundled; flatbuffers Apache-2.0; onnxruntime MIT; scipy 1.18.1 BSD-3-Clause with bundled-library notices; zstandard BSD-3-Clause), no removed entries and no changed licenses. Re-reviewed again 2026-11-24 after updating tauri-build 2.6.3 to 2.7.6 (fixes resource staging with Cargo 1.100's build folder layout): 23 added and 22 removed Cargo entries, all Apache-2.0, MIT, BSD-3-Clause, Zlib or MPL-2.0 (cssparser 0.37, cssparser-macros 0.7.1, selectors 0.38 unmodified, as before); no changed licenses. Re-reviewed again 2026-11-25 after the startup, uninstall and size work: no added entries; removed python-dotenv, python-multipart, uvloop and websockets (Python) and 21 Cargo entries; pnpm specifiers pinned to the already locked versions; tts_catalog.py changed only GPU memory requirements (no new models); no changed licenses. Re-reviewed 2026-11-27 for v26.11.27: added @types/node 26.6.11 and its dependency undici-types 8.9.0 (both MIT, npm devDependencies used only to type-check tests and build configuration, never bundled); the version moved to 26.11.27 in release metadata and the Python and Cargo locks; no removed entries and no changed licenses. Re-reviewed 2026-11-28 for v26.11.28: only the version moved to 26.11.28 in release metadata and the Python and Cargo locks; no added or removed entries and no changed licenses. Re-reviewed 2026-12-01 for v26.12.1: only the version moved to 26.12.1 in release metadata and the Python and Cargo locks; no added or removed entries and no changed licenses. Re-reviewed 2026-12-01 again for the reissued v26.12.1 with the app update feature: added 50 Cargo entries for tauri-plugin-updater 2.12.0 (Apache-2.0 OR MIT), its signature check minisign-verify (MIT), the rustls HTTPS stack (rustls, rustls-webpki, ring, hyper-rustls, tokio-rustls, quinn and helpers; Apache-2.0, ISC, MIT, BSD-3-Clause for subtle) with webpki-roots and webpki-root-certs (CDLA-Permissive-2.0, texts included in the notices), archive readers zip, tar and cfb (MIT or MIT/Apache-2.0) and platform helpers (windows-registry, schannel, security-framework, system-configuration, jni; MIT or Apache-2.0); every license is permissive and already present in the notices; no removed entries and no changed licenses. Re-reviewed 2026-12-12 for v26.12.12: 27 added runtime-download entries, none bundled in the source snapshot or the installer, each with its pinned revision and notice basis recorded in this file: Irodori-TTS v4/v4.1/v5 Small models and their quantized and MLX conversions (MIT), Irodori-TTS v4 Large MLX conversions and gemma-4-31b-it-nvfp4 (Gemma Terms), google/gemma-4-31B-it-assistant (apache-2.0 per its model card), two further Irodori-TTS engine commits (LICENSE byte-identical to the reviewed commits), llama.cpp b10647 (MIT) with its bundled LLVM OpenMP (Apache-2.0 WITH LLVM-exception) and the separately downloaded NVIDIA CUDA runtime (NVIDIA CUDA EULA, downloaded by the user at run time, not redistributed), Rhubarb Lip Sync (MIT), mlx-audio (MIT) and the pinned SilentCipher watermark files (MIT for the repository code; the README is silent on the weights, which are downloaded by the user from the upstream repository and never redistributed). The version moved to 26.12.12 in release metadata and the Python and Cargo locks; tts_catalog.py adds the v5 engine and models above; no removed entries and no changed licenses.",
+    "dependencyEvidence": "Re-reviewed 2026-11-24 against the 2026-09-16 review: 6 new entries (Irodori-TTS v4 Large and Large-Quantized under the Gemma Terms, downloaded by the user at run time and never bundled; flatbuffers Apache-2.0; onnxruntime MIT; scipy 1.18.1 BSD-3-Clause with bundled-library notices; zstandard BSD-3-Clause), no removed entries and no changed licenses. Re-reviewed again 2026-11-24 after updating tauri-build 2.6.3 to 2.7.6 (fixes resource staging with Cargo 1.100's build folder layout): 23 added and 22 removed Cargo entries, all Apache-2.0, MIT, BSD-3-Clause, Zlib or MPL-2.0 (cssparser 0.37, cssparser-macros 0.7.1, selectors 0.38 unmodified, as before); no changed licenses. Re-reviewed again 2026-11-25 after the startup, uninstall and size work: no added entries; removed python-dotenv, python-multipart, uvloop and websockets (Python) and 21 Cargo entries; pnpm specifiers pinned to the already locked versions; tts_catalog.py changed only GPU memory requirements (no new models); no changed licenses. Re-reviewed 2026-11-27 for v26.11.27: added @types/node 26.6.11 and its dependency undici-types 8.9.0 (both MIT, npm devDependencies used only to type-check tests and build configuration, never bundled); the version moved to 26.11.27 in release metadata and the Python and Cargo locks; no removed entries and no changed licenses. Re-reviewed 2026-11-28 for v26.11.28: only the version moved to 26.11.28 in release metadata and the Python and Cargo locks; no added or removed entries and no changed licenses. Re-reviewed 2026-12-01 for v26.12.1: only the version moved to 26.12.1 in release metadata and the Python and Cargo locks; no added or removed entries and no changed licenses. Re-reviewed 2026-12-01 again for the reissued v26.12.1 with the app update feature: added 50 Cargo entries for tauri-plugin-updater 2.12.0 (Apache-2.0 OR MIT), its signature check minisign-verify (MIT), the rustls HTTPS stack (rustls, rustls-webpki, ring, hyper-rustls, tokio-rustls, quinn and helpers; Apache-2.0, ISC, MIT, BSD-3-Clause for subtle) with webpki-roots and webpki-root-certs (CDLA-Permissive-2.0, texts included in the notices), archive readers zip, tar and cfb (MIT or MIT/Apache-2.0) and platform helpers (windows-registry, schannel, security-framework, system-configuration, jni; MIT or Apache-2.0); every license is permissive and already present in the notices; no removed entries and no changed licenses. Re-reviewed 2026-12-12 for v26.12.12: 27 added runtime-download entries, none bundled in the source snapshot or the installer, each with its pinned revision and notice basis recorded in this file: Irodori-TTS v4/v4.1/v5 Small models and their quantized and MLX conversions (MIT), Irodori-TTS v4 Large MLX conversions and gemma-4-31b-it-nvfp4 (Gemma Terms), google/gemma-4-31B-it-assistant (apache-2.0 per its model card), two further Irodori-TTS engine commits (LICENSE byte-identical to the reviewed commits), llama.cpp b10647 (MIT) with its bundled LLVM OpenMP (Apache-2.0 WITH LLVM-exception) and the separately downloaded NVIDIA CUDA runtime (NVIDIA CUDA EULA, downloaded by the user at run time, not redistributed), Rhubarb Lip Sync (MIT), mlx-audio (MIT) and the pinned SilentCipher watermark files (MIT for the repository code; the README is silent on the weights, which are downloaded by the user from the upstream repository and never redistributed). The version moved to 26.12.12 in release metadata and the Python and Cargo locks; tts_catalog.py adds the v5 engine and models above; no removed entries and no changed licenses. Re-reviewed 2026-12-12 for the LLM runtime recommendation update (owner decision 2026-12-12): the recommended macOS oMLX runtime moved from 0.6.4 to 0.8.5 and the Windows llama.cpp runtime from b10647 to b13171, all downloaded by the user at run time and never bundled in the source snapshot or the installer. Added runtime-download entries: oMLX 0.8.5 (Apache-2.0, LICENSE identical to 0.6.4), mlx-lm and the Neywa-Labs mlx-vlm and mlx-audio fork commits pinned by oMLX (MIT), httpx2, httpcore2, truststore and opentelemetry-api (BSD-3-Clause, MIT, Apache-2.0), xgrammar 0.2.9 and apache-tvm-ffi 0.1.11 (Apache-2.0), and new versions of 34 already reviewed Python packages with unchanged licence families (pillow MIT-CMU, certifi MPL-2.0, tqdm MPL-2.0 AND MIT, regex Apache-2.0 AND CNRI-Python, the rest MIT, BSD or Apache-2.0); llama.cpp b13171 (MIT, LICENSE byte-identical to b10647), its bundled LLVM OpenMP (Apache-2.0 WITH LLVM-exception, identical text) and the NVIDIA CUDA 12.4 runtime archive (byte-identical to the b10647 archive, NVIDIA CUDA EULA). Retained, not removed: the previous oMLX 0.6.4 manifest (tools/omlx-runtime-requirements-0.6.4.txt, including dflash-mlx, PyPI mlx-lm 0.31.3 and mlx-vlm 0.6.3 and the earlier package versions) and the llama.cpp b10647 entries keep their reviewed records, marked retained, because model cards bound to those runtimes can still download them. No changed licences. Re-reviewed 2026-12-12 again for the reissued v26.12.12: tts_catalog.py only adds the speechRateRange capability field computed by SCENA's own speech_rate_range module (no new models, downloads or dependencies); no added or removed entries and no changed licenses.",
     "limitations": "Covers the SCENA source snapshot and collected notices, not dependency source trees, model weights, or arbitrary user-added models.",
-    "sha256": "0cee0ad713d28879dd5ad41ebe76afa911f0f1e8f194727c7c9fea087d7e2318"
+    "sha256": "240366f6f07777c9469ba762e86bd644a6e6d46adebf8a9c58fd1cd691d037a2"
   },
   "binaryReview": {
     "scope": "windows-x64-nsis",
     "date": "2026-11-24",
     "basis": "docs/public/licensing.md",
     "bundledComponents": "Tauri application (cargo scope build-and-application), PyInstaller API sidecar with CPython (build-and-api, bundled-python-runtime), uv environment manager (bundled-environment-manager), compressed third-party notices shown in the app, NSIS installer stub, WebView2 download bootstrapper.",
-    "evidence": "Bundle composition from src-tauri/tauri.windows.release.conf.json and tools/pyinstaller/scena-api.spec; tools/audit-pyinstaller-bundle.py enforces the sidecar contents during pnpm tauri:build:windows (Gitea Actions run 40 for v26.11.24 passed). MPL-2.0 files (cssparser, selectors, dtoa-short, option-ext, certifi, tqdm) are unmodified and their source is available from the listed registries; PyInstaller bootloader is GPL-2.0-or-later with the distribution exception; LGPL eslint-plugin-sonarjs and lightningcss are build tools only; CDLA-Permissive-2.0 webpki-roots text is included in the notices; NSIS stub is zlib licensed. Re-reviewed 2026-11-25: scena-api.spec now excludes more modules (numpy, watchfiles, hf_xet, interpreter tooling) and adds nothing; installer.nsi and installer-hooks.nsh only change uninstall defaults and remove stale runtime folders on install, with the same NSIS stub; Gitea Actions run 48 for v26.11.24 passed. Re-reviewed 2026-11-27 for v26.11.27: the bundle-defining files are unchanged; the only lock change is the dev-only type definitions above, which the Vite build and the sidecar do not include; Gitea Actions run 62 for v26.11.27 passed. Re-reviewed 2026-11-28 for v26.11.28: the bundle-defining files and dependency locks are unchanged apart from the version; Gitea Actions run 63 for v26.11.28 passed. Re-reviewed 2026-12-01 for v26.12.1: the bundle-defining files and dependency locks are unchanged apart from the version. Re-reviewed 2026-12-01 again for the reissued v26.12.1: the Tauri application now links tauri-plugin-updater and the rustls stack listed in the source review (all permissive, notices regenerated and shown in the app); the bundle-defining files are unchanged, and the GitHub workflow additionally publishes an updater signature (.sig) and latest.json, which carry no third-party code; Gitea Actions run 72 for v26.12.1 passed. Re-reviewed 2026-12-12 for v26.12.12: scena-api.spec adds only SCENA's own files (the v5 worker modules, the watermark wrapper and the expression-tag catalog JSON), no third-party component; the other bundle-defining files are unchanged; Gitea Actions run 80 for v26.12.12 passed.",
+    "evidence": "Bundle composition from src-tauri/tauri.windows.release.conf.json and tools/pyinstaller/scena-api.spec; tools/audit-pyinstaller-bundle.py enforces the sidecar contents during pnpm tauri:build:windows (Gitea Actions run 40 for v26.11.24 passed). MPL-2.0 files (cssparser, selectors, dtoa-short, option-ext, certifi, tqdm) are unmodified and their source is available from the listed registries; PyInstaller bootloader is GPL-2.0-or-later with the distribution exception; LGPL eslint-plugin-sonarjs and lightningcss are build tools only; CDLA-Permissive-2.0 webpki-roots text is included in the notices; NSIS stub is zlib licensed. Re-reviewed 2026-11-25: scena-api.spec now excludes more modules (numpy, watchfiles, hf_xet, interpreter tooling) and adds nothing; installer.nsi and installer-hooks.nsh only change uninstall defaults and remove stale runtime folders on install, with the same NSIS stub; Gitea Actions run 48 for v26.11.24 passed. Re-reviewed 2026-11-27 for v26.11.27: the bundle-defining files are unchanged; the only lock change is the dev-only type definitions above, which the Vite build and the sidecar do not include; Gitea Actions run 62 for v26.11.27 passed. Re-reviewed 2026-11-28 for v26.11.28: the bundle-defining files and dependency locks are unchanged apart from the version; Gitea Actions run 63 for v26.11.28 passed. Re-reviewed 2026-12-01 for v26.12.1: the bundle-defining files and dependency locks are unchanged apart from the version. Re-reviewed 2026-12-01 again for the reissued v26.12.1: the Tauri application now links tauri-plugin-updater and the rustls stack listed in the source review (all permissive, notices regenerated and shown in the app); the bundle-defining files are unchanged, and the GitHub workflow additionally publishes an updater signature (.sig) and latest.json, which carry no third-party code; Gitea Actions run 72 for v26.12.1 passed. Re-reviewed 2026-12-12 for v26.12.12: scena-api.spec adds only SCENA's own files (the v5 worker modules, the watermark wrapper and the expression-tag catalog JSON), no third-party component; the other bundle-defining files are unchanged; Gitea Actions run 80 for v26.12.12 passed. Re-confirmed 2026-12-12 after the LLM runtime recommendation update: the installer still bundles no oMLX, MLX or llama.cpp files; the changed runtime manifest and llama.cpp catalogue (which also keeps the retained b10647 release) only alter what the app downloads at run time. Re-confirmed 2026-12-12 for the reissued v26.12.12: only tts_catalog.py changed (a speechRateRange capability field from SCENA's own code); the bundled components are unchanged.",
     "limitations": "Unsigned installer. Covers the Windows x64 NSIS installer built from the same locked dependencies; models, CUDA runtimes and managed environments downloaded after installation keep their own terms. A change to the bundle-defining files or locks requires a new review.",
-    "sha256": "f180209b82eabdac354a87b8df9f45a116d5d4ec9f3dcb5e553bc71ff9329f03"
+    "sha256": "3df4b9da111cb6ad107faf6a5a00472f5ff4116cf5a115072a2569f52540b847"
   }
 }

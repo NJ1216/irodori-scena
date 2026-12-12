@@ -2,13 +2,17 @@ import type { Character, PronunciationDictionaryEntry } from "../../types";
 import { CastEntryRows, CastNewRow } from "./CastDictionaryRows";
 import { castDictionaryGroups } from "./castDictionaryOrder";
 import { useCastDictionaryDraft } from "./useCastDictionaryDraft";
+import { AiActionButton } from "../shared/AiActivity";
 
 export function CastDictionaryTable({
   entries,
   characters,
   suggestReadings,
   llmBusy,
+  running = false,
+  startedAt,
   suggestedIds,
+  landedIds,
   onSuggest,
   onAdd,
   onDelete,
@@ -20,7 +24,11 @@ export function CastDictionaryTable({
   characters: Character[];
   suggestReadings: boolean;
   llmBusy: boolean;
+  /** This table's 読みを推測 run is in progress (it outlives the page), and when it began. */
+  running?: boolean;
+  startedAt?: number | null;
   suggestedIds: Set<string>;
+  landedIds: Set<string>;
   onSuggest: () => Promise<void>;
   onAdd: (characterId: string, term: string, reading: string) => Promise<void>;
   onDelete: (entry: PronunciationDictionaryEntry) => Promise<void>;
@@ -28,7 +36,7 @@ export function CastDictionaryTable({
   onLockChange: (entry: PronunciationDictionaryEntry, locked: boolean) => Promise<void>;
   onNotice: (message: string) => void;
 }) {
-  const draft = useCastDictionaryDraft({ characters, onAdd, onSuggest });
+  const draft = useCastDictionaryDraft({ characters, onAdd });
   const groups = castDictionaryGroups(entries, characters);
   if (!characters.length) return null;
   return (
@@ -37,9 +45,9 @@ export function CastDictionaryTable({
         <h2>キャスト由来</h2>
         <div className="dictionary-section-actions">
           {suggestReadings && (
-            <button className={draft.suggesting ? "is-suggesting" : ""} onClick={() => void draft.suggest()} disabled={draft.suggesting || llmBusy}>
-              {draft.suggesting ? "推測中…" : "読みを推測"}
-            </button>
+            <AiActionButton running={running} startedAt={startedAt} onClick={() => void onSuggest()} disabled={llmBusy}>
+              読みを推測
+            </AiActionButton>
           )}
           <button onClick={draft.begin}>＋ 単語を追加</button>
         </div>
@@ -76,7 +84,7 @@ export function CastDictionaryTable({
                 onBlur={draft.finishAdding}
               />
             )}
-            <CastEntryRows groups={groups} suggestedIds={suggestedIds} onDelete={onDelete} onSave={onSave} onLockChange={onLockChange} onNotice={onNotice} />
+            <CastEntryRows groups={groups} suggestedIds={suggestedIds} landedIds={landedIds} receiving={running} onDelete={onDelete} onSave={onSave} onLockChange={onLockChange} onNotice={onNotice} />
           </tbody>
         </table>
       </div>

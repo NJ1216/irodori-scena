@@ -1,9 +1,10 @@
 import type { DraftCastSettings } from "../studio/types";
 
+/** Tag switches (v5) start ON for a cast with no saved choice; the emoji switch (v4.1) stays OFF. */
 export type ExpressionControl = "emoji" | "tags";
 
 export function draftCastSettingsFor(settings: Record<string, DraftCastSettings>, characterId: string): DraftCastSettings {
-  return settings[characterId] ?? { emojiExpressions: false, tagExpressions: false, soundTags: false, scopeTags: false, fillerRichness: false, appearancePriority: "standard" };
+  return settings[characterId] ?? { emojiExpressions: false, tagExpressions: true, soundTags: true, scopeTags: true, fillerRichness: false, appearancePriority: "standard" };
 }
 
 /** v4.1 keeps its exact payload keys; `tag_expressions`, `sound_tags` and `scope_tags` are added only when the selected model is controlled by tags; the script assistant has one switch for every kind, so it passes `splitTagKinds` false. */

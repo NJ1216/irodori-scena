@@ -1,0 +1,140 @@
+/* AI running indicator for inline LLM actions (docs/superpowers/specs/2026-12-12-ai-running-indicator-design.md).
+   The button keeps one size in every state: all label layers share one grid cell. */
+.scena-ai-action {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: visible;
+}
+.scena-ai-action-label {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  white-space: nowrap;
+}
+.scena-ai-layer {
+  grid-area: 1 / 1;
+  text-align: center;
+}
+.scena-ai-layer-reserve,
+.scena-ai-action.is-running .scena-ai-layer-idle,
+.scena-ai-layer-cancel {
+  visibility: hidden;
+}
+.scena-ai-dots {
+  display: inline-block;
+  width: 1.35em;
+  text-align: left;
+  vertical-align: bottom;
+}
+.scena-ai-dots > i {
+  display: inline-block;
+  width: 0;
+  overflow: hidden;
+  font-style: normal;
+  vertical-align: bottom;
+  animation: scena-ellipsis 1.2s steps(3, end) infinite;
+}
+.scena-ai-elapsed {
+  font-variant-numeric: tabular-nums;
+}
+.scena-ai-flow {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--scena-ai-strong);
+  stroke-dasharray: 5 4 11 4;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+.scena-ai-flow rect {
+  rx: var(--scena-ai-action-radius, var(--scena-radius-control));
+  animation: voice-candidate-border-flow 1s linear infinite;
+}
+/* Running: the colour change is the base, the flowing border is added on top. */
+button.scena-ai-action.is-running,
+button.scena-ai-action.is-running:hover,
+button.scena-ai-action.is-running:focus-visible {
+  color: var(--scena-ai-strong);
+  background: var(--scena-ai-soft);
+  border-color: var(--scena-ai-border);
+  cursor: progress;
+  filter: none;
+}
+button.scena-ai-action.is-running.can-cancel {
+  cursor: pointer;
+}
+/* Hover only: under keyboard focus the button keeps showing the running label and elapsed time. */
+button.scena-ai-action.is-running.can-cancel:hover {
+  color: var(--scena-danger-strong);
+  background: var(--scena-danger-soft);
+  border-color: var(--scena-danger-border);
+}
+.scena-ai-action.is-running.can-cancel:hover .scena-ai-layer-run {
+  visibility: hidden;
+}
+.scena-ai-action.is-running.can-cancel:hover .scena-ai-layer-cancel {
+  visibility: visible;
+}
+.scena-ai-action.is-running.can-cancel:hover .scena-ai-flow {
+  stroke: var(--scena-danger);
+}
+/* The field that receives the result. The field's own margin would put the border outside the flowing one. */
+.scena-ai-receiving {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.scena-ai-receiving > :first-child {
+  margin: 0;
+}
+.scena-ai-receiving > .scena-ai-flow {
+  z-index: 1;
+  stroke: var(--scena-ai);
+  stroke-dasharray: 16 10;
+  opacity: 0.9;
+}
+.scena-ai-receiving > .scena-ai-flow rect {
+  rx: var(--scena-ai-field-radius, var(--scena-radius-control));
+  animation-duration: 1.8s;
+}
+.scena-ai-receiving.is-ai-busy > :first-child {
+  color: var(--scena-text-muted);
+  background: var(--scena-ai-soft);
+  border-color: var(--scena-ai-border);
+  cursor: progress;
+}
+.scena-ai-receiving.is-ai-landed > :first-child {
+  animation: scena-ai-landed 1.6s ease-out 1;
+}
+@keyframes scena-ai-landed {
+  from {
+    background: var(--scena-ai-soft);
+    border-color: var(--scena-ai);
+    box-shadow: 0 0 0 3px var(--scena-ai-border);
+  }
+}
+/* Reduced motion: colour only. Static dots, solid borders, no fade. */
+@media (prefers-reduced-motion: reduce) {
+  .scena-ai-dots > i,
+  .scena-ai-flow rect,
+  .scena-ai-receiving.is-ai-landed > :first-child {
+    animation: none;
+  }
+  .scena-ai-dots > i {
+    width: 1.35em;
+  }
+  .scena-ai-flow,
+  .scena-ai-receiving > .scena-ai-flow {
+    stroke-dasharray: none;
+  }
+  .scena-ai-receiving.is-ai-landed > :first-child {
+    background: var(--scena-ai-soft);
+    border-color: var(--scena-ai);
+  }
+}

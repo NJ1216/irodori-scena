@@ -10,6 +10,7 @@ const sections = [
   ["models", "モデル"],
   ["dialogs", "ダイアログ"],
   ["feedback", "状態"],
+  ["ai-activity", "AI実行中"],
   ["audit", "CSS監査"],
 ] as const;
 

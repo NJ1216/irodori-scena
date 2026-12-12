@@ -81,14 +81,14 @@ class LlamaCppContextSizeTests(unittest.TestCase):
         without a need selected 32,768 and stop_local_llm() restarted the runtime in the middle of the job."""
         process = type("Running", (), {"poll": lambda self: None})()
         state = {"RUNTIME_PROCESS": process, "LOADED_MODEL": "model", "RUNTIME_BACKEND": "cuda",
-                 "RUNTIME_CONTEXT_SIZE": 65536, "RUNTIME_MANUAL_LIMIT": None}
+                 "RUNTIME_ID": "llama.cpp-b1-cuda", "RUNTIME_CONTEXT_SIZE": 65536, "RUNTIME_MANUAL_LIMIT": None}
         with patch.multiple(local_llm_runtime, **state), \
                 patch.object(local_llm_runtime, "stop_local_llm") as stop, \
                 patch.object(local_llm_runtime, "local_llm_status", return_value={"contextSize": 65536}), \
                 patch("server.modules.resource_coordinator.acquire_llm_memory"), \
                 patch("server.modules.llama_cpp_runtime.llama_cpp_runtime_status", return_value={"ready": True}), \
                 patch("server.modules.llm_registry.read_llm_registry", return_value={"cards": [
-                    {"modelId": "model", "localMetadata": self.metadata}]}), \
+                    {"modelId": "model", "runtimeId": "llama.cpp-b1-cuda", "localMetadata": self.metadata}]}), \
                 patch("server.modules.llama_cpp_context.available_memory_bytes", return_value=10 * GIB):
             status = local_llm_runtime._load_windows_llm("model", {"backend": "cuda"})
         stop.assert_not_called()

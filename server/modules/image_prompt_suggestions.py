@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from server.app_deps import Any, json, re
+from server.app_deps import Any, Header, json, re
 from server.registry import deps
 from server.modules.json_scanning import iter_json_objects, whole_fence_content
 
@@ -290,8 +290,7 @@ def build_image_prompt(request: deps.ImagePromptSuggestionRequest, converted: di
     return {"imagePrompt": join_groups(groups), "usedLlm": bool(custom), "ignoredCustomFields": ignored, "warnings": warnings}
 
 
-@deps.app.post("/api/characters/image-prompt-suggestion")
-def suggest_character_image_prompt(request: deps.ImagePromptSuggestionApiRequest) -> dict[str, Any]:
+def suggest_character_image_prompt(request: deps.ImagePromptSuggestionApiRequest, cancel_key: str | None = None) -> dict[str, Any]:
     request = deps.ImagePromptSuggestionRequest.model_validate(request.model_dump())
     custom = custom_fields(request)
     if not custom:
@@ -299,8 +298,20 @@ def suggest_character_image_prompt(request: deps.ImagePromptSuggestionApiRequest
     try:
         converted = deps.track_default_llm_usage("画像プロンプト提案", lambda: convert_custom_fields(request, custom))
     except RuntimeError:
+        # A user's cancel must answer 409, not fall back to the plain tags as if the LLM had merely failed.
+        if cancel_key and deps.inline_cancel_requested(cancel_key):
+            raise
         converted = {}
     return build_image_prompt(request, converted)
+
+
+@deps.app.post("/api/characters/image-prompt-suggestion")
+def suggest_character_image_prompt_route(
+    request: deps.ImagePromptSuggestionApiRequest,
+    cancel_key: str | None = Header(default=None, alias="X-SCENA-Cancel-Key"),
+) -> dict[str, Any]:
+    with deps.inline_llm_cancellation(cancel_key):
+        return suggest_character_image_prompt(request, cancel_key)
 
 
 deps.register(__name__, ["build_image_prompt", "convert_custom_fields", "custom_fields", "parse_custom_tags", "suggest_character_image_prompt"])

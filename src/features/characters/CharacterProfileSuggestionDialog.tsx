@@ -1,4 +1,5 @@
 import type { CharactersViewModel } from "./useCharactersViewModel";
+import { useLlmModelDisplayName } from "../shared/llmModelLabel";
 import { FormError } from "../shared/InlineValidation";
 import { DialogFooter, DialogHeader, ModalBackdrop } from "../shared/overlays";
 
@@ -21,10 +22,13 @@ export function CharacterProfileSuggestionDialog({ model }: { model: CharactersV
     suggestCharacterProfile,
     cancelCharacterProfileSuggestion,
   } = model;
+  const modelName = useLlmModelDisplayName(connection);
+  // Every way out (cancel button, backdrop, Escape) stops a running suggestion; none is blocked while it runs.
+  const dismiss = () => (suggestingProfile ? void cancelCharacterProfileSuggestion() : setProfileSuggestionOpen(false));
   return (
     <>
       {profileSuggestionOpen && editing && (
-        <ModalBackdrop onClose={() => setProfileSuggestionOpen(false)} disabled={suggestingProfile}>
+        <ModalBackdrop onClose={dismiss}>
           <form className="modal character-profile-suggestion-modal" onSubmit={(event) => void suggestCharacterProfile(event)}>
             <DialogHeader eyebrow="CAST PROFILE ASSIST" title="AIに設定を作ってもらう" description="表示名が空欄の場合は、生成された愛称の一つを表示名にも適用します。自由メモ、声、参照音声、画像は変更しません。AIが返せなかった項目も現在値のまま残ります。" />
             <div className="dialog-form-fields">
@@ -77,10 +81,10 @@ export function CharacterProfileSuggestionDialog({ model }: { model: CharactersV
                   {profileSuggestionProgress}
                 </p>
               )}
-              <p className="connection-hint">接続先：{connection.model || "設定ページで選択してください"}</p>
+              <p className="connection-hint">接続先：{modelName || "設定ページで選択してください"}</p>
             </div>
             <DialogFooter>
-              <button type="button" className="button-secondary" onClick={() => (suggestingProfile ? void cancelCharacterProfileSuggestion() : setProfileSuggestionOpen(false))}>
+              <button type="button" className="button-secondary" onClick={dismiss}>
                 キャンセル
               </button>
               <button className="button-ai" disabled={suggestingProfile}>

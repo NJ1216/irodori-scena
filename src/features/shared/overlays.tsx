@@ -34,7 +34,7 @@ export function DialogFooter({ children, leading, className = "" }: { children: 
   );
 }
 
-export function ModalBackdrop({ children, onClose, disabled = false, fileDropPolicy = "block" }: { children: ReactNode; onClose: () => void; disabled?: boolean; fileDropPolicy?: "dismiss" | "block" }) {
+export function ModalBackdrop({ children, onClose, disabled = false, fileDropPolicy = "block", className }: { children: ReactNode; onClose: () => void; disabled?: boolean; fileDropPolicy?: "dismiss" | "block"; className?: string }) {
   const layer = useRef<number | null>(null);
   if (layer.current === null) layer.current = nextModalLayer++;
   const layerValue = layer.current;
@@ -57,7 +57,7 @@ export function ModalBackdrop({ children, onClose, disabled = false, fileDropPol
   }, [disabled, layerValue, onClose]);
   return (
     <div
-      className="modal-backdrop"
+      className={className ? `modal-backdrop ${className}` : "modal-backdrop"}
       data-dismiss-disabled={disabled ? "true" : undefined}
       style={{ zIndex: layerValue }}
       onMouseDown={(event) => {

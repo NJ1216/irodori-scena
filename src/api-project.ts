@@ -27,6 +27,7 @@ import type { CandidateGenerationOptions, VoiceDesign } from "./features/charact
 import type { ScriptAssistantJob } from "./features/script/scriptAssistantTypes";
 import { streamApiEvents } from "./api-runtime";
 import { readFileAsBase64, request, sendJson } from "./api-core";
+import { sendCancellableLlm } from "./api-inline-llm";
 type ScriptAssistantApplyPayload = {
   source_signature: string;
   accepted_row_ids: string[];
@@ -138,34 +139,37 @@ export const projectApi = {
     request<StudioProject>(`/api/characters/${characterId}`, {
       method: "DELETE",
     }),
-  suggestTheme: (payload: {
-    theme: string;
-    target_minutes: number;
-    character_ids: string[];
-    cast_settings: Record<
-      string,
-      {
-        emoji_expressions: boolean;
-        tag_expressions?: boolean;
-        sound_tags?: boolean;
-        scope_tags?: boolean;
-        filler_richness: boolean;
-        appearance_priority: "main" | "supporting" | "standard";
-      }
-    >;
-  }) => sendJson<{ theme: string }>("POST", "/api/drafts/theme-suggestion", payload),
-  suggestVoiceDesign: (payload: { keywords: string; character_context?: string; current_selects?: { age?: string; gender?: string; pitch?: string; qualities?: string[]; style?: string } }) =>
-    sendJson<{
+  suggestTheme: (
+    payload: {
+      theme: string;
+      target_minutes: number;
+      character_ids: string[];
+      cast_settings: Record<
+        string,
+        {
+          emoji_expressions: boolean;
+          tag_expressions?: boolean;
+          sound_tags?: boolean;
+          scope_tags?: boolean;
+          filler_richness: boolean;
+          appearance_priority: "main" | "supporting" | "standard";
+        }
+      >;
+    },
+    signal?: AbortSignal,
+  ) => sendCancellableLlm<{ theme: string }>("/api/drafts/theme-suggestion", payload, signal),
+  suggestVoiceDesign: (payload: { keywords: string; character_context?: string; current_selects?: { age?: string; gender?: string; pitch?: string; qualities?: string[]; style?: string } }, signal?: AbortSignal) =>
+    sendCancellableLlm<{
       voiceDesign?: Partial<VoiceDesign> | null;
       baselineText?: string | null;
       emotionTexts: Partial<Record<VoiceDesignEmotion, string>>;
-    }>("POST", "/api/characters/voice-design-suggestion", payload),
+    }>("/api/characters/voice-design-suggestion", payload, signal),
   suggestCharacterProfile: (payload: ProfileSuggestionRequest) => sendJson<ProfileSuggestionResult>("POST", "/api/characters/profile-suggestion", payload),
   startCharacterProfileSuggestion: (payload: ProfileSuggestionRequest) => sendJson<ProfileSuggestionJob>("POST", "/api/characters/profile-suggestion/jobs", payload),
   characterProfileSuggestionJob: (jobId: string) => request<ProfileSuggestionJob>(`/api/characters/profile-suggestion/jobs/${jobId}`),
   cancelCharacterProfileSuggestion: (jobId: string) => request<ProfileSuggestionJob>(`/api/characters/profile-suggestion/jobs/${jobId}/cancel`, { method: "POST" }),
   characterProfileSuggestionEvents: (jobId: string, onEvent: (event: ProgressEvent) => void, options?: { signal?: AbortSignal; lastEventId?: number }) => streamApiEvents(`/api/characters/profile-suggestion/jobs/${jobId}/events`, onEvent, options),
-  suggestCharacterImagePrompt: (payload: ImagePromptSuggestionRequest) => sendJson<{ imagePrompt: string; usedLlm?: boolean; ignoredCustomFields?: string[]; warnings?: string[] }>("POST", "/api/characters/image-prompt-suggestion", payload),
+  suggestCharacterImagePrompt: (payload: ImagePromptSuggestionRequest, signal?: AbortSignal) => sendCancellableLlm<{ imagePrompt: string; usedLlm?: boolean; ignoredCustomFields?: string[]; warnings?: string[] }>("/api/characters/image-prompt-suggestion", payload, signal),
   generateLine: (lineId: string, quality: "turbo" | "fast" | "quality", interruptible = false, seed?: number, historyBaseRevision?: number, historyGroupId?: string) =>
     request<LineGenerationResult>(`/api/lines/${lineId}/generate`, {
       method: "POST",
@@ -238,7 +242,7 @@ export const projectApi = {
   notifyInferenceInteraction: () => request<{ ok: boolean }>("/api/inference/interaction-lease", { method: "POST" }),
   suggestLineInsert: (payload: Record<string, unknown>) => sendJson<{ instruction: string }>("POST", "/api/lines/assistant/suggest", payload),
   generateLineInsert: (payload: Record<string, unknown>) => sendJson<StudioProject>("POST", "/api/lines/assistant/generate", payload),
-  suggestScriptAssistant: (payload: Record<string, unknown>) => sendJson<{ instruction: string }>("POST", "/api/lines/assistant/suggest-v2", payload),
+  suggestScriptAssistant: (payload: Record<string, unknown>, signal?: AbortSignal) => sendCancellableLlm<{ instruction: string }>("/api/lines/assistant/suggest-v2", payload, signal),
   startScriptAssistantJob: (payload: Record<string, unknown>) => sendJson<ScriptAssistantJob>("POST", "/api/lines/assistant/jobs", payload),
   scriptAssistantJob: (jobId: string) => request<ScriptAssistantJob>(`/api/lines/assistant/jobs/${encodeURIComponent(jobId)}`),
   cancelScriptAssistantJob: (jobId: string) => request<ScriptAssistantJob>(`/api/lines/assistant/jobs/${encodeURIComponent(jobId)}/cancel`, { method: "POST" }),

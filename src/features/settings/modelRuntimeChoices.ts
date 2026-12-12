@@ -9,7 +9,9 @@ function installedChoices(card: LlmCard, status: OmlxRuntimeStatus | null) {
   }
   for (const item of status?.installedRuntimes ?? []) {
     if (choices.has(item.id)) continue;
-    choices.set(item.id, { value: item.id, label: `oMLX ${item.omlxVersion} · ${item.state === "ready" ? "導入済み" : "未導入"}`, version: item.omlxVersion, installed: item.state === "ready", verified: false });
+    const verified = !!item.scenaVerified;
+    const label = verified ? "SCENA検証済み" : item.state === "ready" ? "導入済み" : "未導入";
+    choices.set(item.id, { value: item.id, label: `oMLX ${item.omlxVersion} · ${label}`, version: item.omlxVersion, installed: item.state === "ready", verified });
   }
   const current = currentRuntimeChoice(card);
   if (current && !choices.has(current.value)) choices.set(current.value, current);

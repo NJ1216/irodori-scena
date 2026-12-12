@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DraftJob, LlmConnection, StudioProject, TtsProjectSelection, TtsRegistry } from "../../types";
 import type { DraftComposerState } from "../studio/types";
 import { IRODORI_EMOJI_PALETTE } from "../shared/studio-utils";
 import { DraftView } from "./DraftView";
+import { useDraftThemeRun } from "./useDraftThemeRun";
 import { displayedDraftProgress } from "./draftProgress";
 import { api } from "../../api";
 import { ModelCapabilitiesProvider } from "../shared/ModelCapabilitiesProvider";
@@ -65,19 +66,28 @@ const composer: DraftComposerState = {
   },
 };
 
+const testSession = { onReplace: () => () => undefined };
+
+function useTestThemeRun(setState: Dispatch<SetStateAction<DraftComposerState>>) {
+  return useDraftThemeRun({ editSession: testSession, onComposerChange: setState, onNotice: vi.fn(), onBusy: vi.fn() });
+}
+
 function ControlledDraftView({ withCast = false, selected = false, emptyTheme = false }: { withCast?: boolean; selected?: boolean; emptyTheme?: boolean }) {
   const [state, setState] = useState({ ...composer, selectedIds: selected ? ["cast-a"] : [], theme: emptyTheme ? "" : composer.theme });
-  return <DraftView project={withCast ? projectWithCast : project} connection={connection} job={null} busy={null} composer={state} onComposerChange={setState} onStartJob={vi.fn()} onCancelJob={vi.fn(async () => {})} onNotice={vi.fn()} onBusy={vi.fn()} />;
+  const themeRun = useTestThemeRun(setState);
+  return <DraftView project={withCast ? projectWithCast : project} connection={connection} job={null} busy={null} composer={state} onComposerChange={setState} onStartJob={vi.fn()} onCancelJob={vi.fn(async () => {})} onNotice={vi.fn()} themeRun={themeRun} />;
 }
 
 function ConnectionSyncDraftView({ nextConnection }: { nextConnection: LlmConnection }) {
   const [state, setState] = useState({ ...composer, selectedIds: ["cast-a"] });
-  return <DraftView project={projectWithCast} connection={nextConnection} job={null} busy={null} composer={state} onComposerChange={setState} onStartJob={vi.fn()} onCancelJob={vi.fn(async () => {})} onNotice={vi.fn()} onBusy={vi.fn()} />;
+  const themeRun = useTestThemeRun(setState);
+  return <DraftView project={projectWithCast} connection={nextConnection} job={null} busy={null} composer={state} onComposerChange={setState} onStartJob={vi.fn()} onCancelJob={vi.fn(async () => {})} onNotice={vi.fn()} themeRun={themeRun} />;
 }
 
 function TwoCastDraftView() {
   const [state, setState] = useState({ ...composer, selectedIds: ["cast-a", "cast-b"] });
-  return <DraftView project={projectWithTwoCasts} connection={connection} job={null} busy={null} composer={state} onComposerChange={setState} onStartJob={vi.fn()} onCancelJob={vi.fn(async () => {})} onNotice={vi.fn()} onBusy={vi.fn()} />;
+  const themeRun = useTestThemeRun(setState);
+  return <DraftView project={projectWithTwoCasts} connection={connection} job={null} busy={null} composer={state} onComposerChange={setState} onStartJob={vi.fn()} onCancelJob={vi.fn(async () => {})} onNotice={vi.fn()} themeRun={themeRun} />;
 }
 
 describe("draft progress", () => {
@@ -124,7 +134,7 @@ describe("DraftView", () => {
     });
     await user.click(screen.getByRole("button", { name: /アイディアを広げる/ }));
 
-    await waitFor(() => expect(suggestion).toHaveBeenCalledWith(expect.objectContaining({ theme: "テスト用のテーマです。", target_minutes: 10 })));
+    await waitFor(() => expect(suggestion).toHaveBeenCalledWith(expect.objectContaining({ theme: "テスト用のテーマです。", target_minutes: 10 }), expect.any(AbortSignal)));
     suggestion.mockRestore();
   });
 
@@ -135,7 +145,7 @@ describe("DraftView", () => {
 
     await user.click(screen.getByRole("button", { name: /おまかせ台本/ }));
 
-    await waitFor(() => expect(suggestion).toHaveBeenCalledWith(expect.objectContaining({ theme: "", target_minutes: 3 })));
+    await waitFor(() => expect(suggestion).toHaveBeenCalledWith(expect.objectContaining({ theme: "", target_minutes: 3 }), expect.any(AbortSignal)));
     expect(screen.getByRole("textbox", { name: "テーマ／状況" })).toHaveValue("ランダムなテーマ");
     suggestion.mockRestore();
   });
@@ -273,16 +283,15 @@ describe("DraftView expression control", () => {
     const start = vi.spyOn(api, "startAiJob").mockResolvedValue({} as DraftJob);
     renderWithModel("tags");
     const tagSwitch = screen.getByRole("checkbox", { name: "あかり：表情タグを使う" });
-    expect(tagSwitch).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "あかり：音タグを使う" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "あかり：範囲タグを使う" })).not.toBeChecked();
+    expect(tagSwitch).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "あかり：音タグを使う" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "あかり：範囲タグを使う" })).toBeChecked();
     const rowOrder = screen.getAllByRole("rowheader").map((row) => row.textContent);
     expect(rowOrder.slice(0, 3)).toEqual(["表情タグを使う", "音タグを使う", "範囲タグを使う"]);
     expect(screen.queryByRole("checkbox", { name: "あかり：表情EMOJIを使う" })).not.toBeInTheDocument();
     expect(screen.queryByText(/表情付けに利用する絵文字/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "全許可" })).not.toBeInTheDocument();
-    await user.click(tagSwitch);
-    await user.click(screen.getByRole("checkbox", { name: "あかり：範囲タグを使う" }));
+    await user.click(screen.getByRole("checkbox", { name: "あかり：音タグを使う" }));
     await user.click(screen.getByRole("button", { name: /台本案を生成する/ }));
     await waitFor(() => expect(start).toHaveBeenCalled());
     expect(start.mock.calls[0][0]).toMatchObject({ cast_settings: { "cast-a": { tag_expressions: true, sound_tags: false, scope_tags: true, emoji_expressions: false } } });
@@ -302,5 +311,44 @@ describe("DraftView expression control", () => {
     act(() => withControl("emoji"));
     expect(screen.getByRole("checkbox", { name: "あかり：表情EMOJIを使う" })).toBeInTheDocument();
     expect(screen.getByText("表情付けに利用する絵文字（45/45）")).toBeInTheDocument();
+  });
+});
+
+describe("DraftView theme running indicator", () => {
+  it("shows the running theme request, keeps the field read-only, and a cancel leaves the field unchanged", async () => {
+    const user = userEvent.setup();
+    let signal: AbortSignal | undefined;
+    const suggestion = vi.spyOn(api, "suggestTheme").mockImplementation((_payload, given) => {
+      signal = given;
+      return new Promise((_resolve, reject) => given?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+    });
+    render(<ControlledDraftView withCast selected />);
+    const field = screen.getByRole("textbox", { name: "テーマ／状況" });
+
+    await user.click(screen.getByRole("button", { name: /アイディアを広げる/ }));
+    // Cancel is armed half a second after the start.
+    const running = await screen.findByRole("button", { name: "アイディアを広げる: 考え中。押すと中止します" }, { timeout: 2_000 });
+    expect(field).toHaveAttribute("readonly");
+    expect(field.parentElement).toHaveClass("is-ai-busy");
+    expect(screen.getByRole("button", { name: /おまかせ台本/ })).toBeDisabled();
+
+    await user.click(running);
+    await waitFor(() => expect(field).not.toHaveAttribute("readonly"));
+    expect(signal?.aborted).toBe(true);
+    expect(field).toHaveValue("テスト用のテーマです。");
+    expect(field.parentElement).not.toHaveClass("is-ai-landed");
+    expect(screen.getByRole("button", { name: /アイディアを広げる/ })).toBeEnabled();
+    suggestion.mockRestore();
+  });
+
+  it("highlights the theme field when the suggested theme lands", async () => {
+    const user = userEvent.setup();
+    const suggestion = vi.spyOn(api, "suggestTheme").mockResolvedValue({ theme: "広げたテーマ" });
+    render(<ControlledDraftView withCast selected />);
+    await user.click(screen.getByRole("button", { name: /アイディアを広げる/ }));
+    const field = screen.getByRole("textbox", { name: "テーマ／状況" });
+    await waitFor(() => expect(field).toHaveValue("広げたテーマ"));
+    expect(field.parentElement).toHaveClass("is-ai-landed");
+    suggestion.mockRestore();
   });
 });

@@ -69,7 +69,8 @@ def track_default_llm_usage(feature: str, operation: Callable[[], T]) -> T:
         try:
             result = operation()
         except Exception as error:
-            if card_id:
+            # A run the user stopped is not a failure of the card.
+            if card_id and not (isinstance(error, deps.GenerationCancelled) or deps._cancel_requested(None)):
                 summary = f"{error.status_code} {type(error).__name__}" if isinstance(error, HTTPException) else type(error).__name__
                 record_llm_usage(str(card_id), feature, False, summary)
             raise

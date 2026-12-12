@@ -13,7 +13,7 @@ test("the three AI screens show the tag wording and no emoji allowlist on a v5 m
   for (const label of ["表情タグ", "音タグ", "範囲タグ"]) await expect(direction.getByRole("button", { name: `${label}：追加。クリックで切り替え` })).toBeVisible();
   await expect(direction.getByRole("heading", { name: /キャストごとのタグ/ })).toBeVisible();
   const group = direction.getByRole("group", { name: "キャストごとのタグ" });
-  await expect(group.getByRole("checkbox").first()).not.toBeChecked();
+  await expect(group.getByRole("checkbox").first()).toBeChecked();
   await expect(direction.getByText("許可する表情EMOJI")).toHaveCount(0);
   await expect(direction.getByRole("button", { name: "全許可" })).toHaveCount(0);
   await expect(direction.getByRole("button", { name: "AI演出を反映" })).toBeEnabled();

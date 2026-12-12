@@ -2,7 +2,7 @@ import { api } from "../../api";
 import type { DraftJob } from "../../types";
 import { DraftGenerationDialog } from "../draft/DraftStatus";
 
-export function AiDirectionProgressDialog({ job, running, setJob, onClose }: { job: DraftJob; running: boolean; setJob: (job: DraftJob) => void; onClose: () => void }) {
+export function AiDirectionProgressDialog({ job, running, setJob, onClose }: { job: DraftJob; running: boolean; setJob: (job: DraftJob | null) => void; onClose: () => void }) {
   return (
     <DraftGenerationDialog
       job={job}
@@ -27,6 +27,8 @@ export function AiDirectionProgressDialog({ job, running, setJob, onClose }: { j
       cancelLabel="AI演出をキャンセル"
       actionLabel={running ? undefined : "閉じる"}
       onAction={running ? undefined : onClose}
+      // While running the cancel button is not one OverlayDismissal knows; once finished its 閉じる button handles Escape/backdrop, so a second route would close twice.
+      onDismiss={running ? onClose : undefined}
     />
   );
 }

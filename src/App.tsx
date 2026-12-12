@@ -13,7 +13,7 @@ export default function App() {
     <Suspense
       fallback={
         <main className="boot">
-          <div className="boot-card">🌸 読み込んでいます…</div>
+          <div className="boot-card">読み込んでいます…</div>
         </main>
       }
     >

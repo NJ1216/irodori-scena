@@ -12,13 +12,17 @@ SPEC.loader.exec_module(MODULE)
 
 
 class RuntimeBundleAuditTests(unittest.TestCase):
-    def test_external_runtime_pins_non_pypi_forks_to_commits(self) -> None:
+    def test_external_runtime_pins_every_package_exactly(self) -> None:
         requirements = (Path(__file__).parents[1] / "tools" / "omlx-runtime-requirements.txt").read_text()
-        self.assertIn(
-            "dflash-mlx @ git+https://github.com/jundot/dflash-mlx.git@b7f625504a733216d9e06caa3f7847a048241d94",
-            requirements,
-        )
-        self.assertNotIn("dflash-mlx==", requirements)
+        lines = [line for line in requirements.splitlines() if line and not line.startswith("#")]
+        git_pins = {line.split(" @ ")[0]: line for line in lines if " @ " in line}
+        self.assertEqual({"omlx", "mlx-lm", "mlx-vlm", "mlx-audio"}, set(git_pins))
+        for line in git_pins.values():
+            self.assertRegex(line, r"^[\w-]+ @ git\+https://github\.com/[\w.-]+/[\w.-]+\.git@[0-9a-f]{40}$")
+        self.assertTrue(all("==" in line for line in lines if " @ " not in line))
+        self.assertIn("omlx @ git+https://github.com/jundot/omlx.git@318f6c65e1ba74772233e67b0c0e1b094f5ba96c", lines)
+        self.assertNotIn("dflash-mlx", requirements)
+        self.assertNotIn("torch", requirements.replace("apache-tvm-ffi", ""))
 
     def test_reports_large_duplicate_content(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

@@ -17,7 +17,7 @@ def _selection(item: dict) -> dict:
 
 class CatalogCapabilityTests(unittest.TestCase):
     def test_every_model_spec_exposes_capability_fields(self) -> None:
-        self.assertEqual(len(CAPABILITY_KEYS), 13)
+        self.assertEqual(len(CAPABILITY_KEYS), 14)
         for item in tts_catalog()["models"]:
             for key in CAPABILITY_KEYS:
                 self.assertIn(key, item, f"{item['id']} lacks {key}")

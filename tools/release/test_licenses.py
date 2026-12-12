@@ -36,10 +36,10 @@ class LicenseTest(unittest.TestCase):
             self.assertEqual((inventory[identity]["license"], inventory[identity]["status"]), ("mit", "collected"))
         mlx = [identity for identity in entries if identity.startswith("download:mlx-community/") or identity.startswith("download:mlx-audio@") or identity == "download:pypi:mlx-audio@0.5.0"]
         for identity in ("download:Aratako/Irodori-TTS@89f9d8fbd4d51ea019867ee1197725ede1df13c5", "download:Aratako/Irodori-TTS@2cb61fbec0594815809cb59ed01487b1c7157060",
-                         "download:google/gemma-4-31B-it-assistant@627c5ec1458b9086b841a91e0512fd31fd2fbbf1", "download:ggml-org/llama.cpp@b10647", "download:cudart-llama-bin-win-cuda-12.4-x64@b10647", "download:llvm-openmp-bundled-in-llama-cpp-windows@b10647",
+                         "download:google/gemma-4-31B-it-assistant@627c5ec1458b9086b841a91e0512fd31fd2fbbf1", "download:ggml-org/llama.cpp@b13171", "download:cudart-llama-bin-win-cuda-12.4-x64@b13171", "download:llvm-openmp-bundled-in-llama-cpp-windows@b13171",
                          "download:DanielSWolf/rhubarb-lip-sync@9b9573cd21b253c9ba58739bbd1aa0b50b991bff"):
             self.assertEqual(inventory[identity]["status"], "collected")
-        self.assertEqual(len(mlx), 15)
+        self.assertEqual(len(mlx), 16)
         self.assertEqual(inventory["download:sony/silentcipher@a1c4d021905e0dc5b24be5f68db5fc4dba410ee1"]["status"], "collected")
         for identity in mlx:
             self.assertEqual(inventory[identity]["status"], "collected")

@@ -4,14 +4,6 @@ from server.app_deps import difflib, math, re, unicodedata, Any
 from server.registry import deps
 
 
-def normalize_line_speech_rate(value: Any, default: float) -> float:
-    try:
-        rate = float(value)
-    except (TypeError, ValueError):
-        rate = default
-    return round(max(deps.LINE_SPEECH_RATE_MIN, min(deps.LINE_SPEECH_RATE_MAX, rate)), 2)
-
-
 def has_excessive_draft_repetition(scenes: list[dict[str, Any]]) -> bool:
     """Reject one long filler loop without penalising ordinary dramatic pauses.
 
@@ -176,7 +168,6 @@ deps.register(
         "draft_dialogue_signature",
         "has_excessive_draft_repetition",
         "is_repeated_draft_dialogue",
-        "normalize_line_speech_rate",
         "remove_repeated_draft_dialogue",
         "remove_repeated_draft_blocks",
         "resequence_draft_dialogue",

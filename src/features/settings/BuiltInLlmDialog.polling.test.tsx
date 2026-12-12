@@ -37,13 +37,17 @@ async function startDownload(added: () => Promise<void>) {
 
 it("keeps polling after one failed status request and finishes the addition", async () => {
   const added = vi.fn().mockResolvedValue(undefined);
-  const poll = vi.spyOn(api, "huggingFaceDownload").mockResolvedValueOnce({ id: "download", state: "downloading", downloadedBytes: 1, totalBytes: 24 }).mockRejectedValueOnce(new ApiConnectionError("接続できません")).mockResolvedValue({ id: "download", state: "complete", downloadedBytes: 24, totalBytes: 24 });
+  const poll = vi
+    .spyOn(api, "huggingFaceDownload")
+    .mockResolvedValueOnce({ id: "download", state: "downloading", downloadedBytes: 1, totalBytes: 24 })
+    .mockRejectedValueOnce(new ApiConnectionError("接続できません"))
+    .mockResolvedValue({ id: "download", state: "complete", downloadedBytes: 24, totalBytes: 24, cardId: "card-new" });
   await startDownload(added);
   await act(async () => {
     await vi.advanceTimersByTimeAsync(3000);
   });
   expect(poll.mock.calls.length).toBeGreaterThanOrEqual(3);
-  expect(added).toHaveBeenCalledExactlyOnceWith("Test model");
+  expect(added).toHaveBeenCalledExactlyOnceWith("Test model", "card-new");
 });
 
 it("stops polling when the dialog is closed", async () => {

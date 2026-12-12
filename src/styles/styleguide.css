@@ -571,3 +571,29 @@
 .styleguide-static-bubble {
   position: static;
 }
+.styleguide-ai-activity-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.styleguide-ai-activity {
+  display: grid;
+  gap: var(--scena-space-3);
+}
+.styleguide-ai-activity-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--scena-space-2);
+}
+.styleguide-ai-activity-state {
+  min-width: 6em;
+  color: var(--scena-text-muted);
+  font-size: var(--type-small-size);
+}
+.styleguide-ai-activity-dictionary {
+  position: static;
+}
+.styleguide-ai-activity textarea {
+  width: 100%;
+  min-height: 72px;
+  box-sizing: border-box;
+}

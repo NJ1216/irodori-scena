@@ -25,6 +25,19 @@ def archive(files: dict[str, bytes]) -> bytes:
 
 
 class LlamaCppRuntimeTests(unittest.TestCase):
+    def test_shipped_catalog_pins_one_release_by_hash(self):
+        spec = runtime._manifest()
+        version = spec["version"]
+        self.assertRegex(version, r"^b\d+$")
+        artifacts = [item for backend in ("cpu", "cuda") for item in spec["backends"][backend]["artifacts"]]
+        for item in [*artifacts, spec["license"]]:
+            self.assertIn(f"/{version}/", item["url"])
+            self.assertRegex(item["sha256"], r"^[0-9a-f]{64}$")
+        names = [item["url"].rsplit("/", 1)[1] for item in artifacts]
+        self.assertEqual(names, [f"llama-{version}-bin-win-cpu-x64.zip", f"llama-{version}-bin-win-cuda-12.4-x64.zip",
+                                 "cudart-llama-bin-win-cuda-12.4-x64.zip"])
+        self.assertEqual(spec["required"], ["llama-server.exe", "LICENSE"])
+
     def test_binary_archive_without_license_fetches_pinned_license(self):
         for valid in (True, False):
             with self.subTest(valid=valid), tempfile.TemporaryDirectory() as directory:

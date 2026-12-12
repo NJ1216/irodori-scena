@@ -34,7 +34,7 @@ export function AiDirectionDialog({ project, projectSession, connection, onClose
   const form = useAiDirectionForm({ project, projectSession, onClose, onComplete, onNotice });
   const { lines, selected, running, job } = form;
   if (!lines.length) return <EmptyDirectionDialog onClose={onClose} />;
-  if (job) return <AiDirectionProgressDialog job={job} running={running} setJob={form.setJob} onClose={onClose} />;
+  if (job) return <AiDirectionProgressDialog job={job} running={running} setJob={form.setJob} onClose={form.dismiss} />;
   return (
     <ModalBackdrop onClose={running ? () => {} : onClose} disabled={Boolean(running)}>
       <section className="modal ai-direction-dialog" role="dialog" aria-modal="true" aria-label="AI演出">

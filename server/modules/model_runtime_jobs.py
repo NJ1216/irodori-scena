@@ -83,9 +83,10 @@ def model_runtime_status(card: dict[str, Any]) -> dict[str, Any]:
     if sys.platform == "win32":
         metadata = card.get("localMetadata") or {}
         backend = str(metadata.get("backend") or deps.selected_backend())
-        status = deps.llama_cpp_runtime_status(backend)
+        status = deps.llama_cpp_runtime_status(backend, deps.card_runtime_version(card.get("runtimeId"), backend))
         return {"state": "ready" if status["ready"] else "missing", "runtimeId": card.get("runtimeId"),
-                "version": status["version"], "recommended": backend == deps.recommended_backend(),
+                "version": status["version"],
+                "recommended": backend == deps.recommended_backend() and status["version"] == status.get("recommendedVersion", status["version"]),
                 "modelDownloadRequired": _model_download_required(card),
                 "job": dict(JOBS[card["id"]]) if card["id"] in JOBS else None}
     job = JOBS.get(card["id"])
@@ -164,14 +165,19 @@ def _ensure(job: dict[str, Any], cancel: threading.Event) -> None:
         _check_cancel(cancel)
         if sys.platform == "win32":
             metadata = deps.resolve_llm_card(job["cardId"]).get("localMetadata") or {}
-            status = deps.llama_cpp_runtime_status(metadata.get("backend"))
+            backend = str(metadata.get("backend") or deps.selected_backend())
+            version = deps.card_runtime_version(job["runtimeId"], backend)
+            status = deps.llama_cpp_runtime_status(backend, version)
             if not status["ready"]:
-                deps.install_llama_cpp_runtime(status["backend"])
+                deps.install_llama_cpp_runtime(backend, version)
             while True:
-                status = deps.llama_cpp_runtime_status(status["backend"])
+                status = deps.llama_cpp_runtime_status(backend, version)
                 if status["ready"]:
                     return
                 state = status["job"].get("state")
+                if state == "complete":  # another version or backend finished; this one is still missing
+                    deps.install_llama_cpp_runtime(backend, version)
+                    continue
                 if state in {"failed", "cancelled"}:
                     raise RuntimeError(status["job"].get("error") or "llama.cppの準備に失敗しました。")
                 _update(job, state="preparing", message="llama.cppを準備しています…")
@@ -300,6 +306,15 @@ def _run(job: dict[str, Any], cancel: threading.Event) -> None:
         _update(job, state="failed", errorCategory=category, message=message)
 
 
+def _windows_runtime_id(selected: dict[str, Any], runtime_id: str) -> str:
+    """Keep the card's llama.cpp version; only a version this app can no longer obtain moves to the recommendation."""
+    backend = str((selected.get("localMetadata") or {}).get("backend") or deps.selected_backend())
+    version = deps.card_runtime_version(runtime_id, backend)
+    if deps.llama_cpp_runtime_status(backend, version)["ready"] or deps.llama_cpp_version_known(version):
+        return f"llama.cpp-{version}-{backend}"
+    return deps.recommended_runtime_id(backend)
+
+
 @serialized
 def start_model_runtime(card_id: str, runtime_id: str | None = None, tag: str | None = None, *, automatic: bool = False) -> dict[str, Any]:
     _restore()
@@ -319,6 +334,8 @@ def start_model_runtime(card_id: str, runtime_id: str | None = None, tag: str | 
         runtime_id = environments.release_runtime_id(tag, commit)
         del release
     runtime_id = runtime_id or selected["runtimeId"]
+    if sys.platform == "win32":
+        runtime_id = _windows_runtime_id(selected, runtime_id)
     if sys.platform != "win32" and not tag and runtime_id != recommended_id() and not runtime_item(runtime_id):
         saved = next((x for x in environments._registry()["runtimes"] if x["id"] == runtime_id), None)
         if not saved or not saved.get("installSpec"):

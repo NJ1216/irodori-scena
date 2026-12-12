@@ -88,7 +88,7 @@ function useHfSearch(blocked: React.RefObject<boolean>) {
   return { query, setQuery, models, selected, setSelected, maxSizeGb, setMaxSizeGb, order, setOrder, tags, visible, tagGroups, searching, completed, message, setMessage, search, queue, toggleTag };
 }
 
-function useHfDownload(search: ReturnType<typeof useHfSearch>, route: string, onAdded: (name: string) => Promise<void>) {
+function useHfDownload(search: ReturnType<typeof useHfSearch>, route: string, onAdded: (name: string, cardId?: string) => Promise<void>) {
   const [starting, setStarting] = useState(false);
   const [status, setStatus] = useState<Download | null>(null);
   const [speed, setSpeed] = useState(0);
@@ -144,7 +144,7 @@ function useHfDownload(search: ReturnType<typeof useHfSearch>, route: string, on
       stopTracking();
       if (additionState(next) !== "complete") return search.setMessage(additionError(next));
       try {
-        await onAdded(tracked!.displayName);
+        await onAdded(tracked!.displayName, next.cardId);
       } catch (error) {
         search.setMessage(errorMessage(error));
       }
@@ -203,7 +203,7 @@ function useHfDownload(search: ReturnType<typeof useHfSearch>, route: string, on
   return { ...selection, starting, status, speed, token, setToken, needsToken, setNeedsToken, download, start, cancel };
 }
 
-function useLocalModels(onAdded: (name: string) => Promise<void>, setMessage: (value: string) => void) {
+function useLocalModels(onAdded: (name: string, cardId?: string) => Promise<void>, setMessage: (value: string) => void) {
   const [models, setModels] = useState<LocalModel[]>([]);
   const [selected, setSelected] = useState("");
   const [registering, setRegistering] = useState(false);
@@ -223,8 +223,8 @@ function useLocalModels(onAdded: (name: string) => Promise<void>, setMessage: (v
     if (!model) return;
     setRegistering(true);
     try {
-      await api.registerExternalLlmModel(model.path);
-      await onAdded(model.displayName);
+      const result = await api.registerExternalLlmModel(model.path);
+      await onAdded(model.displayName, result.card.id);
     } catch (error) {
       setMessage(`登録できませんでした: ${errorMessage(error)}`);
     } finally {
@@ -234,7 +234,7 @@ function useLocalModels(onAdded: (name: string) => Promise<void>, setMessage: (v
   return { models, selected, setSelected, registering, choose, register };
 }
 
-export function useBuiltInLlmDialogModel(onAdded: (name: string) => Promise<void>) {
+export function useBuiltInLlmDialogModel(onAdded: (name: string, cardId?: string) => Promise<void>) {
   const [route, setRoute] = useState<"start" | "hf" | "local">("start");
   const blocked = useRef(false);
   const search = useHfSearch(blocked);

@@ -48,7 +48,7 @@ def _non_stream_response_content(
 ) -> tuple[str, int | None]:
     response_payload = json.loads(response.read().decode("utf-8"))
     deps.DRAFT_LLM_THREAD_CONTEXT.provider_usage = extract_usage_metrics(response_payload)
-    if should_cancel and should_cancel():
+    if deps._cancel_requested(should_cancel):
         raise deps.GenerationCancelled("台本生成をキャンセルしました。")
     choice = response_payload["choices"][0]
     message = choice["message"]

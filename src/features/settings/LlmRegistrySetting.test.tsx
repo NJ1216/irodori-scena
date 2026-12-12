@@ -8,6 +8,13 @@ import { modelRegistryCache } from "../shared/modelRegistryCache";
 
 vi.mock("./OmlxRuntimeSetting", () => ({ OmlxRuntimeSetting: () => null }));
 vi.mock("./LlamaCppRuntimeSetting", () => ({ LlamaCppRuntimeSetting: () => null }));
+vi.mock("./BuiltInLlmDialog", () => ({
+  BuiltInLlmDialog: ({ onAdded }: { onAdded: (name: string, cardId?: string) => Promise<void> }) => (
+    <button type="button" onClick={() => void onAdded("Gemma 4 31B", "local-card")}>
+      stub-finish-addition
+    </button>
+  ),
+}));
 const registry = {
   version: 3,
   defaultCardId: null,
@@ -48,6 +55,26 @@ it("reflects the newly added default model without a separate selection request"
     expect(add).toHaveBeenCalledWith(expect.objectContaining({ provider: "ollama", modelId: "new-model" }));
     expect(select).not.toHaveBeenCalled();
     expect((changed.mock.lastCall?.[0] as CustomEvent).detail.defaultCardId).toBe(card.id);
+  } finally {
+    window.removeEventListener("scena-llm-registry", changed);
+  }
+});
+
+it("selects a built-in model as soon as it is added, without an added-notice line", async () => {
+  const local = { id: "local-card", endpointId: "ollama", modelId: "local", displayName: "Gemma 4 31B", source: "managed", settings: {} } as LlmRegistry["cards"][number];
+  const withLocal = { ...registry, defaultCardId: "gemma", cards: [...registry.cards, local] };
+  vi.spyOn(api, "llmRegistry").mockResolvedValue(withLocal);
+  const select = vi.spyOn(api, "setDefaultLlmCard").mockResolvedValue({ ...withLocal, defaultCardId: "local-card" });
+  const changed = vi.fn();
+  window.addEventListener("scena-llm-registry", changed);
+  try {
+    render(<LlmRegistrySetting />);
+    fireEvent.click(await screen.findByRole("button", { name: /Gemma/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /SCENA内蔵LLMにモデルを追加/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "stub-finish-addition" }));
+    await waitFor(() => expect(select).toHaveBeenCalledExactlyOnceWith("local-card"));
+    await waitFor(() => expect((changed.mock.lastCall?.[0] as CustomEvent).detail.defaultCardId).toBe("local-card"));
+    expect(screen.queryByText(/を追加しました。/)).not.toBeInTheDocument();
   } finally {
     window.removeEventListener("scena-llm-registry", changed);
   }

@@ -22,6 +22,7 @@ from server.modules.draft_packet_budget import duration_character_target
 from server.modules.llm_token_ratio import DEFAULT_TOKENS_PER_CHARACTER, prompt_characters, tokens_per_character
 from server.modules.local_context_capacity import DIRECTION_JOB_CONTEXT, call_need, draft_job_need
 from server.modules.omlx_hot_cache import omlx_context_ceiling
+from server.modules.context_limit_messages import context_limit_message, memory_is_binding
 from server.modules.ollama_context import (
     is_ollama_cloud_model,
     ollama_draft_profile,
@@ -128,7 +129,9 @@ def select_call_context(
     profile["predictedCalls"] = 1
     profile["estimatedResentTokens"] = 0
     if profile.get("contextCeiling") is not None and selected is None:
-        raise RuntimeError("LLM要求が利用可能なContext上限へ収まりません。入力または応答上限を短くしてください。")
+        raise RuntimeError(context_limit_message(
+            "LLM要求が利用可能なContext上限へ収まりません。入力または応答上限を短くしてください。",
+            memory_limited=profile.get("memoryLimited") is True))
     return profile
 
 
@@ -187,9 +190,9 @@ def prepare_draft_llm_call(
         tiers = [ceiling]
     fitting = [tier for tier in tiers if tier >= context_required(input_tokens)]
     if not fitting:
-        raise RuntimeError(
-            "LLM要求の固定必須情報が利用可能なContext上限へ収まりません。互換性のあるモデルを選択してください。"
-        )
+        raise RuntimeError(context_limit_message(
+            "LLM要求の固定必須情報が利用可能なContext上限へ収まりません。互換性のあるモデルを選択してください。",
+            memory_limited=profile.get("memoryLimited") is True))
     pinned = profile.get("dialogueContext") if feature == "draft-dialogue" else None
     current = profile.get("effectiveContext")
     preserve_current = not feature.startswith("draft-") and feature != "direction"
@@ -304,12 +307,14 @@ def _local_profile(
     ceiling = (
         min([requested, *known_limits]) if known_limits else (requested if logical.provider == "scena-local" else 4096)
     )
+    memory_limited = memory_is_binding(machine_limit, *known_limits)
     planned = deps.select_draft_job_context(
         ceiling=ceiling,
         prompt_tokens=prompt_estimate,
         target_characters=target_characters,
         minimize_calls=adaptive_long_form,
         dynamic_output=adaptive_long_form,
+        memory_limited=memory_limited,
     )
     reasons = [
         reason
@@ -335,6 +340,7 @@ def _local_profile(
         "detectedMemoryGiB": memory_gib,
         "hardwareName": hardware_name,
         "adaptiveLongForm": adaptive_long_form,
+        "memoryLimited": memory_limited,
         **planned,
     }
 

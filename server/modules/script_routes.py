@@ -6,12 +6,14 @@ from server.app_deps import secrets, time, Path, Any, Callable, HTTPException
 from server.registry import deps
 from server.modules.annotation_filter import text_for_model
 from server.modules.base_delivery import checked_base_delivery, with_base_delivery
-from server.modules.line_synthesis_inputs import line_speech_timing, line_spoken_text
+from server.modules.line_synthesis_inputs import line_speech_timing, line_spoken_text, synthesis_is_v5
 from server.modules.line_cfg_resolution import resolve_effective_cfg, sampling_project_settings as forwarded_project_settings
 from server.modules.lora_reference import generation_lora
 from server.modules.lora_mix import generation_mix
 from server.modules.line_insertion import _add_cue_member_locked, _insert_line_locked
 from server.modules.take_restoration import validate_take_execution, validate_take_runtime
+from server.modules.take_tail_diagnostic import record_v5_take_details
+from server.modules.v5_take_recovery import recover_cut_tail
 
 
 @deps.app.delete("/api/scenes/{scene_id}/lines/{line_id}")
@@ -142,26 +144,24 @@ def create_line_take(
     sampling_project_settings = forwarded_project_settings(capabilities, project_settings)
     expression_control = str(capabilities.get("expressionControl") or "emoji")
     base_delivery = restore_take.get("baseDelivery") if restore_take is not None else line.get("baseDelivery")
+    model_text = with_base_delivery(text_for_model(rendered_text, expression_control), base_delivery, expression_control)
+    v5 = synthesis_is_v5()
+    generation_settings = {**sampling_project_settings, "steps": effective_steps, **effective_cfg,
+                           "speechRate": speech_rate, "targetDurationSeconds": target_duration}
+    caption = str(restore_take.get("stageDirection", line.get("stageDirection", "")) if restore_take else line.get("stageDirection", "")).strip() or None
+
+    def synthesize(path: Path, v5_duration_scale: float | None = None) -> None:
+        settings = generation_settings if v5_duration_scale is None else {**generation_settings, "v5DurationScale": v5_duration_scale}
+        deps.run_irodori(text=model_text, caption=caption, output=path, seed=seed, ref_wav=reference, quality=quality,
+                         generation_settings=settings, should_cancel=should_cancel, lora_adapter=lora_adapter)
+
+    tail: dict[str, Any] = {}
     try:
-        deps.run_irodori(
-            text=with_base_delivery(text_for_model(rendered_text, expression_control), base_delivery, expression_control),
-            caption=str(restore_take.get("stageDirection", line.get("stageDirection", "")) if restore_take else line.get("stageDirection", "")).strip() or None,
-            output=render_output,
-            seed=seed,
-            ref_wav=reference,
-            quality=quality,
-            generation_settings={
-                **sampling_project_settings,
-                "steps": effective_steps,
-                **effective_cfg,
-                "speechRate": speech_rate,
-                "targetDurationSeconds": target_duration,
-            },
-            should_cancel=should_cancel,
-            lora_adapter=lora_adapter,
-        )
+        synthesize(render_output)
         if restore_take is not None:
             validate_take_execution(restore_take.get("ttsConfiguration") or {}, deps.last_inference_execution())
+        if v5:
+            tail = recover_cut_tail(render_output, synthesize)
         duration_seconds = round(deps.validate_take_wav(render_output), 2)
         render_output.replace(output)
     except Exception:
@@ -192,6 +192,8 @@ def create_line_take(
         take["baseDelivery"] = sent_base_delivery
     if target_duration is not None:
         take["targetDurationSeconds"] = target_duration
+    if v5:
+        record_v5_take_details(take, model_text, speech_rate, target_duration, tail)
     selection = project.get("ttsSelection")
     if isinstance(selection, dict):
         execution = deps.last_inference_execution()

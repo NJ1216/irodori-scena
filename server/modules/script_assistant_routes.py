@@ -7,8 +7,16 @@ from server.registry import deps
 
 
 @deps.app.post("/api/lines/assistant/suggest-v2")
-def suggest_script_assistant_instruction(request: deps.ScriptAssistantApiRequest) -> dict[str, str]:
+def suggest_script_assistant_instruction(
+    request: deps.ScriptAssistantApiRequest,
+    cancel_key: str | None = Header(default=None, alias="X-SCENA-Cancel-Key"),
+) -> dict[str, str]:
     internal = with_expression_control(deps.ScriptAssistantRequest.model_validate(request.model_dump()))
+    with deps.inline_llm_cancellation(cancel_key):
+        return _suggest_instruction(internal)
+
+
+def _suggest_instruction(internal: deps.ScriptAssistantRequest) -> dict[str, str]:
     random_idea = not internal.instruction.strip()
     project = deps.read_project()
     groups = deps.prepare_script_assistant_groups(project, internal)

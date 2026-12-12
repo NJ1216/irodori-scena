@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, HISTORY_APPLIED_EVENT } from "../../api";
 import type { Character, PronunciationDictionaryChangeResult, PronunciationDictionaryEntry } from "../../types";
 import { useDictionaryScopeChanges } from "./useDictionaryScopeChanges";
+import { forgetSuggestedReading, takePendingAffectedLines } from "./dictionarySuggestionRun";
 import { useDictionarySuggestions } from "./useDictionarySuggestions";
 import { errorMessage } from "../../api-failure";
 
@@ -36,6 +37,26 @@ function useReloadAfterCastChange(characters: Character[], loaded: boolean, load
   }, [revision]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+/** The dictionary of the project that was open before is not shown for the next one. */
+export function clearCachedDictionaryEntries() {
+  cachedEntries = null;
+}
+
+/**
+ * A 読みを推測 run started on an earlier visit writes the shared cache when it ends; a page opened since picks up the
+ * entries and the regeneration offer it left. After a project change the cache is empty, so the page loads afresh.
+ */
+function useSyncCachedEntries(finishedRuns: number, page: { lineExists?: (lineId: string) => boolean; loaded: boolean; load: () => Promise<void>; setEntries: (entries: PronunciationDictionaryEntry[]) => void; offerRegeneration: (lineIds: string[]) => void }) {
+  const { lineExists, loaded, load, setEntries, offerRegeneration } = page;
+  useEffect(() => {
+    if (cachedEntries) setEntries(cachedEntries);
+    else if (loaded) void load();
+    // Lines deleted since the run ended cannot be regenerated; an offer with none left is not shown at all.
+    const affected = takePendingAffectedLines().filter((id) => lineExists?.(id) ?? true);
+    if (affected.length) offerRegeneration(affected);
+  }, [finishedRuns]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function useDictionaryMutationQueue(setBusy: (busy: boolean) => void) {
   const mutationQueue = useRef<Promise<void>>(Promise.resolve());
   const queuedChanges = useRef(0);
@@ -57,7 +78,7 @@ function useDictionaryMutationQueue(setBusy: (busy: boolean) => void) {
   return queueMutation;
 }
 
-export function usePronunciationDictionary(characters: Character[], onNotice: (message: string) => void) {
+export function usePronunciationDictionary(characters: Character[], onNotice: (message: string) => void, lineExists?: (lineId: string) => boolean) {
   const [entries, setEntries] = useState<PronunciationDictionaryEntry[]>(() => cachedEntries ?? []);
   const [loaded, setLoaded] = useState(cachedEntries !== null);
   const [suggestReadings, setSuggestReadings] = useState(cachedSuggestReadings);
@@ -65,7 +86,6 @@ export function usePronunciationDictionary(characters: Character[], onNotice: (m
   const [scopeBusy, setScopeBusy] = useState(false);
   const queueMutation = useDictionaryMutationQueue(setScopeBusy);
   const changeDictionary: ChangeDictionary = (request) => queueMutation(() => api.changePronunciationDictionary(request));
-  const [llmSuggestedIds, setLlmSuggestedIds] = useState<Set<string>>(() => new Set());
   const [affectedLineIds, setAffectedLineIds] = useState<string[]>([]);
   const [regenerationMode, setRegenerationMode] = useState<"append" | "replace">("append");
   const acceptChange = (result: PronunciationDictionaryChangeResult) => {
@@ -95,7 +115,17 @@ export function usePronunciationDictionary(characters: Character[], onNotice: (m
   useReloadAfterCastChange(characters, loaded, load);
   const castEntries = entries.filter((entry) => entry.source === "cast");
   const manualEntries = entries.filter((entry) => entry.source === "manual");
-  const suggestions = useDictionarySuggestions({ castEntries, manualEntries, changeDictionary, acceptChange, setLlmSuggestedIds, onNotice });
+  const suggestions = useDictionarySuggestions({ castEntries, manualEntries, changeDictionary, acceptChange, onNotice });
+  useSyncCachedEntries(suggestions.llmFinished, {
+    lineExists,
+    loaded,
+    load,
+    setEntries,
+    offerRegeneration: (lineIds) => {
+      setRegenerationMode("append");
+      setAffectedLineIds(lineIds);
+    },
+  });
   const scopeChanges = useDictionaryScopeChanges({ entries, changeDictionary, acceptChange, onNotice });
   const addCast = async (characterId: string, term: string, reading: string) => acceptChange(await changeDictionary({ operation: "add-cast", character_id: characterId, term, reading }));
   const removeCast = async (entry: PronunciationDictionaryEntry) => acceptChange(await changeDictionary({ operation: "delete-cast", entry_id: entry.id }));
@@ -103,7 +133,7 @@ export function usePronunciationDictionary(characters: Character[], onNotice: (m
     const result =
       entry.source === "manual" ? await changeDictionary({ operation: "update-manual", entry_id: entry.id, global_id: entry.globalId ?? "", project_id: entry.projectId ?? "", term, reading, locked: entry.locked }) : await changeDictionary({ operation: "update-cast", entry_id: entry.globalId ?? entry.id, reading });
     acceptChange(result);
-    setLlmSuggestedIds((current) => new Set([...current].filter((id) => id !== entry.id)));
+    forgetSuggestedReading(entry.id);
   };
   const setLock = async (entry: PronunciationDictionaryEntry, locked: boolean) => {
     if (entry.source === "manual") {
@@ -133,7 +163,6 @@ export function usePronunciationDictionary(characters: Character[], onNotice: (m
     addRequest,
     requestAdd: () => setAddRequest((value) => value + 1),
     scopeBusy,
-    llmSuggestedIds,
     affectedLineIds,
     clearAffectedLines: () => setAffectedLineIds([]),
     regenerationMode,

@@ -220,7 +220,7 @@ def openai_nonstream_payload(request, endpoint: str, payload: dict, should_cance
         except deps.GenerationCancelled:
             raise
         except (OSError, ValueError) as error:
-            if should_cancel and should_cancel():
+            if deps._cancel_requested(should_cancel):
                 raise deps.GenerationCancelled("台本生成をキャンセルしました。") from error
             retry_or_raise(TransportFailure("connection", "connect"), attempt, should_cancel,
                            enabled=request.provider != "scena-local")

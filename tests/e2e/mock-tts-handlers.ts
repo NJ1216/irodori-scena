@@ -23,6 +23,7 @@ const installedTtsModel = {
   referenceVoice: true,
   voiceDesign: true,
   combinedReferenceCaption: true,
+  speechRateRange: { min: 0.7, max: 1.35 },
   tagline: "品質を重視した標準モデル",
   description: "音声品質を重視した標準モデルです。どれを選ぶか迷った場合におすすめです。",
   activeVariantId: "pytorch-fp32",
@@ -72,6 +73,7 @@ export const installedV5Model = {
   generation: "v5",
   expressionControl: "tags",
   captionKind: "voice+style",
+  speechRateRange: { min: 0.5, max: 2 },
   cfgScales: [
     { key: "textCfg", default: 3, scope: "line" },
     { key: "voiceCfg", default: 5, scope: "line" },

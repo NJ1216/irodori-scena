@@ -203,7 +203,6 @@ export function LlmRegistrySetting() {
           onClose={() => setDialog(null)}
           onAdded={(value) => {
             accept(value);
-            setMessage("LLMを追加しました。");
           }}
         />
       )}
@@ -211,10 +210,15 @@ export function LlmRegistrySetting() {
         <BuiltInLlmDialog
           onClose={() => setDialog(null)}
           onOpenExternal={() => setDialog("remote")}
-          onAdded={async (name) => {
+          onAdded={async (_name, cardId) => {
             await refresh();
             setDialog(null);
-            setMessage(`${name}を追加しました。`);
+            if (!cardId) return;
+            try {
+              accept(await api.setDefaultLlmCard(cardId));
+            } catch (error) {
+              setMessage(`既定のLLMを切り替えられませんでした: ${errorMessage(error)}`);
+            }
           }}
         />
       )}

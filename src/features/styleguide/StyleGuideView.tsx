@@ -8,6 +8,7 @@ import { LineDisplaySection } from "./StyleGuideLineDisplaySection";
 import { DialogsSection, FormsSection, ModelsSection } from "./StyleGuideFormSections";
 import { Section } from "./StyleGuideParts";
 import { AuditSection, FeedbackSection } from "./StyleGuideStateSections";
+import { AiActivitySection } from "./StyleGuideAiActivitySection";
 
 function StyleGuideHero() {
   return (
@@ -46,6 +47,7 @@ export function StyleGuideView() {
       <ModelsSection />
       <DialogsSection />
       <FeedbackSection />
+      <AiActivitySection />
       <AuditSection />
     </main>
   );

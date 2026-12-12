@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Character, CharacterProfile, LlmConnection, StudioProject } from "../../types";
 import { applyCharacterProfileSuggestion, displayNameAfterProfileSuggestion, emptyCharacterProfile, listText } from "../shared/studio-utils";
 import { ProfileSuggestionSession } from "./characterProfileSuggestionJob";
@@ -28,6 +28,32 @@ const failure = (error: unknown, session: ProfileSuggestionSession) => {
   return message.startsWith("選択した範囲に空欄の項目がありません") ? message : `AIにキャスト設定を相談できませんでした: ${message}`;
 };
 
+/**
+ * The run belongs to its dialog: leaving the page or losing the cast being edited stops the server job too. The busy
+ * lock it held is released here, because the run's own cleanup no longer owns the session once it is dropped.
+ */
+function useAbandonSuggestionOnLeave(sessionRef: { current: ProfileSuggestionSession | null }, editing: Character | null, onBusy: (value: string | null) => void) {
+  const release = useRef(onBusy);
+  useEffect(() => {
+    release.current = onBusy;
+  });
+  const abandon = () => {
+    const session = sessionRef.current;
+    if (!session) return;
+    sessionRef.current = null;
+    void session.cancel();
+    release.current(null);
+  };
+  const latest = useRef(abandon);
+  useEffect(() => {
+    latest.current = abandon;
+  });
+  useEffect(() => () => latest.current(), []);
+  useEffect(() => {
+    if (!editing) latest.current();
+  }, [editing]);
+}
+
 export function useCharacterProfileSuggestion(params: Params) {
   const [profileSuggestionOpen, setProfileSuggestionOpen] = useState(false);
   const [profileSuggestionIdea, setProfileSuggestionIdea] = useState("");
@@ -38,6 +64,7 @@ export function useCharacterProfileSuggestion(params: Params) {
   const [profileSuggestionFields, setProfileSuggestionFields] = useState<Set<string>>(new Set());
   const [profileSuggestionRelations, setProfileSuggestionRelations] = useState<Set<string>>(new Set());
   const sessionRef = useRef<ProfileSuggestionSession | null>(null);
+  useAbandonSuggestionOnLeave(sessionRef, params.editing, params.onBusy);
   function resetProfileSuggestion() {
     setProfileSuggestionOpen(false);
     setProfileSuggestionIdea("");
@@ -69,6 +96,7 @@ export function useCharacterProfileSuggestion(params: Params) {
         },
         setProfileSuggestionProgress,
       );
+      if (session.cancelled) return;
       const merged = applyCharacterProfileSuggestion(currentDetails, result.profileDetails);
       const fields = Object.entries(result.profileDetails)
         .filter(([field, value]) => field !== "castRelations" && value)
@@ -98,8 +126,10 @@ export function useCharacterProfileSuggestion(params: Params) {
     }
   }
   async function cancelCharacterProfileSuggestion() {
+    const session = sessionRef.current;
+    if (!session || session.cancelled) return;
     setProfileSuggestionProgress("キャンセルしています…");
-    await sessionRef.current?.cancel();
+    await session.cancel();
     setProfileSuggestionOpen(false);
     setProfileSuggestionProgress("");
     params.onBusy(null);

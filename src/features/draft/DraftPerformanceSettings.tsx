@@ -72,7 +72,7 @@ export function PerformanceSettingsFields({
   onSimultaneousCues,
   onOverlappingSpeech,
 }: Props & { simultaneousCues: boolean; simultaneousCuesDisabled: boolean; overlappingSpeech: boolean; onSimultaneousCues: (value: boolean) => void; onOverlappingSpeech: (value: boolean) => void }) {
-  const { expressionControl } = useModelCapabilities();
+  const { expressionControl, speechRateRange } = useModelCapabilities();
   return (
     <div className="draft-performance-settings">
       {!simultaneousCuesDisabled && (
@@ -105,7 +105,7 @@ export function PerformanceSettingsFields({
           </label>
         </>
       )}
-      <RangeRow label="話速" minimum={0.5} maximum={2} step={0.05} values={[performance.speechRateMin, performance.speechRateMax]} onChange={(index, value) => updateRange({ performance, onPerformanceChange }, index ? "speechRateMax" : "speechRateMin", value)} />
+      <RangeRow label="話速" minimum={speechRateRange.min} maximum={speechRateRange.max} step={0.05} values={[performance.speechRateMin, performance.speechRateMax]} onChange={(index, value) => updateRange({ performance, onPerformanceChange }, index ? "speechRateMax" : "speechRateMin", value)} />
       <RangeRow label="発話間隔（秒）" minimum={-30} maximum={9999} step={0.1} values={[performance.gapMin, performance.gapMax]} onChange={(index, value) => updateRange({ performance, onPerformanceChange }, index ? "gapMax" : "gapMin", value)} />
       {expressionControl !== "tags" && <EmojiAllowlist performance={performance} onPerformanceChange={onPerformanceChange} />}
     </div>

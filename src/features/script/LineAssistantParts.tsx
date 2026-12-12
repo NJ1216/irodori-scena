@@ -4,7 +4,7 @@ import { DialogFooter } from "../shared/overlays";
 import { FormError } from "../shared/InlineValidation";
 import type { ScriptAssistantJob } from "./scriptAssistantTypes";
 
-export function LineAssistantProgress({ job, insert, onCancel }: { job: ScriptAssistantJob; insert: boolean; onCancel: () => Promise<void> }) {
+export function LineAssistantProgress({ job, insert, onCancel, onDismiss }: { job: ScriptAssistantJob; insert: boolean; onCancel: () => Promise<void>; onDismiss: () => void }) {
   return (
     <DraftGenerationDialog
       job={job}
@@ -13,6 +13,7 @@ export function LineAssistantProgress({ job, insert, onCancel }: { job: ScriptAs
       targetCharacters={0}
       overallProgress={job.overallProgress}
       onCancel={onCancel}
+      onDismiss={onDismiss}
       eyebrow="AI SCRIPT EDIT"
       title={insert ? "発話行を生成しています" : "選択行を書き直しています"}
       phases={

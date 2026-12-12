@@ -3,12 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import type { PronunciationDictionaryEntry } from "../../types";
 import { dictionaryScopes, termKey, type DictionaryScope } from "./manualDictionaryShared";
 
-export function useManualDictionaryDraft({ entries, addRequest, onAdd, onSuggest }: { entries: PronunciationDictionaryEntry[]; addRequest: number; onAdd: (term: string, reading: string, scopes: DictionaryScope[]) => Promise<void>; onSuggest: () => Promise<void> }) {
+export function useManualDictionaryDraft({ entries, addRequest, onAdd }: { entries: PronunciationDictionaryEntry[]; addRequest: number; onAdd: (term: string, reading: string, scopes: DictionaryScope[]) => Promise<void> }) {
   const [adding, setAdding] = useState(false),
     [term, setTerm] = useState(""),
     [reading, setReading] = useState(""),
     [saving, setSaving] = useState(false),
-    [suggesting, setSuggesting] = useState(false),
     [error, setError] = useState(""),
     [requestedScopes, setRequestedScopes] = useState<Record<DictionaryScope, boolean>>({ global: true, project: true });
   const termInput = useRef<HTMLInputElement>(null);
@@ -54,13 +53,5 @@ export function useManualDictionaryDraft({ entries, addRequest, onAdd, onSuggest
     if (!term.trim() && !reading) cancel();
     else void add();
   };
-  const suggest = async () => {
-    setSuggesting(true);
-    try {
-      await onSuggest();
-    } finally {
-      setSuggesting(false);
-    }
-  };
-  return { adding, term, setTerm, reading, setReading, saving, suggesting, error, setError, requestedScopes, setRequestedScopes, termInput, occupiedScopes, occupancyMessage, cancel, finishAdding, suggest };
+  return { adding, term, setTerm, reading, setReading, saving, error, setError, requestedScopes, setRequestedScopes, termInput, occupiedScopes, occupancyMessage, cancel, finishAdding };
 }

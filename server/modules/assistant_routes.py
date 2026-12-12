@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from server.app_deps import Any, HTTPException
+from server.app_deps import Any, Header, HTTPException
 from server.modules.llm_expression_mode import with_expression_control
 from server.modules.llm_tag_policy import llm_prose
+from server.modules.speech_rate_range import request_speech_rate
 from server.registry import deps
 
 
@@ -100,7 +101,7 @@ def line_assistant_completion(request: deps.LineAssistantRequest, *, refine_only
         "requested_line_count": request.line_count,
         "nearby_script_context": context,
         "participating_casts": cast_context,
-        "default_speech_rate": request.speech_rate,
+        "default_speech_rate": request_speech_rate(request),
         "default_gap_seconds": request.line_gap,
     }
     user["all_characters"] = all_characters
@@ -144,9 +145,13 @@ def line_assistant_completion(request: deps.LineAssistantRequest, *, refine_only
 
 
 @deps.app.post("/api/drafts/theme-suggestion")
-def suggest_draft_theme(request: deps.ThemeSuggestionApiRequest) -> dict[str, str]:
+def suggest_draft_theme(
+    request: deps.ThemeSuggestionApiRequest,
+    cancel_key: str | None = Header(default=None, alias="X-SCENA-Cancel-Key"),
+) -> dict[str, str]:
     request = with_expression_control(deps.ThemeSuggestionRequest.model_validate(request.model_dump()))
-    return deps.track_default_llm_usage("テーマ提案", lambda: {"theme": deps.suggest_theme_completion(request)})
+    with deps.inline_llm_cancellation(cancel_key):
+        return deps.track_default_llm_usage("テーマ提案", lambda: {"theme": deps.suggest_theme_completion(request)})
 
 
 @deps.app.post("/api/lines/assistant/suggest")
@@ -231,9 +236,13 @@ def _insert_generated_lines(request: deps.LineAssistantRequest, raw: dict[str, A
 
 
 @deps.app.post("/api/characters/voice-design-suggestion")
-def suggest_voice_design(request: deps.VoiceDesignSuggestionApiRequest) -> dict[str, Any]:
+def suggest_voice_design(
+    request: deps.VoiceDesignSuggestionApiRequest,
+    cancel_key: str | None = Header(default=None, alias="X-SCENA-Cancel-Key"),
+) -> dict[str, Any]:
     request = with_expression_control(deps.VoiceDesignSuggestionRequest.model_validate(request.model_dump()))
-    return deps.track_default_llm_usage("Voice Design提案", lambda: deps.suggest_voice_design_completion(request))
+    with deps.inline_llm_cancellation(cancel_key):
+        return deps.track_default_llm_usage("Voice Design提案", lambda: deps.suggest_voice_design_completion(request))
 
 
 @deps.app.post("/api/characters/profile-suggestion")

@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 from typing import Any
 from server.registry import deps
+from server.modules.context_limit_messages import memory_is_binding
 from server.modules.value_checks import is_int
 
 
@@ -16,12 +17,14 @@ def build_direction_capability_profile_impl(request: Any, runtime: Any, required
     running_limit: int | None = None
     lookup_error: str | None = None
     card_limit: int | None = None
+    machine_limit: int | None = None
     if provider == "scena-local":
         selected = deps.resolve_default_llm()
         model_limit = runtime.configured_model_limit({**selected, "settings": {}})
         card_limit = runtime.configured_model_limit({"settings": selected.get("settings"), "localMetadata": {}})
         if sys.platform != "win32":
-            memory_limit = runtime.machine_context_ceiling(selected["model"], selected.get("settings") or {}) or memory_limit
+            machine_limit = runtime.machine_context_ceiling(selected["model"], selected.get("settings") or {})
+            memory_limit = machine_limit or memory_limit
         else:
             deps.load_local_llm(selected["model"], settings=selected.get("settings") or {}, required_context=required)
             runtime = deps.local_llm_status()
@@ -96,6 +99,7 @@ def build_direction_capability_profile_impl(request: Any, runtime: Any, required
         *[value for value in (model_limit, card_limit, running_limit) if value],
     ]
     ceiling = max(4096, min(limits))
+    memory_limited = memory_is_binding(machine_limit, 32768, model_limit, card_limit, running_limit)
     reasons = [
         reason
         for reason in (
@@ -114,6 +118,7 @@ def build_direction_capability_profile_impl(request: Any, runtime: Any, required
         "cardContextLimit": card_limit,
         "runningContext": running_limit,
         "contextCeiling": ceiling,
+        "memoryLimited": memory_limited,
         "effectiveContext": ceiling,
         "directionChunkSize": min(
             runtime.direction_chunk_size_for_context(ceiling),

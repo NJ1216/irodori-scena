@@ -4,10 +4,12 @@ import type { Character, LlmConnection } from "../../types";
 import { ScaledDraftCastName } from "../characters/CastNotebook";
 import { ResettableRangeInput } from "../shared/ResettableRangeInput";
 import { avatarImageUrl } from "../shared/studio-utils";
+import { useLlmModelDisplayName } from "../shared/llmModelLabel";
 import { llmPresets, type DraftCastSettings, type DraftComposerState } from "../studio/types";
 import { DraftPerformanceSettings } from "./DraftPerformanceSettings";
 import { useModelCapabilities } from "../shared/useModelCapabilities";
 import { draftCastSettingsFor } from "./draftCastSettings";
+import { AiActionButton, AiReceivingField } from "../shared/AiActivity";
 
 type SetComposer = Dispatch<SetStateAction<DraftComposerState>>;
 
@@ -103,6 +105,7 @@ export function DraftContentFields({
   connection,
   generating,
   suggestingTheme,
+  themeRun,
   onChange,
   onSuggestTheme,
   onGenerate,
@@ -111,12 +114,16 @@ export function DraftContentFields({
   connection: LlmConnection;
   generating: boolean;
   suggestingTheme: boolean;
+  /** The running theme request: which button started it, whether its result just landed, and how to stop it. */
+  themeRun: { mode: "random" | "detail" | null; startedAt?: number | null; landed: boolean; onCancel: () => void };
   onChange: SetComposer;
   onSuggestTheme: (mode: "random" | "detail") => void;
   onGenerate: () => void;
 }) {
   const { selectedIds, minutes, theme, performance, simultaneousCues, overlappingSpeech } = composer;
   const themeId = useId();
+  const modelName = useLlmModelDisplayName(connection);
+  const themeBusy = generating || suggestingTheme || themeRun.mode !== null;
   return (
     <>
       <StepHeading number={3}>生成目標数</StepHeading>
@@ -132,22 +139,25 @@ export function DraftContentFields({
         <div className="draft-theme-field-heading">
           <label htmlFor={themeId}>テーマ／状況</label>
           <div className="draft-theme-actions">
-            <button type="button" className="button-ai draft-theme-action" disabled={generating || suggestingTheme} onClick={() => onSuggestTheme("random")}>
+            <AiActionButton className="button-ai draft-theme-action" running={themeRun.mode === "random"} startedAt={themeRun.startedAt} disabled={themeBusy} onClick={() => onSuggestTheme("random")} onCancel={themeRun.onCancel}>
               ✦ おまかせ台本
-            </button>
-            <button type="button" className="button-ai draft-theme-action" disabled={generating || suggestingTheme || !theme.trim()} onClick={() => onSuggestTheme("detail")}>
+            </AiActionButton>
+            <AiActionButton className="button-ai draft-theme-action" running={themeRun.mode === "detail"} startedAt={themeRun.startedAt} disabled={themeBusy || !theme.trim()} onClick={() => onSuggestTheme("detail")} onCancel={themeRun.onCancel}>
               ✦ アイディアを広げる
-            </button>
+            </AiActionButton>
           </div>
         </div>
-        <textarea
-          id={themeId}
-          value={theme}
-          onChange={(event) => {
-            const value = event.target.value;
-            onChange((current) => ({ ...current, theme: value }));
-          }}
-        />
+        <AiReceivingField busy={themeRun.mode !== null} landed={themeRun.landed}>
+          <textarea
+            id={themeId}
+            value={theme}
+            readOnly={themeRun.mode !== null}
+            onChange={(event) => {
+              const value = event.target.value;
+              onChange((current) => ({ ...current, theme: value }));
+            }}
+          />
+        </AiReceivingField>
       </div>
       {theme.trim() && (
         <>
@@ -164,10 +174,10 @@ export function DraftContentFields({
           <div className="draft-submit">
             <div>
               <p className="eyebrow">READY TO WRITE</p>
-              <b>{connection.model ? `${llmPresets[connection.provider].label} · ${connection.model}` : "設定ページでLLMモデルを選択してください"}</b>
+              <b>{connection.model ? `${llmPresets[connection.provider].label} · ${modelName}` : "設定ページでLLMモデルを選択してください"}</b>
               <small>生成後、台本へ自動で追加されます。</small>
             </div>
-            <button className="primary ai-action-button" disabled={generating || suggestingTheme} onClick={onGenerate}>
+            <button className="primary ai-action-button" disabled={generating || suggestingTheme || themeRun.mode !== null} onClick={onGenerate}>
               {generating ? "台本を生成中…" : "✦ 台本案を生成する"}
             </button>
           </div>

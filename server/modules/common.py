@@ -27,9 +27,15 @@ class GenerationCancelled(RuntimeError):
     """Raised when a cancellable local inference job is stopped by the user."""
 
 
+def _cancellation_key() -> str | None:
+    """An inline request's cancel key, else the running job's id."""
+    context = deps.DRAFT_LLM_THREAD_CONTEXT
+    return getattr(context, "cancel_key", None) or getattr(context, "job_id", None)
+
+
 def register_draft_llm_response(response: Any) -> None:
-    """Expose this draft thread's in-flight LLM connection to cancellation."""
-    job_id = getattr(deps.DRAFT_LLM_THREAD_CONTEXT, "job_id", None)
+    """Expose this thread's in-flight LLM connection to cancellation."""
+    job_id = _cancellation_key()
     if not job_id:
         return
     with deps.DRAFT_LLM_RESPONSES_LOCK:
@@ -37,7 +43,7 @@ def register_draft_llm_response(response: Any) -> None:
 
 
 def unregister_draft_llm_response(response: Any) -> None:
-    job_id = getattr(deps.DRAFT_LLM_THREAD_CONTEXT, "job_id", None)
+    job_id = _cancellation_key()
     if not job_id:
         return
     with deps.DRAFT_LLM_RESPONSES_LOCK:
@@ -82,8 +88,14 @@ def _release_socket_handle(stream_socket: Any) -> None:
         pass
 
 
+def _cancel_requested(should_cancel: Callable[[], bool] | None) -> bool:
+    """The caller's cancel check, or the inline request's cancel key on this thread."""
+    inline = getattr(deps.DRAFT_LLM_THREAD_CONTEXT, "inline_should_cancel", None)
+    return bool((should_cancel and should_cancel()) or (inline and inline()))
+
+
 def _raise_if_draft_cancelled(should_cancel: Callable[[], bool] | None) -> None:
-    if should_cancel and should_cancel():
+    if _cancel_requested(should_cancel):
         raise GenerationCancelled("台本生成をキャンセルしました。")
 
 
@@ -120,7 +132,7 @@ def openai_http_post(
             connection.close()
         except OSError:
             pass
-        if should_cancel and should_cancel():
+        if _cancel_requested(should_cancel):
             raise GenerationCancelled("台本生成をキャンセルしました。") from error
         raise
 
@@ -152,6 +164,7 @@ deps.register(
     __name__,
     [
         "GenerationCancelled",
+        "_cancel_requested",
         "_raise_if_draft_cancelled",
         "audio_digest",
         "close_draft_llm_response",

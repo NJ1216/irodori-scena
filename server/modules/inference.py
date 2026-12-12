@@ -20,6 +20,8 @@ from server.app_deps import (
 )
 from server.registry import deps
 from server.modules.llm_runtime_binding import LOCK as RUNTIME_SERIALIZATION, serialized
+from server.modules.speech_rate_range import clamp_speech_rate
+from server.modules.v5_pace import V5_DURATION_SCALE, is_v5, with_pace_scope
 from server.modules.v5_synthesis_request import v5_request
 from server.modules.worker_exchange import generation_response, keeps_worker, preparation_response
 
@@ -297,16 +299,21 @@ def synthesis_request(
     is_meanflow = capabilities.get("flowParameterization") == "meanflow"
     default_steps = 40 if quality == "quality" else 8 if quality == "turbo" else 16
     steps = int(capabilities.get("fixedSteps") or generation_settings.get("steps", default_steps))
-    speech_rate = float(generation_settings.get("speechRate", 1.2))
-    duration_scale = round(1 / max(0.5, min(2.0, speech_rate)), 4)
+    # Every synthesis (lines, Voice Design, previews) gets 話速 inside the engine's range (speech_rate_range.py).
+    speech_rate = clamp_speech_rate(generation_settings.get("speechRate"), 1.2, v5=is_v5(capabilities))
     seconds = deps.normalize_target_duration(generation_settings.get("targetDurationSeconds"))
-    if capabilities.get("captionKind") == "voice+style":
+    if is_v5(capabilities):
+        # v5: the predictor sets the length and 話速 travels as a whole-line pace scope (v5_pace.py); a
+        # target duration is the author's exact length, so 話速 is not applied on top of it. Only the cut-tail
+        # retry (v5_take_recovery.py) sends another duration scale.
         return v5_request(
-            text=text, caption=caption, output=output, seed=seed, ref_wav=ref_wav, quality=quality,
-            settings=generation_settings, steps=steps, duration_scale=duration_scale, seconds=seconds,
+            text=text if seconds is not None else with_pace_scope(text, speech_rate), caption=caption,
+            output=output, seed=seed, ref_wav=ref_wav, quality=quality,
+            settings=generation_settings, steps=steps, duration_scale=float(generation_settings.get("v5DurationScale", V5_DURATION_SCALE)), seconds=seconds,
             num_candidates=num_candidates, capabilities=capabilities, caption_role=caption_role,
             style_caption=style_caption,
         )
+    duration_scale = round(1 / speech_rate, 4)
     request = {
         "operation": "synthesize",
         "text": text,

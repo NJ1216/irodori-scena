@@ -10,7 +10,7 @@ from privacy import public_bytes
 from runtime_inventory import runtime_entries
 
 ROOT = Path(__file__).resolve().parents[2]
-INPUTS = ["pnpm-lock.yaml", "uv.lock", "src-tauri/Cargo.lock", "native/scena-native/Cargo.lock", "tools/omlx-runtime-requirements.txt", "release-license-supplements.json", "server/modules/tts_catalog.py", "server/modules/tts_windows_quantized_variants.py", "server/modules/tts_mlx_variants.py", "server/modules/constants.py", "server/modules/mtp_assets.py", "server/modules/tts_watermark.py", "server/catalogs/llama-cpp-runtime.json", "server/catalogs/rhubarb-runtime.json", "LICENSE"]
+INPUTS = ["pnpm-lock.yaml", "uv.lock", "src-tauri/Cargo.lock", "native/scena-native/Cargo.lock", "tools/omlx-runtime-requirements.txt", "tools/omlx-runtime-requirements-0.6.4.txt", "release-license-supplements.json", "server/modules/tts_catalog.py", "server/modules/tts_windows_quantized_variants.py", "server/modules/tts_mlx_variants.py", "server/modules/constants.py", "server/modules/mtp_assets.py", "server/modules/tts_watermark.py", "server/catalogs/llama-cpp-runtime.json", "server/catalogs/rhubarb-runtime.json", "LICENSE"]
 
 
 def generate():

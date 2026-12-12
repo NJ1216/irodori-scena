@@ -61,14 +61,6 @@ button {
 .project-loading-card small {
   color: var(--scena-text-muted);
 }
-.project-loading-mark {
-  animation: project-loading-pulse var(--scena-confirmation-attention-duration) ease-in-out infinite;
-}
-@keyframes project-loading-pulse {
-  50% {
-    opacity: 0.45;
-  }
-}
 .app-shell {
   min-height: 100vh;
 }

@@ -2,12 +2,13 @@ import { useMemo, useState } from "react";
 import type { StudioProject } from "../../types";
 import { draftCastSettingsFor } from "../draft/draftCastSettings";
 import { IRODORI_EMOJI_PALETTE } from "../shared/studio-utils";
+import { DEFAULT_AI_SPEECH_RATE_RANGE } from "../shared/ModelCapabilitiesContext";
 import type { DraftCastSettings, DraftPerformanceSettings, LineAssistantTarget } from "../studio/types";
 import { applicableCharacterIds, enabledSimultaneousCues, initialCharacterIds, requiresSimultaneousCues, selectedProjectLines, selectedTargetLines, selectionIsSparse } from "./lineAssistantModel";
 import type { RewriteMode, TargetKind } from "./ScriptAssistantSettings";
 import type { ScriptAssistantJob } from "./scriptAssistantTypes";
 
-const DEFAULT_PERFORMANCE: DraftPerformanceSettings = { speechRateMin: 0.85, speechRateMax: 1.35, gapMin: -2, gapMax: 5, allowedEmojis: IRODORI_EMOJI_PALETTE.map(([emoji]) => emoji) };
+const DEFAULT_PERFORMANCE: DraftPerformanceSettings = { speechRateMin: DEFAULT_AI_SPEECH_RATE_RANGE.min, speechRateMax: DEFAULT_AI_SPEECH_RATE_RANGE.max, gapMin: -2, gapMax: 5, allowedEmojis: IRODORI_EMOJI_PALETTE.map(([emoji]) => emoji) };
 
 export type LineAssistantForm = ReturnType<typeof useLineAssistantForm>;
 

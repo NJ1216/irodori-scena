@@ -116,7 +116,7 @@ def _size(model_id: str | None, settings: dict[str, Any], guard: str,
 def decide_hot_cache(model_id: str | None, settings: dict[str, Any], guard: str) -> tuple[HotCacheDecision, str]:
     """Size the cache for one runtime start (memory measured now) and log the size and the reason."""
     global _CURRENT, _MEASURED
-    total, available = deps.physical_memory()
+    total, available = deps.sizing_memory()
     tts = tts_reserve_bytes()
     decision, memory = _size(model_id, settings, guard, (total, available, tts))
     message = f"{describe(decision, guard, memory)}; model={model_id}"
@@ -160,7 +160,7 @@ def omlx_context_ceiling(model_id: str | None, settings: dict[str, Any]) -> int 
     if measured is not None and measured[:2] == (model_id, guard):
         total, available, tts = measured[2:]
     else:
-        (total, available), tts = deps.physical_memory(), tts_reserve_bytes()
+        (total, available), tts = deps.sizing_memory(), tts_reserve_bytes()
     decision, memory = _size(model_id, settings, guard, (total, available, tts))
     return memory_context_ceiling(layout, total=total, available=available, model_bytes=memory.model_bytes,
                                   reserve_bytes=tts + decision.bytes, maximum=OMLX_CONTEXT_MAXIMUM)

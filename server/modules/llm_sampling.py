@@ -15,7 +15,7 @@ FEATURE_REPETITION_PENALTIES: dict[str, dict[str, float]] = {
     "draft-dialogue": {"presence_penalty": 0.3, "frequency_penalty": 0.3},
 }
 # Logical providers whose runtime takes presence_penalty and frequency_penalty under these names: SCENA's own runtime
-# (llama.cpp server on Windows, oMLX 0.6.4 on macOS) and Ollama (native options and its OpenAI-compatible API).
+# (llama.cpp server on Windows, oMLX 0.6.4 and 0.8.5 on macOS) and Ollama (native options and its OpenAI-compatible API).
 # A generic OpenAI-compatible server is unknown and an official cloud API is not the measured model: neither gets them.
 PENALTY_PROVIDERS = frozenset({"scena-local", "ollama"})
 

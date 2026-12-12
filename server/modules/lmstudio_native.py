@@ -198,7 +198,7 @@ def lmstudio_json_completion(request: Any, *, system: str, user: dict[str, Any],
     except deps.GenerationCancelled:
         raise
     except (OSError, ValueError, http.client.HTTPException) as error:
-        if should_cancel and should_cancel():
+        if deps._cancel_requested(should_cancel):
             raise deps.GenerationCancelled("台本生成をキャンセルしました。") from error
         raise deps.connection_failure(error) from error
     finally:

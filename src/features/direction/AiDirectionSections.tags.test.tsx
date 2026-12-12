@@ -53,7 +53,7 @@ describe("AI direction on a tags model", () => {
   beforeEach(() => modelRegistryCache.reset());
   afterEach(() => vi.restoreAllMocks());
 
-  it("labels the mode toggle and the step-3 section with the tag wording, all casts off, without an allowlist", () => {
+  it("labels the mode toggle and the step-3 section with the tag wording, all casts on, without an allowlist", () => {
     renderDialog("tags");
     expect(screen.getByRole("button", { name: "表情タグ：追加。クリックで切り替え" })).toBeInTheDocument();
     expect(screen.queryByText("許可する表情EMOJI")).not.toBeInTheDocument();
@@ -61,7 +61,7 @@ describe("AI direction on a tags model", () => {
     expect(screen.queryByRole("button", { name: "全許可" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /キャストごとのタグ/ })).toBeInTheDocument();
     const group = screen.getByRole("group", { name: "キャストごとのタグ" });
-    expect(group.querySelectorAll('input[type="checkbox"]:checked')).toHaveLength(0);
+    expect(group.querySelectorAll('input[type="checkbox"]:checked')).toHaveLength(group.querySelectorAll('input[type="checkbox"]').length);
     expect(group.querySelectorAll('input[type="checkbox"]').length).toBeGreaterThan(0);
   });
 
@@ -70,13 +70,23 @@ describe("AI direction on a tags model", () => {
     const start = vi.spyOn(api, "startAiJob").mockResolvedValue({} as DraftJob);
     renderDialog("tags");
     expect(screen.getByRole("button", { name: "AI演出を反映" })).toBeEnabled();
-    await user.click(screen.getByRole("checkbox", { name: new RegExp(castName) }));
     await user.click(screen.getByRole("button", { name: "AI演出を反映" }));
     await waitFor(() => expect(start).toHaveBeenCalled());
     const payload = start.mock.calls[0][0] as Record<string, unknown>;
     expect(payload).toMatchObject({ tag_expressions: true, remove_tag_expressions: false, emoji_expressions: false, remove_emoji_expressions: false, cast_settings: { character_contract: { tag_expressions: true } } });
     expect(payload).not.toHaveProperty("allowed_emojis");
     expect(JSON.stringify(payload.cast_settings)).not.toContain("emoji_expressions");
+    start.mockRestore();
+  });
+
+  it("sends tag_expressions false for a cast the owner turned off", async () => {
+    const user = userEvent.setup();
+    const start = vi.spyOn(api, "startAiJob").mockResolvedValue({} as DraftJob);
+    renderDialog("tags");
+    await user.click(screen.getByRole("checkbox", { name: new RegExp(castName) }));
+    await user.click(screen.getByRole("button", { name: "AI演出を反映" }));
+    await waitFor(() => expect(start).toHaveBeenCalled());
+    expect(start.mock.calls[0][0]).toMatchObject({ cast_settings: { character_contract: { tag_expressions: false } } });
     start.mockRestore();
   });
 
@@ -89,7 +99,6 @@ describe("AI direction on a tags model", () => {
     await user.click(screen.getByRole("button", { name: "表情タグ：追加。クリックで切り替え" }));
     await user.click(screen.getByRole("button", { name: "表情タグ：削除。クリックで切り替え" }));
     await user.click(screen.getByRole("button", { name: "範囲タグ：追加。クリックで切り替え" }));
-    await user.click(screen.getByRole("checkbox", { name: new RegExp(castName) }));
     await user.click(screen.getByRole("button", { name: "AI演出を反映" }));
     await waitFor(() => expect(start).toHaveBeenCalled());
     expect(start.mock.calls[0][0]).toMatchObject({ tag_expressions: false, sound_tags: true, scope_tags: false, remove_tag_expressions: false, remove_sound_tags: false, remove_scope_tags: true, cast_settings: { character_contract: { tag_expressions: true } } });
@@ -136,7 +145,6 @@ describe("AI direction on a tags model", () => {
     expect(screen.getByText("45/45 個を許可")).toBeInTheDocument();
     act(() => withControl("tags"));
     const start = vi.spyOn(api, "startAiJob").mockResolvedValue({} as DraftJob);
-    await user.click(screen.getByRole("checkbox", { name: new RegExp(castName) }));
     await user.click(screen.getByRole("button", { name: "AI演出を反映" }));
     await waitFor(() => expect(start).toHaveBeenCalled());
     const payload = start.mock.calls[0][0] as Record<string, unknown>;

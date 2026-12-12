@@ -343,7 +343,7 @@ export function CharacterImagePromptSuggestionDialog({ model: m }: { model: Char
           </div>
           <FormError message={m.imagePromptSuggestionError} />
           <DialogFooter className="image-prompt-footer">
-            <button type="button" disabled={m.suggestingImagePrompt} onClick={() => m.setImagePromptSuggestionOpen(false)}>
+            <button type="button" onClick={() => m.setImagePromptSuggestionOpen(false)}>
               キャンセル
             </button>
             <button className="primary" disabled={m.suggestingImagePrompt}>

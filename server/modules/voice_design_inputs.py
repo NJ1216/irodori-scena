@@ -9,6 +9,7 @@ from typing import Any, Literal
 from fastapi import HTTPException
 
 from server.modules.annotation_filter import text_for_model
+from server.modules.speech_rate_range import clamp_speech_rate
 from server.modules.voice_design import inference_caption, style_caption_keywords, voice_caption_keywords
 from server.registry import deps
 
@@ -57,7 +58,8 @@ def candidate_inputs(
     is_v5 = capabilities.get("captionKind") == "voice+style"
     emotion = request.kind == "emotion"
     reference, baseline = _baseline_reference(request, project) if emotion else (None, {})
-    speech_rate = float(baseline.get("speechRate", 1.0)) if emotion else request.speech_rate
+    # The candidate records the 話速 it was generated with: inside the engine's range (speech_rate_range.py).
+    speech_rate = clamp_speech_rate(baseline.get("speechRate", 1.0) if emotion else request.speech_rate, 1.0, v5=is_v5)
     text_cfg = float(baseline.get("textCfg", request.text_cfg)) if emotion else request.text_cfg
     voice_cfg = request.voice_cfg
     if emotion:

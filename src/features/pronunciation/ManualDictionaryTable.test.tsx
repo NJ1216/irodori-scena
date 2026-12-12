@@ -19,7 +19,7 @@ const entry = (scope: "global" | "project", reading = "とうきょう"): Pronun
 
 function setup(entries: PronunciationDictionaryEntry[] = []) {
   const onAdd = vi.fn().mockResolvedValue(undefined);
-  render(<ManualDictionaryTable entries={entries} castTerms={new Set()} suggestReadings={false} llmBusy={false} suggestedIds={new Set()} addRequest={1} onRequestAdd={vi.fn()} onSuggest={vi.fn()} onSave={vi.fn()} onLockChange={vi.fn()} onAdd={onAdd} onToggleScope={vi.fn()} onNotice={vi.fn()} />);
+  render(<ManualDictionaryTable entries={entries} castTerms={new Set()} suggestReadings={false} llmBusy={false} suggestedIds={new Set()} landedIds={new Set()} addRequest={1} onRequestAdd={vi.fn()} onSuggest={vi.fn()} onSave={vi.fn()} onLockChange={vi.fn()} onAdd={onAdd} onToggleScope={vi.fn()} onNotice={vi.fn()} />);
   return onAdd;
 }
 

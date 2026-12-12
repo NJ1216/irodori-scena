@@ -4,6 +4,7 @@ from typing import Any
 
 from server.modules.llm_expression_prompts import tag_direction_protocol, tag_pace_rules, tag_performance_rulebook
 from server.modules.tag_kinds import GROUP_LABELS
+from server.modules.v5_pace import rate_band_prompt
 from server.registry import deps
 
 
@@ -186,6 +187,7 @@ def _build_tag_direction_prompt(
         f"今回返す項目は{'・'.join(enabled)}だけ。" + overwrite_rule
         + f"rateは{request.speech_rate_min:.2f}〜{request.speech_rate_max:.2f}、"
         f"gapは{request.gap_min:.2f}〜{request.gap_max:.2f}。rateとgapは省略可、directionは非空でタグなし。"
+        + (rate_band_prompt(request.speech_rate_min, request.speech_rate_max) if request.speech_rate else "")
     )
     if getattr(request, "allow_negative_gap", False):
         request_settings += _negative_gap_rule()

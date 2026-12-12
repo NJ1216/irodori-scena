@@ -7,6 +7,7 @@ from pydantic import model_validator
 from server.modules.ai_job_models import AiDirectionRequest, AiJobRequest, DraftCastSettings, DraftRequest  # noqa: F401
 from server.modules.image_prompt_models import ImagePromptPreferences
 from server.modules.request_model import LLM_PROVIDER_PATTERN, StrictRequestModel
+from server.modules.speech_rate_range import STORED_SPEECH_RATE_MAX, STORED_SPEECH_RATE_MIN
 from server.modules.lora_reference import LoraReference
 from server.modules.lora_mix import LoraMix
 from server.registry import deps
@@ -97,7 +98,7 @@ class LineAssistantRequest(StrictRequestModel):
     character_id: str = Field(min_length=1, max_length=120)
     instruction: str = Field(min_length=2, max_length=3000)
     line_count: int = Field(default=1, ge=1, le=10)
-    speech_rate: float = Field(default=1.2, ge=0.5, le=2.0)
+    speech_rate: float = Field(default=1.2, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
     line_gap: float = Field(default=0.7, ge=0, le=9999)
     emoji_expressions: bool = False
     tag_expressions: bool = False

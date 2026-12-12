@@ -8,7 +8,7 @@ import base from "./playwright.config";
  */
 export default defineConfig({
   ...base,
-  testMatch: ["base-delivery.spec.ts", "line-pronunciations.spec.ts", "expression-bands.spec.ts", "expression-delivery-text.spec.ts", "expression-chips.spec.ts"],
+  testMatch: ["base-delivery.spec.ts", "line-pronunciations.spec.ts", "expression-bands.spec.ts", "expression-delivery-text.spec.ts", "expression-chips.spec.ts", "line-generating-layout.spec.ts", "ai-busy-indicator.spec.ts", "speech-rate-range.spec.ts"],
   ignoreSnapshots: true,
   outputDir: "test-results-webkit",
   projects: [{ name: "webkit", use: { ...devices["Desktop Safari"], viewport: { width: 1280, height: 900 } } }],

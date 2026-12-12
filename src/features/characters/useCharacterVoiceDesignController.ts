@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import type { Character, VoiceDesignEmotion } from "../../types";
 import type { CharactersViewModelProps } from "./charactersViewModelTypes";
@@ -14,6 +14,7 @@ import { scaleDefault, voiceCaptionScaleDefault } from "./voiceDesignExpression"
 import { useEmotionGuidance } from "./useEmotionGuidance";
 import { useInlineValidation } from "../shared/useInlineValidation";
 import { errorMessage } from "../../api-failure";
+import { useAiRun } from "../shared/useAiRun";
 
 type Params = Pick<CharactersViewModelProps, "project" | "connection" | "busy" | "onGenerateCandidates" | "onSaveVoiceDesign" | "onImportVoiceDesignReference" | "onClearCandidates" | "onNotice" | "onStatusNotice" | "onBusy">;
 
@@ -51,6 +52,18 @@ async function importEmotionReference(file: File, emotion: VoiceDesignEmotion, v
   if (candidate) voiceDesign.setEmotionCandidateIds((current) => ({ ...current, [emotion]: candidate.id }));
 }
 
+/** The suggestion stops with its dialog (closed by any route, or unmounted with the page) and then applies nothing. */
+function useVoiceSuggestionRun(open: boolean) {
+  const run = useAiRun<"voice-design">();
+  const { cancel } = run;
+  useEffect(() => {
+    if (!open) cancel();
+  }, [open, cancel]);
+  return run;
+}
+
+const characterContext = (target: Character | null) => (target ? JSON.stringify({ name: target.name, profile: target.profile, details: target.profileDetails ?? {}, voiceKeywords: target.voiceKeywords }) : "");
+
 export function useCharacterVoiceDesignController(params: Params) {
   const form = useVoiceDesignFormState();
   const voiceDesignValidation = useInlineValidation();
@@ -68,6 +81,7 @@ export function useCharacterVoiceDesignController(params: Params) {
   const [referenceVoiceTarget, setReferenceVoiceTarget] = useState<Character | null>(null);
   const [sourceKeywords, setSourceKeywords] = useState("");
   const sampleTextInput = useRef<HTMLTextAreaElement>(null);
+  const suggestionRun = useVoiceSuggestionRun(voiceSuggestionOpen);
   const supportsRuntimeCfg = !isMeanFlowSelection(params.project.ttsSelection);
   const tags = expressionControl === "tags";
   const guidance = useEmotionGuidance({ baselineId: voiceDesign.baselineCandidateId, tags, baselineVoiceCfg: params.project.candidates.find((candidate) => candidate.id === voiceDesign.baselineCandidateId)?.voiceCfg, fallbackVoiceCfg: scales.voiceDesignVoiceCfg });
@@ -95,12 +109,10 @@ export function useCharacterVoiceDesignController(params: Params) {
     voiceSuggestionValidation.clear();
     params.onBusy("voice-design-suggestion");
     try {
-      const result = await api.suggestVoiceDesign({
-        keywords: sourceKeywords,
-        character_context: referenceVoiceTarget ? JSON.stringify({ name: referenceVoiceTarget.name, profile: referenceVoiceTarget.profile, details: referenceVoiceTarget.profileDetails ?? {}, voiceKeywords: referenceVoiceTarget.voiceKeywords }) : "",
-        current_selects: currentSelectsPayload(form.voiceDesignValue),
-      });
-      applyVoiceDesignSuggestion(result, form, setSampleText, voiceDesign);
+      const payload = { keywords: sourceKeywords, character_context: characterContext(referenceVoiceTarget), current_selects: currentSelectsPayload(form.voiceDesignValue) };
+      const outcome = await suggestionRun.run("voice-design", (signal) => api.suggestVoiceDesign(payload, signal));
+      if (outcome.cancelled) return;
+      applyVoiceDesignSuggestion(outcome.value, form, setSampleText, voiceDesign);
       setVoiceSuggestionOpen(false);
       params.onStatusNotice("AIの声設計と試聴台詞を反映しました。必要なら編集して候補を生成してください。");
     } catch (error) {

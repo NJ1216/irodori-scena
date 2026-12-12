@@ -4,12 +4,12 @@ import type { Setting } from "./aiDirectionLines";
 type Switches = Record<Setting, boolean>;
 type Input = { control: ExpressionControl; selected: Switches; removed: Switches; castIds: string[]; castEmoji: Record<string, boolean>; castTag: Record<string, boolean> };
 
-/** Whether the expression items add anything. A tags model needs one of the three tag kinds added and a cast whose single tag switch is on (default off). */
+/** Whether the expression items add anything. A tags model needs one of the three tag kinds added and a cast whose single tag switch is on (default on). */
 export function expressionActivity(tags: boolean, selected: Switches, castIds: string[], castEmoji: Record<string, boolean>, castTag: Record<string, boolean>) {
   const tagKindAdded = selected.emoji || selected.sound || selected.scope;
   return {
     emojiActive: !tags && selected.emoji && castIds.some((id) => castEmoji[id] ?? true),
-    tagActive: tags && tagKindAdded && castIds.some((id) => castTag[id] ?? false),
+    tagActive: tags && tagKindAdded && castIds.some((id) => castTag[id] ?? true),
     /** The per-cast step is shown while the item that owns it is being added. */
     castStep: tags ? tagKindAdded : selected.emoji,
   };
@@ -25,7 +25,7 @@ export function directionExpressionFields({ control, selected, removed, castIds,
       tag_expressions: tagActive && selected.emoji,
       sound_tags: tagActive && selected.sound,
       scope_tags: tagActive && selected.scope,
-      cast_settings: castStep ? Object.fromEntries(castIds.map((id) => [id, { tag_expressions: castTag[id] ?? false }])) : {},
+      cast_settings: castStep ? Object.fromEntries(castIds.map((id) => [id, { tag_expressions: castTag[id] ?? true }])) : {},
       remove_emoji_expressions: false,
       remove_tag_expressions: removed.emoji,
       remove_sound_tags: removed.sound,

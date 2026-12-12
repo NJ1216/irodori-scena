@@ -1,7 +1,7 @@
 import type { LlmCard, LlmCardDeletion, LlmConnection, LlmEndpoint, LlmRegistry, LlmTestJob, OmlxRuntimeStatus } from "./types";
 import { request, sendJson } from "./api-core";
-export type RecommendedLlmModel = { tier: "26b-a4b" | "e4b"; repoId: string; revision: string; variant: string | null; displayName: string; downloadBytes: number; installed: boolean };
-export type RecommendedLlm = { tier: "26b-a4b" | "e4b" | null; model: RecommendedLlmModel | null };
+export type RecommendedLlmModel = { tier: "31b" | "26b-a4b" | "26b-a4b-72e" | "e4b"; repoId: string; revision: string; variant: string | null; displayName: string; downloadBytes: number; installed: boolean };
+export type RecommendedLlm = { tier: "31b" | "26b-a4b" | "26b-a4b-72e" | "e4b" | null; model: RecommendedLlmModel | null };
 export type HfGgufVariant = { id: string; quantization: string; files: string[]; shardCount: number; downloadSizeBytes: number };
 type LlamaCppRuntimeStatus = { engine: "llama.cpp"; version: string; backend: "cuda" | "cpu"; ready: boolean; path: string | null; job: { state: string; downloadedBytes?: number; totalBytes?: number; error?: string } };
 export const llmApi = {

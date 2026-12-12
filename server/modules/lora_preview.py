@@ -18,6 +18,7 @@ from server.modules.annotation_filter import text_for_model
 from server.modules.constants import VOICE_SAMPLE_TEXT
 from server.modules.lora_mix import LoraMix, resolve_mix
 from server.modules.request_model import StrictRequestModel
+from server.modules.speech_rate_range import STORED_SPEECH_RATE_MAX, STORED_SPEECH_RATE_MIN
 from server.scena_mlx_lora import supports_lora_model
 from server.registry import deps
 
@@ -30,7 +31,7 @@ TTL = 3600
 class PreviewSettings(StrictRequestModel):
     quality: Literal["turbo", "fast", "quality"]
     steps: int = Field(ge=1, le=1000)
-    speechRate: float = Field(ge=0.5, le=2)
+    speechRate: float = Field(ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
     textCfg: float = Field(ge=0, le=100)
     voiceCfg: float = Field(ge=0, le=100)
     captionCfg: float = Field(ge=0, le=100)

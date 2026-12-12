@@ -6,6 +6,7 @@ import type { DraftCastSettings, DraftPerformanceSettings, LineAssistantTarget }
 import { StepHeading as SharedStepHeading } from "../shared/StepHeading";
 import { ScriptAssistantCastPicker } from "./ScriptAssistantCastPicker";
 import { type AssistantTargetLine, ScriptAssistantTargetLines } from "./ScriptAssistantTargetLines";
+import { AiActionButton, AiReceivingField } from "../shared/AiActivity";
 
 export type RewriteMode = "paraphrase" | "rewrite" | "cast-compose";
 export type TargetKind = "lines" | "minutes";
@@ -42,6 +43,8 @@ type SettingsProps = {
   onPerformance: (value: DraftPerformanceSettings) => void;
   sparse: boolean;
   busy: boolean;
+  /** The running instruction request: which button started it, whether its result just landed, and how to stop it. */
+  refineRun: { key: "random" | "refine" | null; landed: boolean; onCancel: () => void };
   onRefine: () => void;
   onSuggestRandom: () => void;
   onGenerate: () => void;
@@ -153,12 +156,14 @@ function ContentStep({
   onSimultaneousCues,
   sparse,
   busy,
+  refineRun,
   onRefine,
   onSuggestRandom,
   number,
-}: Pick<SettingsProps, "target" | "rewriteMode" | "operation" | "instruction" | "onInstruction" | "simultaneousCues" | "onSimultaneousCues" | "sparse" | "busy" | "onRefine" | "onSuggestRandom"> & { number: number }) {
+}: Pick<SettingsProps, "target" | "rewriteMode" | "operation" | "instruction" | "onInstruction" | "simultaneousCues" | "onSimultaneousCues" | "sparse" | "busy" | "refineRun" | "onRefine" | "onSuggestRandom"> & { number: number }) {
   const placeholder = target.kind === "insert" ? "空欄なら前後の文脈に自然につながるよう提案します。" : rewriteMode === "paraphrase" ? "空欄でも内容と行数を保ち、別の表現に言い換えます。" : "空欄でも前後のつながりを守り、会話の運びから組み直します。";
   const instructionId = useId();
+  const refining = busy || refineRun.key !== null;
   return (
     <section className="script-assistant-step" aria-labelledby="script-assistant-content-heading">
       <div id="script-assistant-content-heading">
@@ -170,16 +175,18 @@ function ContentStep({
             <label htmlFor={instructionId}>{target.kind === "insert" ? "テーマ／状況" : "どのように／どんなテーマで"}</label>
             {target.kind === "insert" && (
               <span className="draft-theme-actions">
-                <button type="button" className="button-ai draft-theme-action" disabled={busy} onClick={onSuggestRandom}>
+                <AiActionButton className="button-ai draft-theme-action" running={refineRun.key === "random"} disabled={refining} onClick={onSuggestRandom} onCancel={refineRun.onCancel}>
                   ✦ おまかせ台本
-                </button>
-                <button type="button" className="button-ai draft-theme-action" disabled={busy || !instruction.trim()} onClick={onRefine}>
+                </AiActionButton>
+                <AiActionButton className="button-ai draft-theme-action" running={refineRun.key === "refine"} disabled={refining || !instruction.trim()} onClick={onRefine} onCancel={refineRun.onCancel}>
                   ✦ アイディアを広げる
-                </button>
+                </AiActionButton>
               </span>
             )}
           </div>
-          <textarea id={instructionId} autoFocus value={instruction} onChange={(event) => onInstruction(event.currentTarget.value)} placeholder={placeholder} />
+          <AiReceivingField busy={refineRun.key !== null} landed={refineRun.landed}>
+            <textarea id={instructionId} autoFocus value={instruction} readOnly={refineRun.key !== null} onChange={(event) => onInstruction(event.currentTarget.value)} placeholder={placeholder} />
+          </AiReceivingField>
         </div>
         <div className="script-assistant-options">
           {target.kind === "rewrite" && operation !== "paraphrase" && !sparse && (
@@ -190,9 +197,9 @@ function ContentStep({
           )}
         </div>
         {target.kind === "rewrite" && (
-          <button className="secondary ai-action-button line-refine" disabled={busy || !instruction.trim()} onClick={onRefine}>
+          <AiActionButton className="secondary ai-action-button line-refine" running={refineRun.key === "refine"} disabled={refining || !instruction.trim()} onClick={onRefine} onCancel={refineRun.onCancel}>
             ✦ AIに要望を校正してもらう
-          </button>
+          </AiActionButton>
         )}
       </div>
     </section>

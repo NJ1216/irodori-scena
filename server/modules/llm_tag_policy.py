@@ -3,7 +3,8 @@
 Records look like `TAG@TARGET[#N][~REASON]` separated by `;`. Each record is
 accepted or dropped on its own; a dropped record never affects its siblings.
 Text is only ever inserted into, never changed. No repair call is made.
-Markup already in the source counts toward caps, duplicates and scope nesting.
+Markup already in the source counts toward duplicates and scope crossing/nesting. No kind has a per-line
+cap (owner decisions 2026-12-12).
 A `;` cannot occur inside a phrase: it always separates records.
 """
 from __future__ import annotations
@@ -22,7 +23,6 @@ from server.modules.tag_record_slips import repair_tag_items
 
 TagKind = Literal["delivery", "event", "scope", "free"]
 Placement = Literal["line_start", "before_phrase", "line_end"]
-TAG_CAPS: dict[TagKind, int] = {"delivery": 2, "event": 2, "scope": 2, "free": 1}
 _PACE_SCOPES = {"slow", "fast"}
 _CHIP_LIKE = re.compile(r"\[[^\]\n]*\]")
 _WORD = re.compile(r"[a-z]+")
@@ -241,21 +241,18 @@ def _existing_scopes(source: str) -> list[tuple[str, tuple[int, int]]]:
     return ranges
 
 
-def _seed_existing_tags(source: str, counts: dict[TagKind, int], seen: set[tuple[str, int, int]]) -> None:
+def _seed_existing_tags(source: str, seen: set[tuple[str, int, int]]) -> None:
     for match in FREE_TAG_MARKUP.finditer(source):
         tag = match.group(0)[1:-1]
-        kind: TagKind = palette_kind(tag) or "free"
-        counts[kind] += 1
         seen.update({(tag, match.start(), match.start()), (tag, match.end(), match.end())})
 
 
 def apply_tag_records(source: str, records: list[TagRecord], *, report: TagReport | None = None) -> str | None:
     spans = _markup_spans(source)
     spoken = _spoken_bounds(source, spans)
-    counts: dict[TagKind, int] = {"delivery": 0, "event": 0, "scope": 0, "free": 0}
     seen: set[tuple[str, int, int]] = set()
     accepted_scopes = _existing_scopes(source)
-    _seed_existing_tags(source, counts, seen)
+    _seed_existing_tags(source, seen)
     accepted: list[tuple[TagRecord, tuple[int, int]]] = []
     for record in records:
         label = f"{record.tag}@{record.target or record.placement}"
@@ -267,15 +264,12 @@ def apply_tag_records(source: str, records: list[TagRecord], *, report: TagRepor
             code = "whole_line_pace"
         elif (record.tag, *span) in seen:
             code = "duplicate"
-        elif counts[record.kind] >= TAG_CAPS[record.kind]:
-            code = "cap"
         elif record.kind == "scope":
             code = _conflict(record.tag, span, accepted_scopes)
         if code or span is None:
             drop_tag(report, label, code)
             continue
         seen.add((record.tag, *span))
-        counts[record.kind] += 1
         if record.kind == "scope":
             accepted_scopes.append((record.tag, span))
         if record.kind == "free" and report is not None:

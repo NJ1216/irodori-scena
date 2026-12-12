@@ -14,6 +14,7 @@ from typing import Any
 from server.app_deps import HTTPException
 from server.modules.download_stream import resumable_download
 from server.modules.file_hash import file_sha256
+from server.modules import llama_cpp_versions as versions
 from server.registry import deps
 
 LOCK = threading.RLock()
@@ -24,6 +25,25 @@ JOB: dict[str, Any] = {"state": "idle"}
 def _manifest() -> dict[str, Any]:
     path = deps.PROJECT_ROOT / "server" / "catalogs" / "llama-cpp-runtime.json"
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _spec(version: str | None = None) -> dict[str, Any]:
+    spec = versions.version_spec(_manifest(), version)
+    if spec is None:
+        raise HTTPException(409, f"llama.cpp {version} はこのSCENA版のカタログにありません。")
+    return spec
+
+
+def card_runtime_version(runtime_id: str | None, backend: str) -> str:
+    return versions.bound_version(_manifest(), _root(), runtime_id, backend)
+
+
+def llama_cpp_version_known(version: str) -> bool:
+    return versions.version_spec(_manifest(), version) is not None
+
+
+def recommended_runtime_id(backend: str | None = None) -> str:
+    return versions.runtime_id(_manifest()["version"], backend or selected_backend())
 
 
 def _root() -> Path:
@@ -84,15 +104,17 @@ def select_llama_cpp_backend(backend: str | None) -> dict[str, Any]:
     return llama_cpp_runtime_status(backend)
 
 
-def llama_cpp_runtime_status(backend: str | None = None) -> dict[str, Any]:
-    spec = _manifest()
-    selected = backend or selected_backend()
-    target = _runtime_path(spec["version"], selected)
-    ready = (target / ".ready").is_file() and (target / "llama-server.exe").is_file()
+def llama_cpp_runtime_status(backend: str | None = None, version: str | None = None) -> dict[str, Any]:
+    """Readiness of one version (default: the recommended one) for one backend."""
+    recommended = _manifest()["version"]
+    selected, version = backend or selected_backend(), version or recommended
+    target = _runtime_path(version, selected)
+    ready = versions.ready(target)
     with LOCK:
         job = dict(JOB)
-    return {"engine": "llama.cpp", "version": spec["version"], "backend": selected,
-            "ready": ready, "path": str(target) if ready else None, "job": job}
+    return {"engine": "llama.cpp", "version": version, "recommendedVersion": recommended, "backend": selected,
+            "ready": ready, "path": str(target) if ready else None, "job": job,
+            "installedVersions": versions.installed_versions(_root(), selected)}
 
 
 def _download(url: str, expected_hash: str, partial: Path) -> Path:
@@ -137,8 +159,8 @@ def _safe_extract(archive: Path, staging: Path) -> None:
             destination.write_bytes(data)
 
 
-def _install(backend: str) -> None:
-    spec = _manifest()
+def _install(backend: str, version: str | None = None) -> None:
+    spec = _spec(version)
     target = _runtime_path(spec["version"], backend)
     downloads = _root() / "downloads"
     staging = _root() / f".staging-{uuid.uuid4().hex}"
@@ -183,6 +205,10 @@ def _install(backend: str) -> None:
         shutil.rmtree(old, ignore_errors=True)
         for archive in archives:
             archive.unlink(missing_ok=True)
+        try:
+            _remove_unused_versions(spec["version"])
+        except Exception:  # noqa: BLE001 - cleanup is best effort; the new version is already installed
+            pass
         with LOCK:
             JOB.update(state="complete", path=str(target))
     except InterruptedError:
@@ -199,20 +225,34 @@ def _install(backend: str) -> None:
         shutil.rmtree(staging, ignore_errors=True)
 
 
-def install_llama_cpp_runtime(backend: str | None = None) -> dict[str, Any]:
+def _remove_unused_versions(installed: str) -> None:
+    """After a successful install, drop older version folders that no model card is bound to."""
+    keep = {installed, _manifest()["version"]}
+    for card in deps.read_llm_registry()["cards"]:
+        if card.get("source") in {"managed", "external"}:
+            backend = str((card.get("localMetadata") or {}).get("backend") or selected_backend())
+            keep.add(card_runtime_version(card.get("runtimeId"), backend))
+    running = versions.parse_version(deps.local_llm_status().get("runtimeId"))
+    keep.update([running] if running else [])
+    versions.remove_unreferenced(_root(), keep)
+
+
+def install_llama_cpp_runtime(backend: str | None = None, version: str | None = None) -> dict[str, Any]:
     selected = backend or recommended_backend()
+    version = _spec(version)["version"]
     if selected not in {"cuda", "cpu"}:
         raise HTTPException(422, "backendはcudaまたはcpuを指定してください。")
     if selected == "cuda" and not nvidia_available():
         raise HTTPException(409, "NVIDIA GPUを確認できません。CPU版を明示的に選択してください。")
     with LOCK:
         if JOB.get("state") in {"downloading", "verifying"}:
-            return llama_cpp_runtime_status(selected)
+            return llama_cpp_runtime_status(selected, version)
         CANCEL.clear()
         JOB.clear()
-        JOB.update(id=uuid.uuid4().hex, state="queued", backend=selected, downloadedBytes=0, totalBytes=0, error=None)
-    threading.Thread(target=_install, args=(selected,), daemon=True).start()
-    return llama_cpp_runtime_status(selected)
+        JOB.update(id=uuid.uuid4().hex, state="queued", backend=selected, version=version,
+                   downloadedBytes=0, totalBytes=0, error=None)
+    threading.Thread(target=_install, args=(selected, version), daemon=True).start()
+    return llama_cpp_runtime_status(selected, version)
 
 
 def cancel_llama_cpp_runtime_install() -> dict[str, Any]:
@@ -234,13 +274,14 @@ def delete_llama_cpp_runtime(backend: str) -> dict[str, Any]:
         if JOB.get("state") in {"queued", "downloading", "verifying", "cancelling"}:
             raise HTTPException(409, "llama.cppを準備中です。完了または取消後に削除してください。")
     deps.stop_local_llm()
-    spec = _manifest()
-    shutil.rmtree(_runtime_path(spec["version"], backend), ignore_errors=False)
+    for version in {_manifest()["version"], *versions.installed_versions(_root(), backend)}:
+        shutil.rmtree(_runtime_path(version, backend), ignore_errors=True)
     active = _root() / "active-backend"
     if active.is_file() and active.read_text(encoding="utf-8").strip() == backend:
         active.unlink()
     return llama_cpp_runtime_status(backend)
 
 
-deps.register(__name__, ["cancel_llama_cpp_runtime_install", "delete_llama_cpp_runtime", "install_llama_cpp_runtime",
-                         "llama_cpp_runtime_status", "nvidia_available", "recommended_backend", "select_llama_cpp_backend", "selected_backend"])
+deps.register(__name__, ["cancel_llama_cpp_runtime_install", "card_runtime_version", "delete_llama_cpp_runtime",
+                         "install_llama_cpp_runtime", "llama_cpp_runtime_status", "llama_cpp_version_known", "nvidia_available",
+                         "recommended_backend", "recommended_runtime_id", "select_llama_cpp_backend", "selected_backend"])

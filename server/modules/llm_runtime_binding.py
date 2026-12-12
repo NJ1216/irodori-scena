@@ -21,21 +21,15 @@ def serialized(function):
 
 
 def recommended_id() -> str:
+    if sys.platform == "win32":
+        return deps.recommended_runtime_id()
     from server.modules.omlx_environment import _recommended_id
     return _recommended_id()
 
 
 def migrate_bindings(registry: dict[str, Any]) -> None:
     if sys.platform == "win32":
-        status = deps.llama_cpp_runtime_status(deps.selected_backend())
-        runtime_id = f"llama.cpp-{status['version']}-{status['backend']}"
-        for card in registry["cards"]:
-            if card.get("source") in {"managed", "external"}:
-                card.setdefault("runtimeId", runtime_id)
-                if isinstance(card.get("localMetadata"), dict):
-                    card["localMetadata"].setdefault("engine", "llama.cpp")
-            else:
-                card.pop("runtimeId", None)
+        _migrate_windows_bindings(registry)
         return
     from server.modules.omlx_environment import _read_registry, _normalize_registry
     runtimes = _read_registry()
@@ -48,6 +42,24 @@ def migrate_bindings(registry: dict[str, Any]) -> None:
                 card["localMetadata"]["omlxVersion"] = card["runtimeId"]
         else:
             card.pop("runtimeId", None)
+
+
+def _migrate_windows_bindings(registry: dict[str, Any]) -> None:
+    """Bind each llama.cpp card to a version once; a card without one keeps what it used before."""
+    for card in registry["cards"]:
+        if card.get("source") not in {"managed", "external"}:
+            card.pop("runtimeId", None)
+            continue
+        metadata = card.get("localMetadata") if isinstance(card.get("localMetadata"), dict) else None
+        previous = card.get("runtimeId")
+        if not str(previous or "").startswith("llama.cpp-"):
+            backend = str((metadata or {}).get("backend") or deps.selected_backend())
+            version = deps.card_runtime_version(None, backend)
+            card["runtimeId"] = f"llama.cpp-{version}-{backend}"
+            if metadata is not None and metadata.get("omlxVersion") == previous:
+                metadata["omlxVersion"] = card["runtimeId"]
+        if metadata is not None:
+            metadata.setdefault("engine", "llama.cpp")
 
 
 def runtime_item(runtime_id: str) -> dict[str, Any] | None:

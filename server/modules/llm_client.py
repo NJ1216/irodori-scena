@@ -258,7 +258,7 @@ def openai_stream_text_completion(
         _log_stream_failed(debug_response_path, content, stop)
         raise
     except (OSError, ValueError, http.client.HTTPException) as error:
-        if should_cancel and should_cancel():
+        if deps._cancel_requested(should_cancel):
             _log_stream_cancelled(debug_response_path, content)
             raise deps.GenerationCancelled("台本生成をキャンセルしました。") from error
         _log_stream_failed(debug_response_path, content, error)

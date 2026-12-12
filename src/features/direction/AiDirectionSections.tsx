@@ -33,7 +33,7 @@ export function DirectionCastEmojiSettings(props: CastSwitches) {
   );
 }
 
-/** Step 3 on a tags model: the per-cast tag switch, every cast off until the owner turns it on. */
+/** Step 3 on a tags model: the per-cast tag switch, every cast on until the owner turns it off. */
 export function DirectionCastTagSettings({ step, ...props }: CastSwitches & { step: number }) {
   return (
     <section className="ai-direction-section">
@@ -41,7 +41,7 @@ export function DirectionCastTagSettings({ step, ...props }: CastSwitches & { st
         <span>{step}</span>キャストごとのタグ
       </h3>
       <div className="ai-direction-cast-settings is-step-list" role="group" aria-label="キャストごとのタグ">
-        <CastSwitchList {...props} fallback={false} />
+        <CastSwitchList {...props} fallback />
       </div>
     </section>
   );
@@ -167,6 +167,7 @@ export function EmojiSection({
 }
 
 export function NumberRangesSection({ step, selected, ranges, error = "", errorField = null, onChange }: { step: number; selected: Record<Setting, boolean>; ranges: Record<RangeKey, string>; error?: string; errorField?: "rate" | "gap" | null; onChange: (key: RangeKey, value: string) => void }) {
+  const { speechRateRange } = useModelCapabilities();
   return (
     <section className="ai-direction-section">
       <h3 className="ai-direction-step">
@@ -180,9 +181,9 @@ export function NumberRangesSection({ step, selected, ranges, error = "", errorF
               話速
             </span>
             <span className="ai-direction-number-inputs">
-              <input type="number" step="0.05" value={ranges.rateMin} aria-label="話速の最小値" data-validation-field="rate" aria-invalid={errorField === "rate" || undefined} onChange={(e) => onChange("rateMin", e.currentTarget.value)} />
+              <input type="number" step="0.05" min={speechRateRange.min} max={speechRateRange.max} value={ranges.rateMin} aria-label="話速の最小値" data-validation-field="rate" aria-invalid={errorField === "rate" || undefined} onChange={(e) => onChange("rateMin", e.currentTarget.value)} />
               <b>〜</b>
-              <input type="number" step="0.05" value={ranges.rateMax} aria-label="話速の最大値" aria-invalid={errorField === "rate" || undefined} onChange={(e) => onChange("rateMax", e.currentTarget.value)} />
+              <input type="number" step="0.05" min={speechRateRange.min} max={speechRateRange.max} value={ranges.rateMax} aria-label="話速の最大値" aria-invalid={errorField === "rate" || undefined} onChange={(e) => onChange("rateMax", e.currentTarget.value)} />
             </span>
           </label>
         )}

@@ -6,6 +6,7 @@ from pydantic import model_validator
 
 from server.app_deps import Field
 from server.modules.request_model import StrictRequestModel
+from server.modules.speech_rate_range import DEFAULT_AI_SPEECH_RATE_MAX, DEFAULT_AI_SPEECH_RATE_MIN, STORED_SPEECH_RATE_MAX, STORED_SPEECH_RATE_MIN
 from server.registry import deps
 
 
@@ -25,7 +26,7 @@ class ScriptAssistantRequest(StrictRequestModel):
     target_kind: Literal["lines", "minutes"] = "lines"
     target_line_count: int = Field(default=1, ge=1, le=1000)
     target_minutes: float = Field(default=0.5, ge=0.5, le=30)
-    speech_rate: float = Field(default=1.2, ge=0.5, le=2.0)
+    speech_rate: float = Field(default=1.2, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
     line_gap: float = Field(default=0.7, ge=0, le=9999)
     emoji_expressions: bool = False
     tag_expressions: bool = False
@@ -34,8 +35,8 @@ class ScriptAssistantRequest(StrictRequestModel):
     simultaneous_cues: bool = False
     overlapping_speech: bool | None = None
     cast_settings: dict[str, deps.DraftCastSettings] = Field(default_factory=dict)
-    performance_speech_rate_min: float = Field(default=0.85, ge=0.5, le=2.0)
-    performance_speech_rate_max: float = Field(default=1.35, ge=0.5, le=2.0)
+    performance_speech_rate_min: float = Field(default=DEFAULT_AI_SPEECH_RATE_MIN, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
+    performance_speech_rate_max: float = Field(default=DEFAULT_AI_SPEECH_RATE_MAX, ge=STORED_SPEECH_RATE_MIN, le=STORED_SPEECH_RATE_MAX)
     performance_gap_min: float = Field(default=0, ge=-30, le=9999)
     performance_gap_max: float = Field(default=5, ge=0, le=9999)
     allowed_emojis: list[str] = Field(

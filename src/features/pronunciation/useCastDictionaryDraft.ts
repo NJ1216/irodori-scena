@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { Character } from "../../types";
 
-export function useCastDictionaryDraft({ characters, onAdd, onSuggest }: { characters: Character[]; onAdd: (characterId: string, term: string, reading: string) => Promise<void>; onSuggest: () => Promise<void> }) {
+export function useCastDictionaryDraft({ characters, onAdd }: { characters: Character[]; onAdd: (characterId: string, term: string, reading: string) => Promise<void> }) {
   const [adding, setAdding] = useState(false),
     [characterId, setCharacterId] = useState(""),
     [term, setTerm] = useState(""),
     [reading, setReading] = useState(""),
     [saving, setSaving] = useState(false),
-    [suggesting, setSuggesting] = useState(false),
     [error, setError] = useState("");
   const termInput = useRef<HTMLInputElement>(null);
   const selectedCharacter = characters.find((character) => character.id === characterId) ?? characters[0];
@@ -46,13 +45,5 @@ export function useCastDictionaryDraft({ characters, onAdd, onSuggest }: { chara
     if (!term.trim() && !reading) cancel();
     else void add();
   };
-  const suggest = async () => {
-    setSuggesting(true);
-    try {
-      await onSuggest();
-    } finally {
-      setSuggesting(false);
-    }
-  };
-  return { adding, characterId, setCharacterId, term, setTerm, reading, setReading, saving, suggesting, error, termInput, selectedCharacter, begin, cancel, finishAdding, suggest };
+  return { adding, characterId, setCharacterId, term, setTerm, reading, setReading, saving, error, termInput, selectedCharacter, begin, cancel, finishAdding };
 }

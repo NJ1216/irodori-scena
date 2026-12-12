@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { DraftJob } from "../../types";
 import { formatDuration, formatElapsedClock } from "../shared/studio-utils";
-import { DialogFooter, DialogHeader } from "../shared/overlays";
+import { DialogFooter, DialogHeader, ModalBackdrop } from "../shared/overlays";
 
 type GenerationProgressJob = {
   status?: string;
@@ -94,6 +94,16 @@ function DraftProgressMetrics({ job, elapsed, generatedCharacters, targetCharact
   );
 }
 
+/** The AI draft keeps a plain backdrop (it is cancelled only by its button); a dismissible run passes onDismiss. */
+function GenerationBackdrop({ onDismiss, children }: { onDismiss?: () => void; children: ReactNode }) {
+  if (!onDismiss) return <div className="modal-backdrop draft-generation-backdrop">{children}</div>;
+  return (
+    <ModalBackdrop className="draft-generation-backdrop" onClose={onDismiss}>
+      {children}
+    </ModalBackdrop>
+  );
+}
+
 export function DraftGenerationDialog({
   job,
   elapsed,
@@ -109,6 +119,7 @@ export function DraftGenerationDialog({
   cancelLabel = "生成をキャンセル",
   actionLabel,
   onAction,
+  onDismiss,
   indeterminate = false,
 }: {
   job: GenerationProgressJob;
@@ -125,12 +136,14 @@ export function DraftGenerationDialog({
   cancelLabel?: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** Backdrop click and Escape call this; omitted for the AI draft, which only its cancel button stops. */
+  onDismiss?: () => void;
   indeterminate?: boolean;
 }) {
   const displayedPhases = phases ?? visibleDraftPhases(job);
   const phaseIndex = currentPhaseIndex(job, displayedPhases);
   return (
-    <div className="modal-backdrop draft-generation-backdrop">
+    <GenerationBackdrop onDismiss={onDismiss}>
       <section className="modal draft-generation-modal" role="dialog" aria-modal="true" aria-labelledby="draft-generation-title">
         <DialogHeader eyebrow={eyebrow} title={title} titleId="draft-generation-title" />
         <ol className="draft-generation-steps" aria-label="生成工程">
@@ -162,7 +175,7 @@ export function DraftGenerationDialog({
           </button>
         </DialogFooter>
       </section>
-    </div>
+    </GenerationBackdrop>
   );
 }
 

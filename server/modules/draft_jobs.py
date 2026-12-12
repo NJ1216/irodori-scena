@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from server.app_deps import Any
 from server.registry import deps
 
@@ -15,6 +17,21 @@ def _reader_facing_description(value: Any, fallback: str) -> str:
     ) else description or fallback
 
 
+def _shifted_introduction(role: str, description: str, name: str) -> tuple[str, str]:
+    """A local model can shift a cast record by one field: the role holds the introduction, often as 「名前：紹介」, and the
+    introduction holds only the name (recorded ai_job_1e0602ce5e9e: {"role": "ことは：封印から目覚め…巫女。", "text": "ことは"}).
+    A bare name is never an introduction; a sentence in the role is then the introduction with its name label removed, and
+    the role falls back to the seed. A short role beside a bare name stays a role, and the bare-name introduction is replaced by
+    the seed introduction."""
+    if not name or description.strip() != name:
+        return role, description
+    introduction = re.sub(rf"^{re.escape(name)}\s*[:：]\s*", "", role).strip()
+    # Tested after the name label is gone, so a name with 「。」 in it (「モーニング娘。」) does not make a role a sentence.
+    if "。" not in introduction.replace(name, ""):
+        return role, ""
+    return "", introduction
+
+
 def _script_cast_contexts(
     plan: dict[str, Any], cast_context: list[dict[str, Any]], cast_alias_by_id: dict[str, str]
 ) -> dict[str, dict[str, str]]:
@@ -28,6 +45,7 @@ def _script_cast_contexts(
         planned_context = planned.get(alias, {}) if isinstance(planned, dict) else {}
         role = str(planned_context.get("role", "")).strip() if isinstance(planned_context, dict) else ""
         description = planned_context.get("description", "") if isinstance(planned_context, dict) else ""
+        role, description = _shifted_introduction(role, str(description or ""), str(source.get("name", "")).strip())
         result[cast_id] = {
             "role": role or fallback_role,
             "description": _reader_facing_description(description, fallback),
