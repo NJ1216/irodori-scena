@@ -3,8 +3,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform: Windows | macOS](https://img.shields.io/badge/platform-Windows%2011%20x64%20%7C%20macOS%20%28Apple%20Silicon%29-lightgrey.svg)](#動作環境)
 [![Latest release](https://img.shields.io/github/v/release/NJ1216/irodori-scena?sort=semver&label=release)](https://github.com/NJ1216/irodori-scena/releases/latest)
+[![Irodori-TTS: v5 / v4.1 / v4 / v3](https://img.shields.io/badge/Irodori--TTS-v5%20%7C%20v4.1%20%7C%20v4%20%7C%20v3-ff69b4.svg)](#対応している音声モデル)
 
 日本語の台本を書いて、キャラクターごとの声で読み上げ音声を作るアプリです。ボイスドラマや掛け合いの台詞づくりに使えます。音声は [Irodori-TTS](https://github.com/Aratako/Irodori-TTS) を使い、自分のパソコンの中で作ります。
+
+> [!IMPORTANT]
+> **Irodori-TTS v5 に対応しました。** 台詞の中に話し方・効果音・範囲の「表現タグ」を書いて、演技を細かく指定できます。
+> これまでの **v4.1・v4・v3** のモデルも、引き続き同じアプリで使えます。くわしくは[対応している音声モデル](#対応している音声モデル)を見てください。
 
 ![台本の画面](docs/public/images/screenshot-script.webp)
 
@@ -25,6 +30,17 @@ WindowsとMacで使えるベータ版です。Windows版はインストーラー
 - Windows 11 Pro、NVIDIA GeForce RTX 4070 Ti（12GB）
 - Windows 11 Pro、NVIDIAのGPUなし（CPUで生成）
 - macOS 26.7、Apple M4 Max
+
+## 対応している音声モデル
+
+| 世代 | 使えるモデル | 特徴 |
+| --- | --- | --- |
+| **v5（新しく対応）** | v5 Small | 表現タグで、話し方・効果音・範囲を台詞の中で指定できます |
+| v4.1 | v4.1 Small、v4.1 Small MF、v4.1 Small Anime | 絵文字で演技を指定します |
+| v4 | v4 Small、v4 Large | 絵文字で演技を指定します |
+| v3 | v3 Base、v3 VoiceDesign | 絵文字で演技を指定します |
+
+モデルはアプリの設定から取得します。v4 Small と v3 は旧版として残しているモデルです。
 
 ## できること
 
