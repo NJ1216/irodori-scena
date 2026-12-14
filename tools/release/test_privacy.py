@@ -26,6 +26,16 @@ def jpeg(*segments):
 
 
 class PrivacyTest(unittest.TestCase):
+    def test_private_term_in_a_file_name_is_reported_without_the_name(self):
+        import apple_signing
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "notes").mkdir()
+            (root / "notes" / "hanako-plan.md").write_text("public text\n")
+            found = audit_file(root, "notes/hanako-plan.md", private_terms=["Hanako"])
+            self.assertEqual(found, [{"file": apple_signing.withheld("notes/hanako-plan.md"), "kind": "private-term-in-path"}])
+            self.assertEqual(audit_file(root, "notes/hanako-plan.md", private_terms=["Taro"]), [])
+
     def test_private_host_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

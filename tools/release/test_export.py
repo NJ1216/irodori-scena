@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from export_source import classification_findings, commit_snapshot, init_public_repository, main, prepare_public_base
+from export_source import classification_findings, commit_snapshot, guard_before_push, init_public_repository, main, prepare_public_base
 from privacy import audit_file, public_bytes
 
 
@@ -130,6 +130,26 @@ class ExportTest(unittest.TestCase):
             self.assertEqual(git(destination, "ls-files").splitlines(), ["LICENSE", "src/app.py"])
             self.assertEqual(git(destination, "show", "-s", "--format=%an|%ae|%cn|%ce|%s"), "Example|example@users.noreply.github.com|Example|example@users.noreply.github.com|Source snapshot v26.11.24")
             self.assertEqual(git(destination, "remote", "-v").split()[1], str(public))
+
+    def test_snapshot_guard_runs_and_installs_the_hook_even_with_apple_switches_off(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            destination = base / "export"
+            destination.mkdir()
+            (destination / "README.md").write_text("Thanks to Hanako Example\n")
+            metadata = {"author": "Example", "commitEmail": "example@users.noreply.github.com", "version": "26.12.14"}
+            init_public_repository(destination, metadata)
+            terms = base / "terms.txt"
+            terms.write_text("Hanako Example\n")
+            with patch("apple_signing.switches", return_value=(False, False)):
+                with self.assertRaisesRegex(SystemExit, "do not push"):
+                    guard_before_push(destination, ["Hanako Example"], terms)
+                self.assertFalse((base / "export.hooks").exists())
+                guard_before_push(destination, ["Taro Example"], terms)
+            hook = (base / "export.hooks" / "pre-push").read_text()
+            self.assertIn("--terms", hook)
+            self.assertIn(str(terms.resolve()), hook)
+            self.assertNotIn("--identity", hook)
 
 
 if __name__ == "__main__":

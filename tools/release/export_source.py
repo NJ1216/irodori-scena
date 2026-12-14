@@ -8,6 +8,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import apple_signing
 from privacy import audit_file, public_bytes, safe_name
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,25 +40,35 @@ def tracked_files(root):
 
 
 def audit(root, manifest, private_terms=()):
+    switches = apple_signing.switches(ROOT)
     findings = []
     for name in manifest["files"]:
         if not (root / name).is_file():
             findings.append({"file": name, "kind": "missing"})
             continue
-        findings.extend(audit_file(root, name, manifest.get("exceptions"), private_terms))
+        findings.extend(audit_file(root, name, manifest.get("exceptions"), private_terms, switches))
     return findings
+
+
+def private_terms_file(args):
+    """The owner's private-terms file for this run; a public export always uses one (the shared default unless given)."""
+    return args.private_terms or (DEFAULT_PRIVATE_TERMS if args.public_base else None)
 
 
 def publication_terms(args, manifest):
     """Private terms to audit with; a public export also requires them and committed published files."""
-    terms_file = args.private_terms or (DEFAULT_PRIVATE_TERMS if args.public_base else None)
+    terms_file = private_terms_file(args)
     if args.public_base and not (terms_file and terms_file.is_file()):
         raise SystemExit("Public publication needs the owner's private terms file; pass --private-terms")
     if args.public_base and tracked_files(ROOT) is not None:
         dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--", *manifest["files"]], check=True, capture_output=True, text=True).stdout
         if dirty.strip():
             raise SystemExit("Published files have uncommitted changes; commit them before a public export")
-    return terms_file.read_text().splitlines() if terms_file else []
+    # With the identity guard on, this Mac's real Apple signing values are read now and audited like private terms; never written
+    # anywhere. If none can be read the export stops instead of passing an unchecked snapshot (fail closed).
+    identity = apple_signing.switches(ROOT)[1]
+    terms = (apple_signing.read_private_terms(terms_file) or []) if terms_file else []
+    return terms + (apple_signing.required_signing_values() if identity else [])
 
 
 def main():
@@ -113,6 +124,16 @@ def main():
             commit_snapshot(destination, metadata)
         else:
             init_public_repository(destination, metadata)
+        guard_before_push(destination, private_terms, private_terms_file(args) or DEFAULT_PRIVATE_TERMS)
+
+
+def guard_before_push(destination, private_terms, terms_file):
+    """Check every commit a push would send now, and make a plain `git push` from the export check them again,
+    re-reading the private terms (and, with the identity guard, this Mac's signing values) at push time."""
+    block_dmg, identity = apple_signing.switches(ROOT)
+    if apple_signing.guard(destination, block_dmg, identity, private_terms if identity else [], private_terms):
+        raise SystemExit("Private or Apple data in the snapshot commit; do not push")
+    apple_signing.install_pre_push(destination, destination.parent / f"{destination.name}.hooks", block_dmg, identity, terms_file)
 
 
 def isolated_git_env():

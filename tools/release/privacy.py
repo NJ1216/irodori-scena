@@ -7,6 +7,8 @@ import re
 import struct
 from pathlib import Path
 
+import apple_signing
+
 FORBIDDEN = {".git", ".env", ".agents", ".codex", ".serena", ".basic-memory", "decisions", "artifacts", "scena-data", "userproject", "node_modules", ".venv", ".uv-cache", "target", "build", "dist", "coverage", "test-results", "playwright-report"}
 RULES = {
     "private-key": re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
@@ -68,11 +70,14 @@ def public_bytes(root, name):
     return data.rstrip(b"\n") + b"\n" if name.endswith(".md") else data
 
 
-def audit_file(root, name, exceptions=None, private_terms=()):
+def audit_file(root, name, exceptions=None, private_terms=(), apple_switches=(False, False)):
     findings = []
     relative = Path(name)
     if not safe_name(name) or any((root / Path(*relative.parts[:i])).is_symlink() for i in range(1, len(relative.parts) + 1)):
         return [{"file": name, "kind": "forbidden-path"}]
+    if apple_signing.distribution_path(name) or apple_signing.signing_path(name):
+        if kinds := apple_signing.file_findings(name, b"", *apple_switches):
+            return [{"file": name, "kind": kind} for kind in kinds]
     data = public_bytes(root, name)
     digest = hashlib.sha256(data).hexdigest()
     if name.endswith(".json.gz"):
@@ -87,8 +92,14 @@ def audit_file(root, name, exceptions=None, private_terms=()):
     for kind, pattern in RULES.items():
         if pattern.search(data) and not (allowed.get("sha256") == digest and kind in allowed.get("rules", []) and allowed.get("reason")):
             findings.append({"file": name, "kind": kind})
+    # The repository's Apple switches (release-private.json github_guards) admit no exception.
+    findings.extend({"file": name, "kind": kind} for kind in apple_signing.file_findings(name, data, *apple_switches))
     if image_metadata(name, data) and not ("image-metadata" in allowed.get("rules", []) and allowed.get("sha256") == digest and allowed.get("reason")):
         findings.append({"file": name, "kind": "image-metadata"})
     if any(term.encode().lower() in data.lower() for term in private_terms if term):
         findings.append({"file": name, "kind": "private-term"})
+    # File names are published too, so the owner's terms must not appear in a path either; such a name is reported withheld.
+    if any(term.encode().lower() in name.encode().lower() for term in private_terms if term):
+        label = apple_signing.withheld(name)
+        findings = [{**finding, "file": label} for finding in findings] + [{"file": label, "kind": "private-term-in-path"}]
     return findings

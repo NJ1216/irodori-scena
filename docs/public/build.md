@@ -8,8 +8,6 @@ READMEの手順でビルドしてください。`pnpm tauri build` はネイテ�
 
 ## 保存と削除
 
-Mac リリースビルドでは、アプリ同梱物の監査と現在版 DMG の検証に成功した後、中間生成物の `bundle/macos/irodori SCENA.app` を削除します。検証済み DMG は `irodori SCENA_VERSION_AppleSilicon.dmg` に改名して残します（例：`irodori SCENA_26.9.29_AppleSilicon.dmg`）。同名ファイルが既にある場合は上書きせず停止します。監査・DMG 検証に失敗した場合や中間アプリが実行中の場合は、調査と安全な再確認のため削除しません。
-
 製品用の設定・管理モデル等は`~/Library/Application Support/irodori-SCENA/`に保存します。開発時のデータはリポジトリの `scena-data/` に分離します。プロジェクトは利用者が選んだ場所に保存し、音声テイクを含みます。
 
 モデルは設定画面から削除できます。Windowsの通常アンインストールでは、アプリ本体だけを削除し、管理データを保持する選択が既定です。現在のユーザーの設定、内蔵プロジェクト、管理モデル、キャッシュ、ログ、SCENA資格情報も完全に削除する場合は、確認画面でその選択に切り替えます。任意の場所へ保存・書き出した`.scena`プロジェクトやWAV、外部モデルは削除しません。macOSでは従来どおり、必要なプロジェクトをバックアップし、設定画面で認証情報を削除してからアプリを削除してください。
@@ -30,23 +28,3 @@ pnpm validate
 
 ブラウザ開発は `pnpm dev`、デスクトップ開発は `pnpm tauri dev` です。既に開発アプリが動いている場合は再起動せず、まず `pnpm verify:dev-app` で確認します。開発アプリの識別子は `com.irodori-scena.dev`、ウィンドウ名は `irodori SCENA [DEV]` です。
 開発用ポートは、ブラウザがVite 5173／API 8787、PlaywrightがVite 5174／API 8788、TauriがVite 5175／APIは動的割当です。互いのサーバーを再利用しません。
-
-## 公開準備コマンド
-
-このリポジトリは、作者の開発リポジトリから公開対象のファイルだけを書き出したスナップショットです。開発履歴や内部資料は含みません。公開前の確認には次のコマンドを使います。
-
-- `pnpm release:version`：公開メタデータから各言語のバージョンを同期。
-- `pnpm release:licenses`：ロック済み依存のライセンス一覧・本文を生成。
-- `pnpm release:check`：バージョンと生成物の入力・本文ハッシュを確認。
-- `pnpm release:audit`：許可リストのファイルだけを個人情報検査。
-## Rhubarb口パクLABアドオン
-
-RhubarbはSCENA本体へ同梱せず、GitHub Releaseから任意取得するアドオンです。macOS arm64版とWindows x64版は、実行ファイル、`phonetic` recognizerに必要な`res/sphinx`、ライセンス、`BUILD-INFO.json`だけを含む最小アーカイブとして作成します。
-
-固定したRhubarb v1.14.0ソースをApple Silicon向けにビルドした後、または公式Windows x64配布物を展開した後、次のように決定的なアーカイブとカタログ用JSONを生成します。
-
-```sh
-uv run python tools/release/package_rhubarb.py --root <distribution-root> --platform darwin-arm64 --commit 9b9573cd21b253c9ba58739bbd1aa0b50b991bff --output <outside-repository>/rhubarb-1.14.0-scena.1-macos-arm64.zip
-```
-
-成果物はGitへ追加しません。公開用SCENAリポジトリの手動Releaseへ両OS版をアップロードし、公開された資産とSHA-256が一致してから`server/catalogs/rhubarb-runtime.json`の`available`を有効にします。

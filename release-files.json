@@ -988,7 +988,6 @@
     "src-tauri/tauri.conf.json",
     "src-tauri/tauri.dev.conf.json",
     "src-tauri/tauri.release.conf.json",
-    "src-tauri/tauri.updater.conf.json",
     "src-tauri/tauri.windows.conf.json",
     "src-tauri/tauri.windows.release.conf.json",
     "src-tauri/windows/installer-hooks.nsh",
@@ -2158,6 +2157,7 @@
     "tools/prepare-dev-ports.mjs",
     "tools/pyinstaller/omlx-runtime.spec",
     "tools/pyinstaller/scena-api.spec",
+    "tools/release/apple_signing.py",
     "tools/release/build_japanese_lipsync.py",
     "tools/release/build_rhubarb_macos.sh",
     "tools/release/check.mjs",
@@ -2175,6 +2175,7 @@
     "tools/release/privacy.py",
     "tools/release/rights-review.mjs",
     "tools/release/runtime_inventory.py",
+    "tools/release/test_apple_signing.py",
     "tools/release/test_export.py",
     "tools/release/test_licenses.py",
     "tools/release/test_package_rhubarb.py",
@@ -2836,12 +2837,12 @@
       "reason": "Reviewed synthetic parser, git fixture or credential-redaction test data; no real credential or personal address."
     },
     "tools/release/privacy.py": {
-      "sha256": "432f15abe2eeb195845505f42c7d8230f2afad5168abbbde896bdf66b3e7ad2d",
+      "sha256": "ca5ecd2e43c86d2937b76e1b311692538fa0124d467e152b999616860a3f1751",
       "rules": ["local-home", "memory-content"],
       "reason": "Literal scanner rules, not private paths or internal note contents."
     },
     "tools/release/test_privacy.py": {
-      "sha256": "e7082d0378fd7b6d9e17aed8475c942b7fa96042b2cef634eb95d05782e65004",
+      "sha256": "838e7de190acd9fa681c62386efca4f288d993a57849b21eab8e519bbe4db1e9",
       "rules": ["email-review", "memory-content"],
       "reason": "Synthetic audit fixtures include internal-note references, example email and forbidden paths to verify rejection; no actual private notes or credentials."
     },
@@ -2856,7 +2857,7 @@
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
     "tools/release/test_export.py": {
-      "sha256": "3b04d6c9b26e35963ffe70bc1797387a0a00f46713d482fbdc7ab6bd7676e95c",
+      "sha256": "8f9cd9bbf8010edb030c71e42ba0cc489338a11ed4d1cd2263c7deceabfecf46",
       "rules": ["memory-content", "email-review"],
       "reason": "Reviewed synthetic release/export or isolated git fixture data, including fake email addresses and scanner examples."
     },

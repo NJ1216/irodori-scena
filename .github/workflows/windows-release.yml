@@ -22,17 +22,18 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      # Actions are pinned to full commit SHAs (the tag is noted beside each) so a moved tag cannot change this release job.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
-          version: latest
-      - uses: actions/setup-node@v4
+          version: "12.29.0"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "lts/*"
           cache: pnpm
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           version: "0.12.5"
       - name: Check that the tag matches the release version
@@ -49,14 +50,24 @@ jobs:
         run: |
           pnpm check:windows-build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # The build runs third-party build scripts, so it never sees the updater signing key.
       - name: Build the NSIS installer
-        env:
-          SCENA_UPDATER_ARTIFACTS: "1"
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           pnpm tauri:build:windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Only this step receives the key: the Tauri CLI writes the updater signature beside the installer.
+      - name: Sign the installer for the in-app updater
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          $version = $env:RELEASE_TAG.Substring(1)
+          $built = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/irodori SCENA_${version}_x64-setup.exe"
+          if (-not (Test-Path -LiteralPath $built)) { throw "Installer not found: $built" }
+          pnpm exec tauri signer sign $built
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path -LiteralPath "$built.sig")) { throw "Signature not written: $built.sig" }
       - name: Show Tauri resource staging after a failure
         if: failure()
         run: |

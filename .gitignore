@@ -46,3 +46,16 @@ scena_native*.so
 native/scena-native/target/
 
 scena_native*.pyd
+
+# Apple signing material and macOS disk images: never tracked. The Team ID and signing identity live only in
+# ~/.config/apple-signing/signing.env (outside every repository) and the keychain.
+*.dmg
+*.cer
+*.p8
+*.provisionprofile
+*.mobileprovision
+*.certSigningRequest
+*.xcarchive/
+signing.env
+*.signing.env
+ExportOptions.plist

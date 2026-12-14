@@ -264,15 +264,11 @@ test("rejects empty, stale, duplicate, old-version, and unexpected NSIS outputs"
   assert.notEqual(inspectInstallerEntries([entry(expectedInstallerName(metadata.productName, metadata.version)), entry("trace.log")], { ...metadata, buildStartedAt: 100 }).problems.length, 0);
 });
 
-test("updater artifacts only when requested", () => {
+test("the build never turns on updater artifacts, and a separately signed installer passes the output check", () => {
   const pnpmExe = "C:\\pnpm\\pnpm.exe";
-  const plain = tauriBuildInvocation(pnpmExe, [], {})[1];
-  assert.equal(plain.includes("src-tauri/tauri.updater.conf.json"), false);
-  const signed = tauriBuildInvocation(pnpmExe, ["--", "--verbose"], { SCENA_UPDATER_ARTIFACTS: "1" })[1];
-  const at = signed.indexOf("src-tauri/tauri.updater.conf.json");
-  assert.equal(signed[at - 1], "--config");
-  assert.equal(signed.at(-1), "--verbose");
-  assert.deepEqual(JSON.parse(read("src-tauri/tauri.updater.conf.json")), { bundle: { createUpdaterArtifacts: true } });
+  const args = tauriBuildInvocation(pnpmExe, ["--", "--verbose"])[1];
+  assert.equal(args.some((argument) => /updater/i.test(argument)), false);
+  assert.equal(args.at(-1), "--verbose");
   const sig = `${expectedInstallerName(metadata.productName, metadata.version)}.sig`;
   const names = [expectedInstallerName(metadata.productName, metadata.version), sig];
   assert.equal(
@@ -284,11 +280,23 @@ test("updater artifacts only when requested", () => {
   );
 });
 
+function workflowSteps(workflow) {
+  return workflow.split(/\n(?=      - )/).slice(1);
+}
+
 test("the release workflow signs the installer and publishes latest.json for stable tags", () => {
   const workflow = read(".github/workflows/windows-release.yml");
-  assert.match(workflow, /SCENA_UPDATER_ARTIFACTS: "1"/);
-  assert.match(workflow, /TAURI_SIGNING_PRIVATE_KEY: \$\{\{ secrets\.TAURI_SIGNING_PRIVATE_KEY \}\}/);
-  assert.match(workflow, /TAURI_SIGNING_PRIVATE_KEY_PASSWORD: \$\{\{ secrets\.TAURI_SIGNING_PRIVATE_KEY_PASSWORD \}\}/);
+  // Only the signing step, after the build, receives the updater key; the build itself never sees it.
+  const withKey = workflowSteps(workflow).filter((step) => /secrets\.TAURI_SIGNING_PRIVATE_KEY/.test(step));
+  assert.equal(withKey.length, 1);
+  assert.match(withKey[0], /name: Sign the installer for the in-app updater/);
+  assert.match(withKey[0], /TAURI_SIGNING_PRIVATE_KEY: \$\{\{ secrets\.TAURI_SIGNING_PRIVATE_KEY \}\}/);
+  assert.match(withKey[0], /TAURI_SIGNING_PRIVATE_KEY_PASSWORD: \$\{\{ secrets\.TAURI_SIGNING_PRIVATE_KEY_PASSWORD \}\}/);
+  assert.match(withKey[0], /pnpm exec tauri signer sign \$built/);
+  assert.match(withKey[0], /irodori SCENA_\$\{version\}_x64-setup\.exe/);
+  assert.doesNotMatch(workflow.slice(0, workflow.indexOf("name: Sign the installer")), /TAURI_SIGNING|SCENA_UPDATER_ARTIFACTS/);
+  assert.ok(workflow.indexOf("pnpm tauri:build:windows") < workflow.indexOf("tauri signer sign"));
+  assert.ok(workflow.indexOf("tauri signer sign") < workflow.indexOf("Move-Item -LiteralPath $built"));
   assert.match(workflow, /latest\.json/);
   // The installer and its signature are uploaded under the dotted name that latest.json points at,
   // instead of relying on GitHub rewriting the space in "irodori SCENA_...".
@@ -298,6 +306,15 @@ test("the release workflow signs the installer and publishes latest.json for sta
   assert.match(workflow, /url\s+= "https:\/\/github\.com\/NJ1216\/irodori-scena\/releases\/download\/\$env:RELEASE_TAG\/\$assetName"/);
   assert.ok(workflow.indexOf("Move-Item -LiteralPath $built") < workflow.indexOf("Get-FileHash"), "the checksum names the uploaded file");
   assert.match(workflow, /-notlike '\*-\*'/);
+});
+
+test("the release workflow pins its actions by commit and pins pnpm", () => {
+  const workflow = read(".github/workflows/windows-release.yml");
+  const uses = [...workflow.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)].map((match) => match[1]);
+  assert.ok(uses.length >= 4);
+  for (const action of uses) assert.match(action, /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/, action);
+  assert.match(workflow, /pnpm\/action-setup@[0-9a-f]{40}[^\n]*\n\s+with:\n\s+version: "\d+\.\d+\.\d+"/);
+  assert.doesNotMatch(workflow, /version: latest/);
 });
 
 test("reports the failed stage and its remedy without hiding the original failure", () => {

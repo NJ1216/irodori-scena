@@ -3,6 +3,10 @@ name: validate
 on:
   workflow_dispatch:
 
+# Unsigned build and test only: no Apple signing, no secrets, no artifacts or releases.
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: macos-latest

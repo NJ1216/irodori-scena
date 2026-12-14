@@ -189,4 +189,4 @@ src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/irodori SCENA_<バー�
 
 ## 開発者向け
 
-ビルドの仕組み、公開準備、開発と検証の手順は [ビルドとデータ管理](docs/public/build.md) にあります。Windowsでの開発は [Windowsネイティブ開発](docs/public/windows-development.md) を参照してください。
+ビルドの仕組み、データの保存場所、開発と検証の手順は [ビルドとデータ管理](docs/public/build.md) にあります。Windowsでの開発は [Windowsネイティブ開発](docs/public/windows-development.md) を参照してください。

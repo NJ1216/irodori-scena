@@ -65,10 +65,9 @@ export function platformPnpmInvocation(platform, npmExecPath, args) {
   return platform === "win32" ? pnpmInvocation(npmExecPath, args) : ["pnpm", args];
 }
 
-// Only the release workflow signs updater artifacts; ordinary local builds never need the private key.
-export function tauriBuildInvocation(npmExecPath, forwarded = [], env = process.env) {
-  const updater = env.SCENA_UPDATER_ARTIFACTS === "1" ? ["--config", "src-tauri/tauri.updater.conf.json"] : [];
-  return pnpmInvocation(npmExecPath, ["exec", "tauri", "build", "--target", WINDOWS_TARGET, "--bundles", "nsis", "--config", "src-tauri/tauri.windows.release.conf.json", ...updater, ...forwarded.filter((argument) => argument !== "--")]);
+// The build never needs the updater private key: the release workflow signs the finished installer in a separate step.
+export function tauriBuildInvocation(npmExecPath, forwarded = []) {
+  return pnpmInvocation(npmExecPath, ["exec", "tauri", "build", "--target", WINDOWS_TARGET, "--bundles", "nsis", "--config", "src-tauri/tauri.windows.release.conf.json", ...forwarded.filter((argument) => argument !== "--")]);
 }
 
 export function expectedInstallerName(productName, version) {
