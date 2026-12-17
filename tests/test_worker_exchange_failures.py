@@ -204,3 +204,42 @@ class WorkerExchangeFailureTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as caught:
             self.invoke("synthesize", worker)
         self.assertEqual(caught.exception.detail, "".join(f"diagnostic {index}\n" for index in range(20, 100)).strip()[-1800:])
+
+
+class OutOfMemoryFailureTests(unittest.TestCase):
+    """A CUDA out-of-memory failure reaches the author as a plain Japanese reason, never a bare 500."""
+
+    def failing_worker(self, data):
+        read_fd, write_fd = os.pipe()
+        stdout = os.fdopen(read_fd, "r")
+        self.addCleanup(stdout.close)
+        os.write(write_fd, data.encode())
+        os.close(write_fd)
+        return SimpleNamespace(stdin=io.StringIO(), stdout=stdout)
+
+    def test_cuda_out_of_memory_is_reported_with_a_code_from_a_result_or_a_crash(self):
+        prefix = runtime_state.WORKER_RESULT_PREFIX
+        result = json.dumps({"ok": False, "error": "CUDA out of memory. Tried to allocate 20.00 MiB."})
+        for data in [
+            prefix + result + "\n",
+            "Traceback (most recent call last):\ntorch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB\n",
+            "RuntimeError: CUDA error: CUBLAS_STATUS_ALLOC_FAILED when calling cublasCreate(handle)\n",
+        ]:
+            with self.subTest(data=data):
+                with self.assertRaises(HTTPException) as caught:
+                    exchange.generation_response(self.failing_worker(data), {"operation": "synthesize"}, None)
+                self.assertEqual(caught.exception.status_code, 500)
+                self.assertEqual(caught.exception.detail, exchange.OUT_OF_MEMORY_DETAIL)
+
+    def test_preparation_reports_the_out_of_memory_message_as_text(self):
+        data = "torch.OutOfMemoryError: CUDA out of memory.\n"
+        with self.assertRaises(RuntimeError) as caught:
+            exchange.preparation_response(self.failing_worker(data), {"operation": "prepare"})
+        self.assertEqual(caught.exception.args[0], exchange.OUT_OF_MEMORY_DETAIL["message"])
+
+    def test_other_failures_keep_their_engine_text(self):
+        prefix = runtime_state.WORKER_RESULT_PREFIX
+        data = prefix + json.dumps({"ok": False, "error": "RuntimeError: CUDA error: device-side assert triggered"}) + "\n"
+        with self.assertRaises(HTTPException) as caught:
+            exchange.generation_response(self.failing_worker(data), {"operation": "synthesize"}, None)
+        self.assertEqual(caught.exception.detail, "RuntimeError: CUDA error: device-side assert triggered")

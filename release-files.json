@@ -935,6 +935,7 @@
     "server/modules/tts_download_files.py",
     "server/modules/tts_downloads.py",
     "server/modules/tts_environment_commands.py",
+    "server/modules/tts_environment_progress.py",
     "server/modules/tts_install_placement.py",
     "server/modules/tts_large_assets.py",
     "server/modules/tts_libraries.py",
@@ -1357,6 +1358,8 @@
     "src/features/settings/SettingsView.tsx",
     "src/features/settings/TtsModelCardContent.tsx",
     "src/features/settings/TtsModelDialog.test.tsx",
+    "src/features/settings/TtsInstallProgress.test.tsx",
+    "src/features/settings/TtsInstallProgress.tsx",
     "src/features/settings/TtsModelDialog.tsx",
     "src/features/settings/TtsModelOperationNotice.tsx",
     "src/features/settings/TtsRegistrySetting.catalog.test.tsx",
@@ -2071,6 +2074,7 @@
     "tests/test_tts_downloads.py",
     "tests/test_tts_engine_windows_install.py",
     "tests/test_tts_environment_commands.py",
+    "tests/test_tts_environment_progress.py",
     "tests/test_tts_install_cancellation.py",
     "tests/test_tts_install_placement.py",
     "tests/test_tts_large_mlx.py",
@@ -2802,12 +2806,12 @@
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
     "licenses/inventory.json": {
-      "sha256": "ed3e4cdd73caf0ca1b676c20368cca6a3e514071417a318df376ff887e72fe22",
+      "sha256": "ed6cd22e8764e5edeaabb557f827e0be53d7bb4b3c055a827634877aeefd31ab",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
     "release-metadata.json": {
-      "sha256": "1400aabb4f93ffc35611c2cfd0d10c7cb5b476a203b44418c9727468277e3010",
+      "sha256": "e88dc5db419d348aba625c2e805b6de8cf46ce26fd9dc546e56b197deb048182",
       "rules": ["email-review"],
       "reason": "Public GitHub ID-based noreply commit address for the user-specified repository owner."
     },
@@ -2852,7 +2856,7 @@
       "reason": "Scanner rules and synthetic release-tool test fixtures; no internal note content."
     },
     "release-license-supplements.json": {
-      "sha256": "2d6725abae67e9dc5ead1e7819567429255d9ab09dc2ea9577d6dd443479d844",
+      "sha256": "bdf56a4940830a195db4422f8c8ab2804f41b7f76df48cbd85e5c413e8823431",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },

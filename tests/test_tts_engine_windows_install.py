@@ -218,6 +218,25 @@ class WindowsEngineInstallTests(unittest.TestCase):
         self.assertEqual(self.registry["engines"], [])
         self.assertFalse((self.root / "engines/commit").exists())
 
+    def test_environment_stage_records_its_start_and_reads_uv_downloads(self):
+        state = {}
+        outputs = []
+
+        def run(command, **options):
+            outputs.append(options.get("on_output"))
+            self._run(command)
+            if command[1] == "sync":
+                self.assertEqual(state["stage"], "environment")
+                self.assertIsInstance(state["stageStartedAt"], int)
+                options["on_output"]("Downloading torch (2.0GiB)\n Downloaded torch\n")
+
+        patches = self._patch_install()
+        with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[7], patches[8], patches[9], patches[10], patches[11], \
+                patch.object(tts_downloads, "run_environment_command", side_effect=run):
+            tts_downloads._install_engine(self.item, state, threading.Event())
+        self.assertTrue(outputs and all(callable(output) for output in outputs))
+        self.assertEqual(state["environmentDownload"]["doneBytes"], 2 * 1024**3)
+
 
 if __name__ == "__main__":
     unittest.main()

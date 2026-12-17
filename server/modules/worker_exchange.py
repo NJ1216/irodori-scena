@@ -18,6 +18,19 @@ CAPTION_TOO_LONG_DETAILS = {
     "style": {"code": "style_caption_too_long", "message": "ト書きが長すぎます。短くしてから、もう一度お試しください。"},
 }
 
+# PyTorch's CUDA allocation failures; the author sees the reason instead of a generic internal error.
+OUT_OF_MEMORY_MARKERS = ("CUDA out of memory", "OutOfMemoryError", "CUBLAS_STATUS_ALLOC_FAILED", "cudaErrorMemoryAllocation")
+OUT_OF_MEMORY_DETAIL = {
+    "code": "tts_out_of_memory",
+    "message": "グラボのメモリが足りません。AIなどグラボを使うほかのアプリを閉じるか、より軽い音声モデルに切り替えてから、もう一度お試しください。",
+}
+
+
+def _engine_failure(text: str) -> HTTPException:
+    if any(marker in text for marker in OUT_OF_MEMORY_MARKERS):
+        return HTTPException(status_code=500, detail=OUT_OF_MEMORY_DETAIL)
+    return HTTPException(status_code=500, detail=text[-1800:])
+
 
 def keeps_worker(error: Exception) -> bool:
     """A caption_too_long rejection is the engine's answer to a bad request; its worker stays up for the retry."""
@@ -86,8 +99,7 @@ def _read_response(reader, deadline, operation, should_cancel):
         if line is None:
             continue
         if not line:
-            detail = "".join(diagnostics).strip() or "Irodori-TTS worker stopped unexpectedly."
-            raise HTTPException(status_code=500, detail=detail[-1800:])
+            raise _engine_failure("".join(diagnostics).strip() or "Irodori-TTS worker stopped unexpectedly.")
         if not line.startswith(deps.WORKER_RESULT_PREFIX):
             diagnostics.append(line)
             continue
@@ -100,7 +112,7 @@ def _read_response(reader, deadline, operation, should_cancel):
         if not response.get("ok"):
             if response.get("code") == "caption_too_long" and response.get("caption") in CAPTION_TOO_LONG_DETAILS:
                 raise HTTPException(status_code=422, detail=CAPTION_TOO_LONG_DETAILS[response["caption"]])
-            raise HTTPException(status_code=500, detail=str(response.get("error") or f"Irodori-TTS {operation} failed.")[-1800:])
+            raise _engine_failure(str(response.get("error") or f"Irodori-TTS {operation} failed."))
         return response
 
 
@@ -128,4 +140,5 @@ def preparation_response(worker, request):
     try:
         return _exchange(worker, request)
     except HTTPException as error:
-        raise RuntimeError(error.detail) from error
+        # The preparation status shows plain text, so the out-of-memory reason travels as its message.
+        raise RuntimeError(error.detail["message"] if error.detail is OUT_OF_MEMORY_DETAIL else error.detail) from error

@@ -63,7 +63,8 @@ describe("selected generation progress", () => {
       operation = result.current.generateSelectedLines(true);
     });
     await waitFor(() => expect(applyGeneratedTake).toHaveBeenCalledWith("scene-1", "line-1", expect.anything(), true, expect.objectContaining({ projectId: project.id })));
-    expect(mocks.generateLine).toHaveBeenCalledWith("line-3", "fast", true, undefined, undefined, expect.any(String));
+    // The next line starts a few microtasks after the previous take is applied; wait for it instead of racing it.
+    await waitFor(() => expect(mocks.generateLine).toHaveBeenCalledWith("line-3", "fast", true, undefined, undefined, expect.any(String)));
     await act(async () => {
       finishSecond({});
       await operation;

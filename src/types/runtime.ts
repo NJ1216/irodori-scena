@@ -341,6 +341,10 @@ export type TtsInstallJob = {
   totalBytes: number;
   currentFile: string | null;
   error: string | null;
+  /** Epoch ms when the current stage began; set for the long engine environment stage. */
+  stageStartedAt?: number | null;
+  /** Downloads uv announced and finished while the engine environment is built. */
+  environmentDownload?: { announcedCount: number; doneCount: number; announcedBytes: number; doneBytes: number } | null;
 };
 export type TtsLibraryScan = {
   root: string;

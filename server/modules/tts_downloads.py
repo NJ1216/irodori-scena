@@ -19,6 +19,7 @@ from server.modules.file_hash import file_sha256 as _sha256
 from server.modules.huggingface_models import _download_file, _model_info_with_optional_token
 from server.modules.tts_catalog import CAPABILITY_KEYS
 from server.modules.tts_environment_commands import inference_install_options, run_environment_command
+from server.modules.tts_environment_progress import UvDownloadProgress
 from server.modules.tts_install_placement import (
     engine_environment_path,
     is_windows,
@@ -121,21 +122,24 @@ def _install_engine(item: dict[str, Any], state: dict[str, Any], cancel: threadi
     validate_engine_source(source, item["dependencyLockSha256"], _sha256)
     if cancel.is_set():
         raise InterruptedError
-    state.update(stage="environment", currentFile=f"Python {item['pythonVersion']} / inference dependencies")
+    state.update(stage="environment", currentFile=f"Python {item['pythonVersion']} / inference dependencies",
+                 stageStartedAt=int(time.time() * 1000))
+    progress = UvDownloadProgress(state)
     if shutil.disk_usage(staging).free < 10 * 1024**3:
         raise OSError("Python環境を構築する空き容量が不足しています。")
     uv = _uv_binary()
-    run_environment_command(_engine_venv_command(uv, item, environment), timeout=600, cancel=cancel)
+    run_environment_command(_engine_venv_command(uv, item, environment), timeout=600, cancel=cancel, on_output=progress.feed)
     env = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(environment)}
     options, profile = inference_install_options()
     overrides = validate_wheel_overrides(item["wheelOverrides"]) if "wheelOverrides" in item else []
     run_environment_command(
         [uv, "sync", "--frozen", "--no-dev", *options, *skipped_package_options(overrides), "--project", str(source)],
-        timeout=3600, env=env, cancel=cancel,
+        timeout=3600, env=env, cancel=cancel, on_output=progress.feed,
     )
     if overrides:
         requirements = write_requirements(overrides, staging)
-        run_environment_command(install_command(uv, environment_python(environment), requirements), timeout=1800, env=env, cancel=cancel)
+        run_environment_command(install_command(uv, environment_python(environment), requirements), timeout=1800, env=env, cancel=cancel,
+                                on_output=progress.feed)
     if cancel.is_set():
         raise InterruptedError
     validate_environment(environment)

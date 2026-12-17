@@ -267,7 +267,10 @@ test("rejects empty, stale, duplicate, old-version, and unexpected NSIS outputs"
 test("the build never turns on updater artifacts, and a separately signed installer passes the output check", () => {
   const pnpmExe = "C:\\pnpm\\pnpm.exe";
   const args = tauriBuildInvocation(pnpmExe, ["--", "--verbose"])[1];
-  assert.equal(args.some((argument) => /updater/i.test(argument)), false);
+  assert.equal(
+    args.some((argument) => /updater/i.test(argument)),
+    false,
+  );
   assert.equal(args.at(-1), "--verbose");
   const sig = `${expectedInstallerName(metadata.productName, metadata.version)}.sig`;
   const names = [expectedInstallerName(metadata.productName, metadata.version), sig];
@@ -281,7 +284,7 @@ test("the build never turns on updater artifacts, and a separately signed instal
 });
 
 function workflowSteps(workflow) {
-  return workflow.split(/\n(?=      - )/).slice(1);
+  return workflow.split(/\n(?= {6}- )/).slice(1);
 }
 
 test("the release workflow signs the installer and publishes latest.json for stable tags", () => {

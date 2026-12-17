@@ -5,6 +5,7 @@ import { api } from "../../api";
 import type { TtsCatalog, TtsRegistry } from "../../types";
 import { DialogFooter, DialogHeader, ModalBackdrop } from "../shared/overlays";
 import { recommendedTtsModel, useTtsInstallJob } from "../settings/useTtsInstallJob";
+import { TtsInstallProgress } from "../settings/TtsInstallProgress";
 import { installationIdentity } from "../../installationIdentity";
 
 export const FIRST_RUN_SETUP_KEY = `irodori-scena:first-run-setup:${metadata.version}`;
@@ -43,7 +44,6 @@ export function FirstRunSetupDialog({ onOpenLlmSettings }: { onOpenLlmSettings: 
   const recommended = recommendedTtsModel(catalog?.models ?? []);
   const installed = !!recommended && !!registry?.models.some((item) => item.id === recommended.id);
   const recommendedVariant = recommended?.variants?.filter((variant) => variant.available).sort((a, b) => a.recommendedOrder - b.recommendedOrder)[0];
-  const progress = install.job?.totalBytes ? Math.min(100, (install.job.downloadedBytes / install.job.totalBytes) * 100) : 0;
   const close = () => {
     window.localStorage.setItem(FIRST_RUN_SETUP_KEY, "seen");
     const current = installationIdentity();
@@ -106,13 +106,7 @@ export function FirstRunSetupDialog({ onOpenLlmSettings }: { onOpenLlmSettings: 
         )}
         <DialogFooter className={install.job ? "download-dialog-footer" : ""}>
           {install.job && (
-            <div className="tts-install-progress" role="status">
-              <b>{install.job.state === "complete" ? "導入が完了しました" : install.job.state === "failed" ? "導入に失敗しました" : install.job.state === "cancelled" ? "導入を取り消しました" : install.job.state === "cancelling" ? "取消中です" : "必要な資産を導入中"}</b>
-              <span>{install.job.currentFile ?? install.job.stage}</span>
-              <div className="progress-bar determinate">
-                <i style={{ width: `${progress}%` }} />
-              </div>
-            </div>
+            <TtsInstallProgress job={install.job} title={install.job.state === "complete" ? "導入が完了しました" : install.job.state === "failed" ? "導入に失敗しました" : install.job.state === "cancelled" ? "導入を取り消しました" : install.job.state === "cancelling" ? "取消中です" : "必要な資産を導入中"} />
           )}
           <span className="dialog-footer-actions">
             {install.job && ["queued", "running"].includes(install.job.state) && (

@@ -9,6 +9,7 @@ export { TtsCardContent } from "./TtsModelCardContent";
 import { ModelSelectionPopover } from "./ModelSelectionPopover";
 import { CapabilityList, formatSize, switchTtsModel, TtsModelDialog } from "./TtsModelDialog";
 import { useTtsInstallJob } from "./useTtsInstallJob";
+import { TtsInstallProgress } from "./TtsInstallProgress";
 import { orderTtsVariantsForDisplay } from "./ttsVariantOrder";
 import { useSequentialPolling } from "../shared/useSequentialPolling";
 import { DoubleChevron } from "../shared/DoubleChevron";
@@ -298,7 +299,6 @@ export function CatalogCard({ item, card, busy, onStart, onVariant, onChanged }:
 function AddModelDialog({ catalog, registry, onClose, onInstalled, onChanged }: { catalog: TtsCatalog; registry: TtsRegistry | null; onClose: () => void; onInstalled: () => Promise<void>; onChanged: () => Promise<void> }) {
   const { job, error, active: busy, start, startVariant, cancel } = useTtsInstallJob(onInstalled);
   const isOtherModel = (item: TtsCatalogItem) => item.legacy || item.repo === MEANFLOW_MODEL_REPO;
-  const progress = job?.totalBytes ? Math.min(100, (job.downloadedBytes / job.totalBytes) * 100) : 0;
   return (
     <ModalBackdrop onClose={onClose}>
       <section className="modal tts-add-dialog" role="dialog" aria-modal="true">
@@ -311,14 +311,9 @@ function AddModelDialog({ catalog, registry, onClose, onInstalled, onChanged }: 
         {error && <p className="warning-text">{error}</p>}
         <DialogFooter className={job ? "download-dialog-footer" : ""}>
           {job && (
-            <div className="tts-install-progress" role="status">
-              <b>{job.state === "complete" ? "導入が完了しました" : job.state === "failed" ? "導入に失敗しました" : "必要な資産を導入中"}</b>
-              <span>{job.currentFile ?? job.stage}</span>
-              <div className="progress-bar determinate">
-                <i style={{ width: `${progress}%` }} />
-              </div>
+            <TtsInstallProgress job={job} title={job.state === "complete" ? "導入が完了しました" : job.state === "failed" ? "導入に失敗しました" : "必要な資産を導入中"}>
               {job.error && <p>{job.error}</p>}
-            </div>
+            </TtsInstallProgress>
           )}
           <span className="dialog-footer-actions">
             <button type="button" className="secondary" onClick={onClose}>

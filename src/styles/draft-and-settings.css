@@ -726,6 +726,11 @@
   background: var(--scena-brand-soft);
   border-radius: var(--scena-radius-control);
 }
+.tts-install-detail {
+  color: var(--scena-text-muted);
+  font-size: var(--type-small-size);
+  font-variant-numeric: tabular-nums;
+}
 .tts-capabilities {
   display: flex;
   flex-wrap: wrap;

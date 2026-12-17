@@ -217,3 +217,46 @@ describe("coded TTS API failures", () => {
     await expect(api.candidates("声", 1, "こんにちは。")).rejects.toThrow(message);
   });
 });
+
+describe("line generation failures", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function failWith(status: number, detail: unknown) {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status, json: async () => ({ detail }) }));
+  }
+
+  it("shows only the error type of the engine's last line", async () => {
+    failWith(500, 'Traceback (most recent call last):\n  File "C:\\Users\\someone\\worker.py", line 1\nRuntimeError: CUDA error at C:\\Users\\someone 台詞本文\n');
+    const error = (await request("/api/lines/line-1/generate", { method: "POST" }).catch((value: unknown) => value)) as Error;
+    expect(error.message).toBe("音声の生成に失敗しました。詳細: RuntimeError。もう一度試しても解決しない場合は、アプリを再起動してください。");
+    failWith(500, "torch.cuda.CudaError: odd");
+    await expect(request("/api/lines/line-1/regenerate", { method: "POST" })).rejects.toThrow("詳細: CudaError。");
+  });
+
+  it("says the engine stopped when the worker exits", async () => {
+    failWith(500, "Irodori-TTS worker stopped unexpectedly.");
+    await expect(request("/api/lines/line-1/generate", { method: "POST" })).rejects.toThrow("音声エンジンが途中で止まりました。");
+  });
+
+  it("shows the out-of-memory explanation as it is", async () => {
+    const message = "グラボのメモリが足りません。";
+    failWith(500, { code: "tts_out_of_memory", message });
+    await expect(request("/api/lines/line-1/generate", { method: "POST" })).rejects.toThrow(message);
+  });
+
+  it("keeps the general message when no error type is recognizable", async () => {
+    for (const detail of [{ code: "internal_server_error", message: "アプリ内部の処理エラーが発生しました。" }, undefined, "Irodori-TTS did not produce the expected WAV files.", "/secret/path API_KEY=hidden 台詞本文"]) {
+      failWith(500, detail);
+      await expect(request("/api/lines/line-1/generate", { method: "POST" })).rejects.toThrow("アプリ内の処理で問題が発生しました。");
+    }
+  });
+
+  it("keeps engine details of other routes out of the message", async () => {
+    failWith(500, "RuntimeError: CUDA error");
+    await expect(request("/api/project")).rejects.toThrow("アプリ内の処理で問題が発生しました。");
+  });
+});

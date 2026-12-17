@@ -1,8 +1,10 @@
 """Bounded diagnostics for managed inference-environment installation."""
+import codecs
 import os
 from server import subprocess_boundary as subprocess
 import tempfile
 import time
+from pathlib import Path
 
 import psutil
 
@@ -42,9 +44,11 @@ def _stop_environment_command(process):
         process.wait(timeout=1)
 
 
-def _wait_environment_command(process, command, timeout, cancel):
+def _wait_environment_command(process, command, timeout, cancel, on_tick=None):
     deadline = time.monotonic() + timeout
     while True:
+        if on_tick is not None:
+            on_tick()
         if cancel is not None and cancel.is_set():
             raise InterruptedError
         remaining = deadline - time.monotonic()
@@ -56,24 +60,42 @@ def _wait_environment_command(process, command, timeout, cancel):
             continue
 
 
-def run_environment_command(command, *, timeout, env=None, cancel=None):
+def _output_forwarder(reader, on_output):
+    """Hand newly written output to on_output; the reader has its own offset, so the command's writes are untouched."""
+    if on_output is None:
+        return None
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+
+    def forward(final=False):
+        text = decoder.decode(reader.read(), final=final)
+        if text:
+            on_output(text)
+
+    return forward
+
+
+def run_environment_command(command, *, timeout, env=None, cancel=None, on_output=None):
     if cancel is not None and cancel.is_set():
         raise InterruptedError
     # uv can produce large progress output; retain only its diagnostic tail in the job.
-    with tempfile.TemporaryFile() as diagnostics:
-        process = subprocess.Popen(command, env=env, stdout=diagnostics, stderr=diagnostics)
-        try:
-            returncode = _wait_environment_command(process, command, timeout, cancel)
-        finally:
-            if process.poll() is None:
-                _stop_environment_command(process)
-        if cancel is not None and cancel.is_set():
-            raise InterruptedError
-        if returncode:
-            size = diagnostics.tell()
-            diagnostics.seek(max(0, size - 6000))
-            detail = diagnostics.read().decode("utf-8", errors="replace").strip()
-            raise EnvironmentCommandError(returncode, command, stderr=detail)
+    with tempfile.TemporaryDirectory() as folder:
+        log = Path(folder) / "output.log"
+        with log.open("wb") as diagnostics, log.open("rb") as reader:
+            forward = _output_forwarder(reader, on_output)
+            process = subprocess.Popen(command, env=env, stdout=diagnostics, stderr=diagnostics)
+            try:
+                returncode = _wait_environment_command(process, command, timeout, cancel, forward)
+            finally:
+                if process.poll() is None:
+                    _stop_environment_command(process)
+            if forward is not None:
+                forward(final=True)
+            if cancel is not None and cancel.is_set():
+                raise InterruptedError
+            if returncode:
+                reader.seek(max(0, log.stat().st_size - 6000))
+                detail = reader.read().decode("utf-8", errors="replace").strip()
+                raise EnvironmentCommandError(returncode, command, stderr=detail)
 
 
 def windows_cuda_device() -> bool:
