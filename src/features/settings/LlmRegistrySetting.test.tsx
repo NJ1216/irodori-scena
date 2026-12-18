@@ -35,11 +35,16 @@ it("renders a startup-cached registry before the refresh request completes", () 
 });
 
 it("reflects the newly added default model without a separate selection request", async () => {
-  vi.spyOn(api, "llmRegistry").mockResolvedValue({ ...registry, defaultCardId: "gemma" });
   const card = { ...registry.cards[0], id: "new-card", modelId: "new-model", displayName: "New model" };
   const saved = { ...registry, defaultCardId: card.id, cards: [...registry.cards, card] };
+  let stored: LlmRegistry = { ...registry, defaultCardId: "gemma" };
+  // The 2-second registry polling can fire on a slow machine; it must read what the server holds after the addition.
+  vi.spyOn(api, "llmRegistry").mockImplementation(async () => stored);
   vi.spyOn(api, "inspectRemoteLlmModels").mockResolvedValue({ models: [card.modelId] });
-  const add = vi.spyOn(api, "createRemoteLlmSetting").mockResolvedValue({ registry: saved, card });
+  const add = vi.spyOn(api, "createRemoteLlmSetting").mockImplementation(async () => {
+    stored = saved;
+    return { registry: saved, card };
+  });
   const select = vi.spyOn(api, "setDefaultLlmCard");
   const changed = vi.fn();
   window.addEventListener("scena-llm-registry", changed);

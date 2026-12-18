@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
   expectedInstallerName,
   generatedCleanupTargets,
@@ -135,7 +136,9 @@ test("Japanese worker and ORT guard reproduced Windows packaging and runtime bui
       cwd: temporary,
       encoding: "utf8",
       timeout: 30000,
-      env: { ...process.env, UV_CACHE_DIR: join(tmpdir(), "scena-japanese-worker-contract-uv-cache") },
+      // The repository cache, like the package scripts: macOS deletes old-dated files under the temporary folder every night,
+      // which once left a reused cache there with a half-deleted package.
+      env: { ...process.env, UV_CACHE_DIR: fileURLToPath(new URL(".uv-cache", root)) },
     });
     assert.equal(result.status, 0, result.stderr || result.error?.message);
     assert.equal(existsSync(join(temporary, ".venv")), false, "Contract tests must work without creating or relying on a project environment");

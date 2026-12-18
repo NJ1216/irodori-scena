@@ -46,6 +46,21 @@ def generate_cast_composition_rows(
     targets = [(character_id, target_rows) for character_id, target_rows in targets if target_rows]
     processed_count = 0
     call_index = 0
+    tags = request.expression_control == "tags"
+    # The prompt is rebuilt for every prefix the fitting search tries; locate and mask each row once instead.
+    positions: dict[int, int] = {}
+    masked_rows: dict[int, dict[str, Any]] = {}
+
+    def position(row: dict[str, Any]) -> int:
+        if id(row) not in positions:
+            positions[id(row)] = originals.index(row)
+        return positions[id(row)]
+
+    def masked(row: dict[str, Any]) -> dict[str, Any]:
+        if id(row) not in masked_rows:
+            masked_rows[id(row)] = mask_cast_composition_rows([row], start_index=position(row) + 1, tags=tags)[0]
+        return dict(masked_rows[id(row)])
+
     for character_id, target_rows in targets:
       pending = list(target_rows)
       target_cast = [item for item in cast if str(item.get("alias", "")) == id_to_alias.get(character_id)]
@@ -53,7 +68,7 @@ def generate_cast_composition_rows(
         system = _system_prompt(request, group)
 
         def build_user(candidate: list[dict[str, Any]]) -> dict[str, Any]:
-            last = originals.index(candidate[-1]) + 1
+            last = position(candidate[-1]) + 1
             following = originals[last:last + 3]
             if len(following) < 3:
                 following += context["following"][:3 - len(following)]
@@ -63,15 +78,10 @@ def generate_cast_composition_rows(
                 "recent_confirmed_context": context["recent"],
                 "immutable_rows_inside_selection": context["anchors"],
                 "preceding_processed_rows": processed_tail, "following_three_rows": following,
-                "original_target_rows": [
-                    mask_cast_composition_rows(
-                        [row], start_index=originals.index(row) + 1, tags=request.expression_control == "tags",
-                    )[0]
-                    for row in candidate
-                ],
+                "original_target_rows": [masked(row) for row in candidate],
                 "nearby_other_speakers": [
                     {"speaker": row.get("characterId"), "text": row.get("text", "")}
-                    for row in originals[max(0, originals.index(candidate[0]) - 2):last + 2]
+                    for row in originals[max(0, position(candidate[0]) - 2):last + 2]
                     if str(row.get("characterId", "")) != character_id
                 ],
                 "simultaneous_requirement": "指定なし",

@@ -28,6 +28,7 @@ _SYMBOL_EMOJI = (
     (0x2795, 0x2797), (0x27A1, 0x27A1), (0x27B0, 0x27B0), (0x27BF, 0x27BF), (0x2934, 0x2935), (0x2B05, 0x2B07),
     (0x2B1B, 0x2B1C), (0x2B50, 0x2B50), (0x2B55, 0x2B55),
 )
+_SYMBOL_EMOJI_CODEPOINTS = frozenset(codepoint for low, high in _SYMBOL_EMOJI for codepoint in range(low, high + 1))
 _JOINERS = {"\u200d", "\ufe0e", "\ufe0f", "\u20e3"}
 _KEYCAP = re.compile("[0-9#*]\ufe0f?\u20e3")
 
@@ -39,7 +40,7 @@ def is_emoji_component(character: str) -> bool:
         0x1F000 <= codepoint <= 0x1FAFF
         or 0xE0001 <= codepoint <= 0xE007F
         or character in _JOINERS
-        or any(low <= codepoint <= high for low, high in _SYMBOL_EMOJI)
+        or codepoint in _SYMBOL_EMOJI_CODEPOINTS
     )
 
 
