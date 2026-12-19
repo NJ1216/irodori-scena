@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import scena_test_isolation  # noqa: F401
 import math
+import sys
 import tempfile
 import unittest
 import wave
@@ -58,6 +59,18 @@ class TailDiagnosticTests(unittest.TestCase):
             path = Path(directory) / "broken.wav"
             path.write_bytes(b"not a wav")
             self.assertIsNone(tail_cut_diagnostic(path))
+
+
+class WithoutNumpyTests(unittest.TestCase):
+    """The released API bundle excludes numpy (tools/pyinstaller/scena-api.spec); every v5 take runs this check."""
+
+    def test_the_check_and_the_trim_run_without_numpy(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, patch.dict(sys.modules, {"numpy": None}):
+            path = Path(directory) / "take.wav"
+            write_tone(path, [(0.2, 0.0), (1.0, 0.5)])
+            self.assertTrue(tail_cut_diagnostic(path)["suspectedCut"])
+            write_tone(path, [(0.5, 0.5), (1.0, 0.0)])
+            self.assertAlmostEqual(trim_trailing_silence(path), 0.75, places=2)
 
 
 class ScriptedWorker(FakeWorker):

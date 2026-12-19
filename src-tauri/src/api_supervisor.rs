@@ -82,6 +82,7 @@ pub fn start_sidecar(
         .args(["--fd", &listener.as_raw_fd().to_string()])
         .env("SCENA_DATA_ROOT", data_root)
         .env("SCENA_DEV_MODE", "0")
+        .env("SCENA_APP_VERSION", env!("CARGO_PKG_VERSION"))
         .env("SCENA_UV_EXECUTABLE", uv)
         .env("SCENA_OMLX_LAUNCHER", omlx_launcher)
         .env("SCENA_OMLX_REQUIREMENTS", omlx_requirements)

@@ -8,11 +8,15 @@ import threading
 import time
 
 from fastapi import Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from server.app_deps import CORSMiddleware, FastAPI
 from server.access_logging import install_access_log_filter
 from server.registry import deps
+from server.modules import error_log
 from server.input_diagnostics import install_input_diagnostics
 
 
@@ -23,6 +27,12 @@ INTERNAL_ERROR_DETAIL = {
 }
 
 
+def _operation(request: Request) -> str:
+    """Method and route template only: concrete path segments are IDs and never enter the error log."""
+    route = getattr(request.scope.get("route"), "path", None)
+    return f"{request.method} {route or 'unmatched route'}"
+
+
 def install_internal_error_boundary(application: FastAPI) -> None:
     @application.middleware("http")
     async def handle_unhandled_error(request: Request, call_next):
@@ -30,7 +40,15 @@ def install_internal_error_boundary(application: FastAPI) -> None:
             return await call_next(request)
         except Exception as error:
             LOGGER.exception("Unhandled API error for %s %s", request.method, request.url.path, exc_info=error)
+            await run_in_threadpool(error_log.record_error, _operation(request), error)
             return JSONResponse(status_code=500, content={"detail": INTERNAL_ERROR_DETAIL})
+
+    @application.exception_handler(StarletteHTTPException)
+    async def record_server_http_error(request: Request, error: StarletteHTTPException):
+        if error.status_code >= 500 and not error_log.is_recorded(error):
+            # File and GPU probes block; keep them off the event loop.
+            await run_in_threadpool(error_log.record_error, _operation(request), error)
+        return await http_exception_handler(request, error)
 
 
 def create_base_app() -> FastAPI:

@@ -111,6 +111,19 @@ def nvidia_vram_total_bytes() -> int | None:
     return max(totals) if totals else None
 
 
+def nvidia_gpu_names() -> list[str]:
+    """Product names of the installed NVIDIA GPUs, for diagnostics."""
+    library, handles = _nvml_devices()
+    library.nvmlDeviceGetName.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint]
+    library.nvmlDeviceGetName.restype = ctypes.c_int
+    names = []
+    for handle in handles:
+        buffer = ctypes.create_string_buffer(96)
+        if library.nvmlDeviceGetName(handle, buffer, len(buffer)) == 0:
+            names.append(buffer.value.decode("utf-8", "replace"))
+    return names
+
+
 def gpu_process_memory() -> dict[int, int]:
     """Read per-process dedicated GPU bytes through PDH without spawning a process."""
     import ctypes

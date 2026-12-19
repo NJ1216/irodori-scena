@@ -9,6 +9,7 @@ import time
 from collections import deque
 
 from fastapi import HTTPException
+from server.modules import error_log
 from server.registry import deps
 
 
@@ -89,6 +90,12 @@ def _check_wait(deadline, operation, should_cancel):
         raise HTTPException(status_code=504, detail=f"Irodori-TTS {operation} timed out.")
 
 
+def _recorded(error: HTTPException, operation: str, diagnostics) -> HTTPException:
+    """The worker's own output (its traceback) is the only record of why it failed; keep it in the error log."""
+    error_log.record_error(f"tts {operation}", error, engine_output="".join(diagnostics))
+    return error
+
+
 def _read_response(reader, deadline, operation, should_cancel):
     diagnostics = deque(maxlen=80)
     while True:
@@ -99,7 +106,7 @@ def _read_response(reader, deadline, operation, should_cancel):
         if line is None:
             continue
         if not line:
-            raise _engine_failure("".join(diagnostics).strip() or "Irodori-TTS worker stopped unexpectedly.")
+            raise _recorded(_engine_failure("".join(diagnostics).strip() or "Irodori-TTS worker stopped unexpectedly."), operation, diagnostics)
         if not line.startswith(deps.WORKER_RESULT_PREFIX):
             diagnostics.append(line)
             continue
@@ -108,11 +115,11 @@ def _read_response(reader, deadline, operation, should_cancel):
             if not isinstance(response, dict):
                 raise ValueError("response must be an object")
         except ValueError as error:
-            raise HTTPException(status_code=500, detail="Irodori-TTS worker returned invalid data.") from error
+            raise _recorded(HTTPException(status_code=500, detail="Irodori-TTS worker returned invalid data."), operation, diagnostics) from error
         if not response.get("ok"):
             if response.get("code") == "caption_too_long" and response.get("caption") in CAPTION_TOO_LONG_DETAILS:
                 raise HTTPException(status_code=422, detail=CAPTION_TOO_LONG_DETAILS[response["caption"]])
-            raise _engine_failure(str(response.get("error") or f"Irodori-TTS {operation} failed."))
+            raise _recorded(_engine_failure(str(response.get("error") or f"Irodori-TTS {operation} failed.")), operation, diagnostics)
         return response
 
 
@@ -127,7 +134,9 @@ def _exchange(worker, request, should_cancel=None):
         worker.stdin.flush()
         return _read_response(reader, deadline, operation, should_cancel)
     except (OSError, UnicodeError) as error:
-        raise HTTPException(status_code=500, detail="Irodori-TTS worker stopped unexpectedly.") from error
+        failure = HTTPException(status_code=500, detail="Irodori-TTS worker stopped unexpectedly.")
+        failure.__cause__ = error
+        raise _recorded(failure, operation, ()) from error
     finally:
         reader.close()
 
@@ -140,5 +149,7 @@ def preparation_response(worker, request):
     try:
         return _exchange(worker, request)
     except HTTPException as error:
+        if error.status_code >= 500 and not error_log.is_recorded(error):
+            error_log.record_error("tts preparation", error)
         # The preparation status shows plain text, so the out-of-memory reason travels as its message.
         raise RuntimeError(error.detail["message"] if error.detail is OUT_OF_MEMORY_DETAIL else error.detail) from error

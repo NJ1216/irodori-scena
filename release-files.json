@@ -955,6 +955,7 @@
     "server/modules/windows_external_memory.py",
     "server/modules/windows_gpu.py",
     "server/modules/worker_exchange.py",
+    "server/modules/error_log.py",
     "server/modules/worker_priority.py",
     "server/modules/workspace.py",
     "server/modules/workspace_restore.py",
@@ -2102,6 +2103,8 @@
     "tests/test_windows_uninstall_cleanup.py",
     "tests/test_worker_exchange.py",
     "tests/test_worker_exchange_failures.py",
+    "tests/test_error_log.py",
+    "tests/test_error_log_hooks.py",
     "tests/test_worker_priority.py",
     "tests/test_workspace.py",
     "tests/test_workspace_restore.py",
@@ -2806,12 +2809,12 @@
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
     "licenses/inventory.json": {
-      "sha256": "ed6cd22e8764e5edeaabb557f827e0be53d7bb4b3c055a827634877aeefd31ab",
+      "sha256": "c6fb6d8a62ed13df41a2b880faee6e10ff08cdf55810cacd8129d571ab023c33",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
     "release-metadata.json": {
-      "sha256": "e88dc5db419d348aba625c2e805b6de8cf46ce26fd9dc546e56b197deb048182",
+      "sha256": "af274b14225c5c57128a980bb20865bf2bd0ff59a37248267792b7395ab7e269",
       "rules": ["email-review"],
       "reason": "Public GitHub ID-based noreply commit address for the user-specified repository owner."
     },
@@ -2856,7 +2859,7 @@
       "reason": "Scanner rules and synthetic release-tool test fixtures; no internal note content."
     },
     "release-license-supplements.json": {
-      "sha256": "bdf56a4940830a195db4422f8c8ab2804f41b7f76df48cbd85e5c413e8823431",
+      "sha256": "e82c3b3597ebb59b3a580ad29f0ee41314d35f650961910419de8b98af9d791a",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },

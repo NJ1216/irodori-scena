@@ -10,12 +10,13 @@ beyond 0.25 s is trimmed, and the retry is kept. Metadata and log only; nothing 
 from __future__ import annotations
 
 import logging
+import math
 import time
 import wave
 from pathlib import Path
 from typing import Any, Callable
 
-from server.modules.take_tail_diagnostic import FRAME_SECONDS, VOICED_DB, tail_cut_diagnostic
+from server.modules.take_tail_diagnostic import frame_rms, last_sounding_frame, mono_samples, tail_cut_diagnostic
 from server.registry import deps
 
 LOGGER = logging.getLogger(__name__)
@@ -26,23 +27,18 @@ KEEP_TAIL_SECONDS = 0.25  # natural tail kept after the last sounding frame
 
 def trim_trailing_silence(path: Path, keep_seconds: float = KEEP_TAIL_SECONDS) -> float:
     """Cut the trailing silence after the last sounding frame down to `keep_seconds`; returns seconds removed."""
-    import numpy as np  # loaded on use: the API must import without numpy (tests/test_bundle_dependencies.py)
-
     with wave.open(str(path), "rb") as audio:
         params = audio.getparams()
         raw = audio.readframes(params.nframes)
     if params.sampwidth != 2 or params.nframes == 0:
         return 0.0
-    samples = np.frombuffer(raw, dtype=np.int16).astype(np.float64).reshape(-1, params.nchannels).mean(axis=1)
-    hop = max(1, int(params.framerate * FRAME_SECONDS))
-    count = len(samples) // hop
-    if count < 1:
+    rms, hop = frame_rms(mono_samples(raw, params.sampwidth, params.nchannels), params.framerate)
+    if not rms:
         return 0.0
-    level = 20 * np.log10(np.sqrt(np.mean(samples[: count * hop].reshape(count, hop) ** 2, axis=1)) + 1e-9)
-    sounding = np.flatnonzero(level > level.max() + VOICED_DB)
-    if not len(sounding):
+    sounding = last_sounding_frame([20 * math.log10(value) for value in rms])
+    if sounding is None:
         return 0.0
-    end = min(params.nframes, (int(sounding[-1]) + 1) * hop + int(keep_seconds * params.framerate))
+    end = min(params.nframes, (sounding + 1) * hop + int(keep_seconds * params.framerate))
     if end >= params.nframes:
         return 0.0
     with wave.open(str(path), "wb") as audio:

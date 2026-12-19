@@ -39,6 +39,7 @@ pub fn start_sidecar(
     command
         .env("SCENA_DATA_ROOT", data_root)
         .env("SCENA_DEV_MODE", "0")
+        .env("SCENA_APP_VERSION", env!("CARGO_PKG_VERSION"))
         .env("SCENA_UV_EXECUTABLE", uv);
     command.env("SCENA_ACCELERATOR_TOPOLOGY", topology_json);
     start(command, cancelled)
