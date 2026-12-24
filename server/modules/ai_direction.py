@@ -128,9 +128,10 @@ def direct_performance_chunk(
     performance_total_lines: int | None = None,
     simultaneous_cues: bool = False, emoji_enabled_by_character: dict[str, bool] | None = None,
     tag_report: TagReport | None = None,
-    tag_kinds: frozenset[str] | None = None,
+    tag_kinds: frozenset[str] | None = None, missing_ids: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Accept every usable field from one directing response (`tag_kinds`: the job-wide tag kinds, see the prompt builder)."""
+    """Accept every usable field from one directing response (`tag_kinds`: the job-wide tag kinds, see the prompt builder;
+    `missing_ids` collects the lines the response left out)."""
     allowed = set(request.allowed_emojis).intersection(deps.AI_PROPOSABLE_EMOJIS)
     if deps.draft_cancel_requested(job_id):
         raise deps.GenerationCancelled("AI演出をキャンセルしました。")
@@ -171,6 +172,8 @@ def direct_performance_chunk(
     )
     parsed = _parse(content)
     deps.update_draft_job(job_id, receivedCharacters=len(content), receivedRecords=len(parsed))
+    if missing_ids is not None:
+        missing_ids.extend(str(row["id"]) for row in chunk if row["alias"] not in parsed)
     updates = []
     values_by_row = deps.normalize_negative_gap_ownership(
         [(row, _record_values(parsed.get(row["alias"], []), tags=request.expression_control == "tags")) for row in chunk],
@@ -199,6 +202,11 @@ class _DirectionRun:
     all_updates: list[dict[str, Any]] = field(default_factory=list)
     rows: list[dict[str, Any]] = field(default_factory=list)
     tag_report: TagReport = field(default_factory=TagReport)
+    missing_ids: list[str] = field(default_factory=list)  # requested lines the model returned no record for
+
+    @property
+    def directed_lines(self) -> int:
+        return len(self.all_updates) - len(self.missing_ids)
 
 
 @dataclass(frozen=True)
@@ -343,10 +351,11 @@ def _direct_chunks(
                 chunk_index=chunk_index,
                 chunk_total=chunk_total,
                 debug_directory=debug_directory,
-                completed_lines_before=len(run.all_updates),
+                completed_lines_before=run.directed_lines,
                 performance_total_lines=len(rows),
                 tag_report=run.tag_report,
                 tag_kinds=job_tag_kinds,
+                missing_ids=run.missing_ids,
             )
         except RuntimeError:
             if profile.pop("retryDirectionChunk", False):
@@ -358,7 +367,7 @@ def _direct_chunks(
         _remember_chunk_updates(chunk, updates)
         deps.update_draft_job(
             job_id,
-            performanceCompletedLines=len(run.all_updates),
+            performanceCompletedLines=run.directed_lines,
             performanceTotalLines=len(rows),
             message="演技設定を検証しています",
         )
@@ -398,7 +407,7 @@ def _execute_direction(job_id: str, request: deps.AiDirectionRequest, run: _Dire
         job_id,
         status="completed",
         phase="completed",
-        renderLineIds=render_line_ids,
+        renderLineIds=render_line_ids, missingLineIds=run.missing_ids,
         message="AI演出を反映しました。" + (f"（自由タグ{len(run.tag_report.free_tags)}件）" if run.tag_report.free_tags else ""),
         completedAt=deps.now_ms(),
     )
@@ -414,7 +423,7 @@ def _fail_direction(job_id: str, request: deps.AiDirectionRequest, run: _Directi
     if run.stage.startswith("AI演出チャンク") and all_updates:
         try:
             render_line_ids = _apply_updates(request, all_updates)
-            partial_applied_lines = len(all_updates)
+            partial_applied_lines = run.directed_lines
         except Exception as apply_error:
             partial_apply_error = str(apply_error)
     try:
@@ -447,7 +456,7 @@ def _fail_direction(job_id: str, request: deps.AiDirectionRequest, run: _Directi
             else "AI演出を反映しませんでした。"
         ),
         error=deps.user_facing_message(error),
-        performanceCompletedLines=partial_applied_lines or len(all_updates),
+        performanceCompletedLines=run.directed_lines,
         performanceTotalLines=len(run.rows),
         renderLineIds=render_line_ids,
         completedAt=deps.now_ms(),

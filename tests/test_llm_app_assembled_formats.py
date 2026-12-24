@@ -164,7 +164,7 @@ class DialogueFormatTests(unittest.TestCase):
                 parsed, _ = _dialogue(_request(), response)
                 self.assertEqual([line["text"] for line in parsed["lines"]], ["おはよう。"])
 
-    def test_the_json_example_shows_no_normal_cue_and_ollama_writes_no_empty_fields(self) -> None:
+    def test_the_json_example_shows_no_normal_cue_and_ollama_leaves_out_only_an_empty_cue(self) -> None:
         for strict in (False, True):
             with self.subTest(strict=strict), \
                     patch("server.modules.draft_dialogue._schema_stream_enabled", return_value=True), \
@@ -173,7 +173,9 @@ class DialogueFormatTests(unittest.TestCase):
                 example = sent["system"].split("例: ")[-1].splitlines()[0]
                 self.assertNotIn('"cue":"NORMAL"', example)
                 self.assertNotIn("base", json.loads(example)["developments"][0]["lines"][0])
-                self.assertEqual("null" in example, strict)
+                self.assertEqual('"cue":null' in example, strict)
+                for line in json.loads(example)["developments"][0]["lines"]:
+                    self.assertLessEqual({"speaker", "text", "tags", "rate", "gap", "direction"}, set(line))
 
     def test_the_line_start_tag_or_a_bare_delivery_tag_becomes_the_base_and_a_written_base_still_wins(self) -> None:
         cases = {"A|おはよう。||tags=calm, deadpan@line_start;shy@おはよう|rate=1.1": (["calm", "deadpan"], "[shy]おはよう。"),

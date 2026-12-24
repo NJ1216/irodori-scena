@@ -99,9 +99,11 @@ class DialogueContractTests(unittest.TestCase):
         self.assertIsNone(contract.stream_stop)
         self.assertIn("各発話はspeaker、text、emoji、rate、gap、direction、cueを持つ。speaker", call["system"])
 
-    def test_tags_dialogue_requires_only_speaker_and_text_for_ollama_and_every_key_for_strict_transports(self) -> None:
+    def test_tags_dialogue_requires_every_key_but_cue_for_ollama_and_every_key_for_strict_transports(self) -> None:
+        for cues in (False, True):
+            relaxed = self._line(self._generate(expression_control="tags", simultaneous_cues=cues)["contract"], False)
+            self.assertEqual(relaxed["required"], ["speaker", "text", "tags", "rate", "gap", "direction"])
         contract = self._generate(expression_control="tags")["contract"]
-        self.assertEqual(self._line(contract, False)["required"], ["speaker", "text"])
         strict = self._line(contract, True)
         self.assertEqual(set(strict["required"]), set(strict["properties"]))
         self.assertIsNotNone(contract.stream_stop)
@@ -128,9 +130,11 @@ class DialogueContractTests(unittest.TestCase):
 
     def test_the_line_rule_states_the_schema_that_is_sent(self) -> None:
         self.assertIn("null", _schema_line_rule(True, True, "tags", True))
-        optional = _schema_line_rule(True, False, "tags", True)
-        self.assertIn("省略", optional)
-        self.assertNotIn("null", optional)
+        relaxed = _schema_line_rule(True, False, "tags", False)
+        self.assertIn("speaker、text、tags、rate、gap、directionを必ず持ち", relaxed)
+        self.assertIn("null", relaxed)
+        self.assertIn("cueは提案する値がある場合だけ書き", relaxed)
+        self.assertNotIn("cue", _schema_line_rule(True, False, "tags", False, False))
         self.assertIn("speaker、text、tags、base、rate", _schema_line_rule(True, True, "tags", True))
 
     def test_simultaneous_cues_are_described_as_json_in_schema_mode_on_a_tags_job(self) -> None:

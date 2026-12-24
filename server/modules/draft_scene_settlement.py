@@ -16,6 +16,7 @@ from collections import Counter
 from typing import Any
 
 from server.modules.draft_algorithms import draft_dialogue_signature
+from server.modules.llm_token_ratio import runs_locally
 from server.registry import deps
 
 # A context-sized piece's `complete` finishes its scene once the scene holds this share of its request.
@@ -28,6 +29,25 @@ ENDING_COPY_REFUNDS = 2
 ENDING_COMPLETE_RATIO = PIECE_COMPLETE_RATIO
 # Ending responses that wrote new lines short of that share and do not use up one of its two attempts, per job.
 ENDING_SHORT_REFUNDS = 4
+
+# SCENA's own runtime and Ollama: a script that runs long is acceptable, an unfinished scene or a climax cut down to
+# save length is not (owner decision 2026-12-24). A cloud model keeps the length rules, since every call is billed.
+COMPLETION_FIRST_PROVIDERS = frozenset({"scena-local", "ollama"})
+
+
+def completion_first(run: Any) -> bool:
+    request = run.__dict__.get("request")
+    provider = getattr(request, "provider", "")
+    return provider in COMPLETION_FIRST_PROVIDERS and runs_locally(provider, getattr(request, "model", ""))
+
+
+def without_unread_endings(run: Any, inferred: dict[str, str]) -> dict[str, str]:
+    """Completion first: a scene the model says is unfinished gets its one continuation although it already holds its
+    share; only after that does the share finish it."""
+    if not completion_first(run):
+        return inferred
+    return {source: reason for source, reason in inferred.items()
+            if reason != "share_written" or run.attempt_counts.get(source, 0) >= 2}
 
 
 def piece_refund_limit(share: int, piece: int) -> int:

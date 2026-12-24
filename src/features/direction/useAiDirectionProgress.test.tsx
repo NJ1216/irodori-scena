@@ -9,14 +9,14 @@ import { useAiDirectionProgress } from "./useAiDirectionProgress";
 const api = vi.hoisted(() => ({ aiJob: vi.fn(), project: vi.fn() }));
 vi.mock("../../api", () => ({ api }));
 const terminalJob = (status = "completed") => ({ id: "direction", status, performanceCompletedLines: 1, renderLineIds: [fixture.scenes[0].lines[0].id] }) as DraftJob;
-function setup() {
+function setup(takeMode: "append" | "none" = "append") {
   const projectSession = new ProjectEditSession(vi.fn());
   projectSession.replace(structuredClone(fixture) as StudioProject);
   const operation = { current: projectSession.capture() };
   const callbacks = { onComplete: vi.fn(), onClose: vi.fn(), onNotice: vi.fn() };
   const hook = renderHook(() => {
     const [job, setJob] = useState({ ...terminalJob(), status: "generating" } as DraftJob);
-    useAiDirectionProgress({ ...callbacks, projectSession, operation, job, setJob, running: job.status === "generating", takeMode: "append" });
+    useAiDirectionProgress({ ...callbacks, projectSession, operation, job, setJob, running: job.status === "generating", takeMode });
     return job;
   });
   return { ...hook, ...callbacks, projectSession, operation };
@@ -54,5 +54,22 @@ it.each(["switch", "unmount"])("discards final refresh side effects after %s", a
   expect(hook.onComplete).not.toHaveBeenCalled();
   expect(hook.onNotice).not.toHaveBeenCalled();
   expect(hook.onClose).not.toHaveBeenCalled();
+  hook.unmount();
+});
+
+const line = fixture.scenes[0].lines[0];
+const longProject = { ...fixture, scenes: [{ ...fixture.scenes[0], lines: Array.from({ length: 17 }, (_, index) => ({ ...line, id: `line-${index + 1}` })) }] };
+it.each([
+  { missing: [16, 17], takeMode: "none", notice: "AI演出を15行に反映しました。16〜17行目はAIから返答がなかったため、元のままです。この範囲を選んで、もう一度AI演出を実行してください。" },
+  { missing: [3, 8, 16, 17], takeMode: "append", notice: "AI演出を13行に反映し、自動生成を開始しました。3、8、16〜17行目はAIから返答がなかったため、元のままです。この範囲を選んで、もう一度AI演出を実行してください。" },
+  { missing: [], takeMode: "none", notice: "AI演出を台本へ反映しました。" },
+  { missing: [], takeMode: "append", notice: "AI演出を反映し、自動生成を開始しました。" },
+  { missing: Array.from({ length: 17 }, (_, index) => index + 1), takeMode: "none", notice: "AI演出を反映できませんでした: 応答を確認してください。" },
+] as const)("says which lines got no answer and what to do ($missing, $takeMode)", async ({ missing, takeMode, notice }) => {
+  api.aiJob.mockResolvedValue({ ...terminalJob(), performanceCompletedLines: 17 - missing.length, missingLineIds: missing.map((number) => `line-${number}`) });
+  api.project.mockResolvedValue(longProject);
+  const hook = setup(takeMode);
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(hook.onNotice).toHaveBeenCalledExactlyOnceWith(notice);
   hook.unmount();
 });

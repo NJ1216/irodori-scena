@@ -113,8 +113,8 @@ class DraftDialogueRun:
             self.coverage_queue, self.recovery_queue = ordered[:-1], []
             self.ending_pending, self.queue_kind = True, "coverage"
             self.developments = self.pending
-        if self.recovery_queue and self._continuation_allowed() and self.accepted < max(
-                0, self.target - self.planned_targets[self.ending_source]):
+        if self.recovery_queue and self._continuation_allowed() and (settlement.completion_first(self) or self.accepted < max(
+                0, self.target - self.planned_targets[self.ending_source])):
             # Forward only: an unfinished scene continues right after its attempt, while it is still the latest
             # accepted dialogue, never after later scenes were written (docs/notes/ai-draft-pipeline.md).
             self.queue_kind = "recovery"
@@ -175,6 +175,8 @@ class DraftDialogueRun:
             for seconds in (draft_packet_budget.CENTER_SECONDS_PER_MINUTE, draft_packet_budget.UPPER_SECONDS_PER_MINUTE))
         planned_middle = sum(outstanding[source] for source in middle)
         budget = max(80 * len(middle), center, min(planned_middle, upper))
+        if settlement.completion_first(self):  # an overrun never shrinks a scene still to come, the climax above all
+            budget = max(budget, planned_middle)
         shares = {**deps.allocate_source_targets(middle, budget, outstanding), ending: outstanding[ending]}
         # A shortfall raises a scene's request only up to the planned per-scene capacity, and never the ending's.
         capacity = draft_schedule.development_capacity(self.max_block)
@@ -354,6 +356,7 @@ class DraftDialogueRun:
             sources, completed, ending=self.ending_source,
             written_sources={str(line.get("development_id", "")) for line in raw.get("lines", [])},
             written=written, shares={} if cut and not piece else self.planned_shares, reopened=reopened | piece_open)
+        inferred = inferred if piece else settlement.without_unread_endings(self, inferred)
         self.reopened.update(reopened)
         self.inferred_complete.update(inferred)
         return settlement.settle_ending_call(self, sources, (completed - reopened - piece_open) | set(inferred),
@@ -405,7 +408,8 @@ class DraftDialogueRun:
                 # fills a shortfall, and continuing it only overran the band (ai_job_902a6e7c4086 D3.1).
                 written = self.source_characters.get(source, 0)
                 share = getattr(self, "planned_shares", {}).get(source) or (requested or {}).get(source, written + 1)
-                if written and (self._later_source_written(source) or written >= share):
+                full = written >= share and not settlement.completion_first(self)
+                if written and (self._later_source_written(source) or full):
                     self.finalized_incomplete.add(source)
                 else:
                     self.recovery_queue.append(source)

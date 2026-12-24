@@ -205,12 +205,12 @@ def emoji_field_rules(policy: Any) -> str:
     )
 
 
-def _tag_hints(tags: list[str], labels: dict[str, str]) -> str:
+def tag_hints(tags: list[str], labels: dict[str, str]) -> str:
     return "、".join(f"{tag}（{labels[tag]}）" for tag in tags)
 
 
-def _palette_hints(kind: str) -> str:
-    return _tag_hints([tag for tag, tag_kind in PALETTE_TAGS.items() if tag_kind == kind], PALETTE_LABELS)
+def palette_hints(kind: str) -> str:
+    return tag_hints([tag for tag, tag_kind in PALETTE_TAGS.items() if tag_kind == kind], PALETTE_LABELS)
 
 
 _TAG_RULES_INTRO = (
@@ -218,7 +218,7 @@ _TAG_RULES_INTRO = (
     "発話後に置くline_end、または本文に完全一致する最短語句。同じ語句が複数ある場合は`@語句#2`のように出現順を付ける。"
     "タグ・理由を本文、direction、ト書きへ書かない。日本語をタグにしない。"
 )
-_SCOPE_USAGE = (
+SCOPE_USAGE = (
     "打ち明け話・内緒話の部分は<whisper>、落ち着かせる・寄り添う部分は<soft>、噛みしめる・言い聞かせる部分は<slow>、"
     "焦り・まくし立てる早口の部分は<fast>、呼びかけ・怒鳴り・遠くへ届かせる部分は<forceful>、一番伝えたい語句は<emphasis>、"
     "対比や訂正の一語は<stress>を使う。1行の中で話し方が変わる箇所が複数あれば、範囲タグを複数付けてよい。"
@@ -231,14 +231,14 @@ def tag_performance_rulebook(kinds: frozenset[str] = ALL_TAG_GROUPS) -> str:
     expression, sound, scope = (group in kinds for group in TAG_GROUPS)
     rules = [_TAG_RULES_INTRO]
     if expression:
-        rules.append(f"話し方タグは行頭または語句の直前に置き、line_endには置かない。候補: {_palette_hints('delivery')}。")
+        rules.append(f"話し方タグは行頭または語句の直前に置き、line_endには置かない。候補: {palette_hints('delivery')}。")
     if sound:
-        rules.append(f"音タグは音を入れたい位置に置き、発話後ならline_end。本文またはト書きに根拠がある場合だけ使う。候補: {_palette_hints('sound')}。")
+        rules.append(f"音タグは音を入れたい位置に置き、発話後ならline_end。本文またはト書きに根拠がある場合だけ使う。候補: {palette_hints('sound')}。")
     if scope:
         rules.append(
             "範囲タグは`<名前>@語句`と書き、その語句だけを囲む。必ず語句を指定し、範囲を交差させず、"
-            f"同じ範囲タグを入れ子にしない。候補: {_tag_hints(list(SCOPE_LABELS), SCOPE_LABELS)}。"
-            f"{_SCOPE_USAGE}"
+            f"同じ範囲タグを入れ子にしない。候補: {tag_hints(list(SCOPE_LABELS), SCOPE_LABELS)}。"
+            f"{SCOPE_USAGE}"
         )
     if expression:
         rules.append(
@@ -273,11 +273,11 @@ def voice_design_tag_rules() -> str:
         "1. *_TAGSには英語のタグだけを書き、`TAG@TARGET[#N]`の形の記録を`;`で区切って並べる。TARGETは、行全体へ効かせるline_start、"
         "または対応する*_TEXTに完全一致する最短語句。同じ語句が複数ある場合は`@語句#2`のように出現順を付ける。"
         "タグを*_TEXTやNOTESへ書かない。日本語をタグにしない。\n"
-        f"2. 話し方タグは行頭または語句の直前に置く。候補: {_palette_hints('delivery')}。\n"
-        f"3. 音タグは音を入れたい位置に置き、発話後ならline_end。候補: {_palette_hints('sound')}。\n"
+        f"2. 話し方タグは行頭または語句の直前に置く。候補: {palette_hints('delivery')}。\n"
+        f"3. 音タグは音を入れたい位置に置き、発話後ならline_end。候補: {palette_hints('sound')}。\n"
         "4. 範囲タグは`<名前>@語句`と書き、その語句だけを囲む。必ず語句を指定し、範囲を交差させず、"
         "同じ範囲タグを入れ子にせず、行全体を<slow>・<fast>で囲まない。"
-        f"候補: {_tag_hints(list(SCOPE_LABELS), SCOPE_LABELS)}。\n"
+        f"候補: {tag_hints(list(SCOPE_LABELS), SCOPE_LABELS)}。\n"
         "5. 候補にない自由なタグは使わない。性的な発声やキス音を想起させるタグも使わない。\n"
         "6. 表情がはっきりした台詞に話し方タグを付けてよいが、必須ではない。付けない場合はNONEにする。"
     )

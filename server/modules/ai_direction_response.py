@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable
 
 from server.modules.direction_fields import DIRECTION_KEYS, emoji_enabled_for_cast
+from server.modules.ai_direction_line_prompt import uses_line_protocol
 from server.modules.ai_direction_prompt import json_protocol_system
 from server.modules.ai_direction_rows import parse_direction_rows
+from server.modules.ai_direction_tags import without_leaked_tag_records
 from server.modules.ai_direction_salvage import direction_record_extractor
 from server.modules.llm_contracts import relaxed_transport_options, without_property
 from server.modules.llm_tag_policy import TagReport
@@ -170,6 +173,7 @@ def _request_response(
     if simultaneous_cues:
         system = re.sub(r"使う項目は([a-z, ]+?)だけ", r"使う項目は\1, cueだけ", system, count=1)
         system += "\nAI台本専用の同時発話候補も同じ応答で判定する。明確な掛け声・一斉反応など、同時に始める連続2〜8行の各レコードへ `cue=SIM:S1` を追加する。台本が複数キャストの同時発話を説明・宣言し、その直後の連続行で実演している場合、該当する異なるキャストの各行にはcueを必ず付ける。同じ候補には同じ短いマーカーを使い、独白・内心には付けない。通常行にはcueフィールドを書かない。演技の他フィールドはcueの有無と独立して必ず提案する。"
+    line_protocol = uses_line_protocol(request)
     streamed_records = []
     def publish(records):
         streamed_records.extend(records)
@@ -178,7 +182,7 @@ def _request_response(
         callback(_project_direction_records(streamed_records))
     result = deps.complete_records(
         request,
-        contract=_direction_contract(rows, expression_control, simultaneous_cues),
+        contract=replace(_direction_contract(rows, expression_control, simultaneous_cues), text_only=line_protocol),
         system=system,
         user=user,
         max_tokens=_response_token_limit(rows),
@@ -190,10 +194,16 @@ def _request_response(
         benchmark_seed=benchmark_seed,
     )
     if expression_control == "tags":
-        rows = parse_direction_rows(result.raw_response, partial=bool(result.transport.partial))
-        if rows.values:  # a pipe-format response: read row by row, whatever the field order
-            records = [{"line": alias, **values} for alias, values in rows.values.items()]
-            return _project_direction_records(records), rows.tags_cut_alias
+        parsed = parse_direction_rows(result.raw_response, partial=bool(result.transport.partial))
+        if parsed.values:  # a pipe-format response: read row by row, whatever the field order
+            texts = {str(row["alias"]): str(row["text"]) for row in rows}
+            for alias, values in parsed.values.items():
+                if line_protocol and "direction" in values:
+                    values["direction"] = without_leaked_tag_records(values["direction"], texts.get(alias, ""))
+            records = [{"line": alias, **values} for alias, values in parsed.values.items()]
+            return _project_direction_records(records), parsed.tags_cut_alias
+        if line_protocol and not result.records:  # every row is required, so an answer without one is unusable
+            raise deps.TransportFailure("invalid_response", "response")
     if not result.records and "degeneration_stop" in result.transport.warnings:
         # The stream degenerated (e.g. a whitespace run) before any record: nothing usable remains, so the chunk
         # fails like an empty response instead of completing with no proposals.

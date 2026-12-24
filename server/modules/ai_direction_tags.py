@@ -1,8 +1,10 @@
 """AI-direction helpers for tags models: the per-cast tag kinds and the cast context."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
+from server.modules.annotation_filter import strip_v5_markup
 from server.modules.llm_expression_mode import enabled_tag_kinds, tag_preference
 
 
@@ -29,3 +31,26 @@ def tag_cast_context(
         }
         result.append({**entry, "preferences": preferences})
     return result
+
+
+_LEAKED_RECORD = re.compile(r"(?:<[A-Za-z ]+>|\[[A-Za-z ,]+\]|[A-Za-z][A-Za-z ,]*)?@")
+_AFTER_RECORD = re.compile(r"(?:</?[A-Za-z ]+>|[\s。、,;；])*")
+
+
+def without_leaked_tag_records(direction: str, line_text: str) -> str:
+    """Remove a `TAG@phrase` record a model wrote into the stage direction; the phrase must open with words of the line.
+
+    An `@` that names nothing in the line stays: what it belongs to is unclear.
+    """
+    spoken = strip_v5_markup(line_text)
+    position = 0
+    while leaked := _LEAKED_RECORD.search(direction, position):
+        rest = direction[leaked.end():]
+        target = next((word for word in ("line_start", "line_end") if rest.startswith(word)), "")
+        size = len(target) or next((n for n in range(min(len(rest), len(spoken)), 1, -1) if rest[:n] in spoken), 0)
+        if not size:
+            position = leaked.end()
+            continue
+        after = _AFTER_RECORD.match(direction, leaked.end() + size)
+        direction, position = direction[:leaked.start()] + direction[after.end():], leaked.start()
+    return direction.strip()

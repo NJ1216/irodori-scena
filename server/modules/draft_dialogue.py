@@ -13,6 +13,7 @@ from server.modules.draft_history_fit import compact_ledger, fit_history
 from server.modules.draft_dialogue_prompt import (
     KEPT_LINE_FIELDS, DialogueExpression, dialogue_expression, dialogue_system_prompt, dialogue_user_message,
 )
+from server.modules.draft_scene_length import add_scene_length_rule, uses_scene_length_rule
 from server.modules.draft_stream_recovery import stopped_stream_records, without_object_break
 from server.modules.draft_tag_lines import finish_tag_lines
 from server.modules.direction_fields import DIRECTION_KEYS, V41_DIRECTION_KEYS
@@ -84,7 +85,9 @@ def _tags_contract_options(
                      "properties": {key: (value if key in kept else {"type": "string"})
                                     for key, value in line_schema["properties"].items()}}
     options["optional_response_schema_override"] = deps.dialogue_developments_schema(optional_line)
-    return options, {**line_schema, "required": ["speaker", "text"]}
+    # Ollama: a field the schema lets a model skip was read as one it need not write (rate and gap went missing), so only
+    # the rare cue stays optional.
+    return options, {**line_schema, "required": [key for key in line_schema["properties"] if key != "cue"]}
 
 
 def _line_fields(expression: DialogueExpression) -> list[str]:
@@ -266,10 +269,14 @@ def generate_draft_dialogue(
                           requested_characters, header_tokens,
                           len((completion_ledger or {}).get("completed_sources", [])),
                           window=runs_locally(request.provider, request.model))
+    wanted_characters = requested_characters
     development_ids, requested_characters, output_tokens = fit_dialogue_request(
         request, system, user, requested_characters, token_budget,
         extra_output_tokens=header_tokens,
         maximum_ratio=SINGLE_STAGE_MAXIMUM_RATIO if single_stage else None)
+    # A piece the context made smaller is not meant to finish its scene, so it is not told to.
+    if uses_scene_length_rule(request) and not single_stage and requested_characters >= wanted_characters:
+        add_scene_length_rule(user, accepted_dialogue.get("lines", []))
     contract = _dialogue_contract(
         request, expression, cast_alias_by_id=cast_alias_by_id, cast_context=cast_context,
         development_ids=development_ids, single_stage=single_stage)

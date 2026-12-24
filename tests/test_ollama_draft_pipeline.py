@@ -141,7 +141,7 @@ class OllamaDraftPipelineTests(unittest.TestCase):
             return dialogue(payload, tag=str(calls), complete=False), "length"
         with OllamaServer(respond) as server:
             job = self.run_job(server)
-        self.assertEqual(calls, 3)
+        self.assertEqual(calls, 4)  # each of the two scenes gets its one continuation, and no more
         self.assertEqual(job["plannedDialogueCalls"], 5)
         self.assertEqual(job["completedDevelopments"], 0)
         self.assertEqual(job["appendedLines"], calls)
@@ -324,7 +324,7 @@ class OllamaDraftPipelineTests(unittest.TestCase):
         self.assertEqual(job["appendedLines"], 2)
         self.assertIn("repetition", job["dialogueBatchHistory"][-1]["shrinkReasons"])
 
-    def test_ending_received_before_pending_scene_stops_further_generation(self):
+    def test_open_scene_is_continued_before_the_ending_and_nothing_follows_the_ending(self):
         calls = 0
         def respond(payload):
             nonlocal calls
@@ -337,11 +337,13 @@ class OllamaDraftPipelineTests(unittest.TestCase):
             return json.dumps(value, ensure_ascii=False), "stop"
         with OllamaServer(respond) as server:
             job = self.run_job(server)
-        self.assertEqual(calls, 3)
-        # D1.2 was left open but the same response went on to the ending: it counts as finished (moved_on,
-        # docs/notes/ai-draft-pipeline.md), and nothing is generated after the ending.
+        # D1.2 held its share but was reported open: a local model continues it once before the ending (completion
+        # first, docs/notes/ai-draft-pipeline.md), and nothing is generated after the ending.
+        self.assertEqual([item["sources"] for item in job["dialogueBatchHistory"]],
+                         [["D1.1"], ["D1.2"], ["D1.2"], ["D1.3"]])
+        self.assertEqual(calls, 4)
         self.assertEqual(job["completedDevelopments"], 3)
-        self.assertEqual(job["appendedLines"], 3)
+        self.assertEqual(job["appendedLines"], 4)
         self.assertEqual(job["completedChapters"], 1)
         self.assertNotIn("incomplete_developments", job["partialReason"] or "")
 

@@ -62,9 +62,11 @@ def _schema_line_rule(
         optional = ("base、" if base_field else "") + "gap" + ("、cue" if cue else "")
         return (f"各発話はspeaker、text、{field}、rate、directionを必ず持ち、値のない項目はnullにする。"
                 f"{optional}は提案する値がある場合だけ書き、値がない場合はプレースホルダーを書かずに省略する。")
-    head = (f"各発話はspeaker、text、{fields}を持つ。" if strict  # strict structured outputs need every key present
-            else f"各発話は必ずspeakerとtextを持つ。{fields}は提案する値がある項目だけを書き、")
-    return head + ("値のない項目はnullにする。" if strict else "値がない項目はプレースホルダーを書かずに省略する。")
+    if strict:  # strict structured outputs need every key present
+        return f"各発話はspeaker、text、{fields}を持つ。値のない項目はnullにする。"
+    # Ollama: every field but cue is required (draft_dialogue._tags_contract_options)
+    rule = f"各発話はspeaker、text、{fields.removesuffix('、cue')}を必ず持ち、値のない項目はnullにする。"
+    return rule + ("cueは提案する値がある場合だけ書き、値がない場合はプレースホルダーを書かずに省略する。" if cue else "")
 
 
 def _example_for_cues(example: dict[str, Any], tags_job: bool, cues: bool) -> dict[str, Any]:
@@ -153,8 +155,8 @@ def _schema_system(
     every_key = strict_transport(request) and not omit_empty
     if omit_empty:
         schema_example = _example_without_empty_fields(schema_example)
-    elif tags_job and not every_key:  # Ollama: empty fields are left out, so the example writes none of them
-        schema_example = _example_without_empty_fields(schema_example, keep=())
+    elif tags_job and not every_key:  # Ollama: only an empty cue is left out
+        schema_example = _example_without_empty_fields(schema_example, keep=(*KEPT_LINE_FIELDS, "gap"))
     if single_stage:
         schema_example = single_stage_example(schema_example, list(emoji_enabled_by_alias))
     lead = (SINGLE_STAGE_RULES + SINGLE_STAGE_SCHEMA_LEAD) if single_stage else "出力はdevelopments配列を持つJSON objectだけとする。"

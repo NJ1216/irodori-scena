@@ -1,6 +1,6 @@
 [package]
 name = "irodori-scena"
-version = "26.12.20"
+version = "26.12.24"
 description = "irodori SCENA development shell"
 authors = ["irodori SCENA"]
 edition = "2021"

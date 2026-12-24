@@ -103,6 +103,8 @@ export type DraftJob = {
   completedAt?: number;
   error?: string;
   renderLineIds?: string[];
+  /** AI direction only: requested lines the model returned nothing for; they keep their values. */
+  missingLineIds?: string[];
   failureCode?: "model_compatibility" | string;
   chunks: Array<{ index: number; title: string; spokenCharacters: number }>;
 };

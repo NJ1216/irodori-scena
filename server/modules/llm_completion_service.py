@@ -142,7 +142,7 @@ def complete_records(
     on_progress: Callable[[str], None] | None = None,
     benchmark_seed: int | None = None,
 ) -> Any:
-    schema_mode = _schema_enabled(request, stream)
+    schema_mode = not contract.text_only and _schema_enabled(request, stream)
     mode = "schema" if schema_mode else "legacy"
     legacy_system = system
     if schema_mode and contract.schema_system is not None:

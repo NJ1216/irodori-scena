@@ -3,6 +3,7 @@ import type { DraftJob, StudioProject } from "../../types";
 import type { ProjectEditSession, ProjectOperation } from "../studio/projectEditSession";
 import { useSequentialPolling } from "../shared/useSequentialPolling";
 import { errorMessage } from "../../api-failure";
+import { directionLineRanges } from "./aiDirectionLines";
 
 type Model = {
   running: boolean;
@@ -15,8 +16,14 @@ type Model = {
   onNotice: (message: string) => void;
   onComplete: (project: StudioProject, lineIds: string[], mode: "replace" | "append" | "none", operation: ProjectOperation) => void;
 };
-function resultNotice(job: DraftJob, takeMode: Model["takeMode"]) {
-  if (job.status === "completed") return takeMode === "none" || !job.renderLineIds?.length ? "AI演出を台本へ反映しました。" : "AI演出を反映し、自動生成を開始しました。";
+function resultNotice(job: DraftJob, takeMode: Model["takeMode"], project: StudioProject | null) {
+  const generating = takeMode !== "none" && Boolean(job.renderLineIds?.length);
+  const missing = project ? directionLineRanges(project, job.missingLineIds ?? []) : "";
+  if (job.status === "completed" && missing && job.performanceCompletedLines > 0) {
+    const applied = `AI演出を${job.performanceCompletedLines}行に反映${generating ? "し、自動生成を開始しました" : "しました"}。`;
+    return `${applied}${missing}行目はAIから返答がなかったため、元のままです。この範囲を選んで、もう一度AI演出を実行してください。`;
+  }
+  if (job.status === "completed" && !missing) return generating ? "AI演出を反映し、自動生成を開始しました。" : "AI演出を台本へ反映しました。";
   return job.performanceCompletedLines > 0 ? `AI演出を一部反映しました（適用済み ${job.performanceCompletedLines}行）。` : `AI演出を反映できませんでした: ${job.error || "応答を確認してください。"}`;
 }
 
@@ -36,10 +43,10 @@ export function useAiDirectionProgress({ running, job, setJob, operation, projec
       if (project) onComplete(project, next.renderLineIds ?? [], takeMode, token);
       setJob(next);
       if (next.status === "completed") {
-        onNotice(resultNotice(next, takeMode));
+        onNotice(resultNotice(next, takeMode, project));
         onClose();
       } else if (next.status === "failed") {
-        onNotice(resultNotice(next, takeMode));
+        onNotice(resultNotice(next, takeMode, project));
       }
     },
     onError: (error) => {

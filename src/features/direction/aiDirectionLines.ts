@@ -24,3 +24,19 @@ export function buildDirectionLines(project: StudioProject): DirectionLine[] {
       })),
   );
 }
+
+/** The given lines as the range picker numbers them, neighbours joined: 「3、8、16〜17」. */
+export function directionLineRanges(project: StudioProject, lineIds: string[]): string {
+  const wanted = new Set(lineIds);
+  const runs: string[][] = [];
+  let open = false;
+  for (const line of buildDirectionLines(project)) {
+    const included = wanted.has(line.id);
+    if (included && open) runs[runs.length - 1].push(line.label);
+    else if (included) runs.push([line.label]);
+    open = included;
+  }
+  // Lines of one simultaneous cue share a number.
+  const names = runs.map((labels) => [...new Set([labels[0], labels[labels.length - 1]])].join("〜"));
+  return [...new Set(names)].join("、");
+}

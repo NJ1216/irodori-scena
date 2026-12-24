@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from server.modules.ai_direction_line_prompt import line_protocol_prompt, uses_line_protocol
 from server.modules.llm_expression_prompts import tag_direction_protocol, tag_pace_rules, tag_performance_rulebook
 from server.modules.tag_kinds import GROUP_LABELS
 from server.modules.v5_pace import rate_band_prompt
@@ -157,6 +158,10 @@ def _build_tag_direction_prompt(
     each row's own markers and the per-record kind filter still keep a disallowed kind out.
     """
     kinds = active_tag_kinds(rows) if tag_kinds is None else tag_kinds
+    shown = [[_shown(item, kinds) for item in group] for group in (rows, before, after)]
+    if uses_line_protocol(request):
+        rules, settings = line_protocol_prompt(request, rows, kinds)
+        return _assemble_prompt(_DIRECTOR_ROLE + rules, settings, *shown, cast_context, benchmark_prompt_order)
     active = bool(kinds)
     enabled = [
         label
@@ -191,7 +196,6 @@ def _build_tag_direction_prompt(
     )
     if getattr(request, "allow_negative_gap", False):
         request_settings += _negative_gap_rule()
-    shown = [[_shown(item, kinds) for item in group] for group in (rows, before, after)]
     return _assemble_prompt(fixed_system, request_settings, *shown, cast_context, benchmark_prompt_order)
 
 

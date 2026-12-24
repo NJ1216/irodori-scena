@@ -727,6 +727,7 @@
     "server/modules/draft_plan_contracts.py",
     "server/modules/draft_planning.py",
     "server/modules/draft_runtime_probe.py",
+    "server/modules/draft_scene_length.py",
     "server/modules/draft_scene_settlement.py",
     "server/modules/draft_scene_weight.py",
     "server/modules/draft_schedule.py",
@@ -1837,6 +1838,8 @@
     "tests/test_draft_ending_repeats.py",
     "tests/test_draft_ending_reserve.py",
     "tests/test_draft_repetition_penalties.py",
+    "tests/test_draft_completion_first.py",
+    "tests/test_draft_scene_length.py",
     "tests/test_draft_scene_settlement.py",
     "tests/test_draft_scene_weight.py",
     "tests/test_draft_forward.py",
@@ -2257,6 +2260,7 @@
     "licenses/texts/fdad1758a9e1f9d5a81e18879b3406772115edc92c24bfa36b70c654f325e8e4.txt",
     "licenses/texts/fe73fe9bd25bd749d5267801621202a58d8e76a079d48ff8b5b2d404c8a7d3d2.txt",
     "server/catalogs/expression-tags.json",
+    "server/modules/ai_direction_line_prompt.py",
     "server/modules/ai_direction_rows.py",
     "server/modules/ai_direction_salvage.py",
     "server/modules/ai_direction_tags.py",
@@ -2434,6 +2438,7 @@
     "tests/llm_stream_fakes.py",
     "tests/pronunciation_history_case.py",
     "tests/script_assistant_fixtures.py",
+    "tests/test_ai_direction_line_protocol.py",
     "tests/test_ai_direction_schema_mode.py",
     "tests/test_ai_direction_v5.py",
     "tests/test_annotation_filter.py",
@@ -2809,12 +2814,12 @@
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
     "licenses/inventory.json": {
-      "sha256": "c6fb6d8a62ed13df41a2b880faee6e10ff08cdf55810cacd8129d571ab023c33",
+      "sha256": "ecaa82e2f6e108554c0dafb25d691444ea80aabb4b5427ce77ed2b7fbf885936",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
     "release-metadata.json": {
-      "sha256": "af274b14225c5c57128a980bb20865bf2bd0ff59a37248267792b7395ab7e269",
+      "sha256": "1a289ccebaa4c2da9cdc3bc8c531470486e2846cf69ef249577873d3d7b65aa5",
       "rules": ["email-review"],
       "reason": "Public GitHub ID-based noreply commit address for the user-specified repository owner."
     },
@@ -2859,7 +2864,7 @@
       "reason": "Scanner rules and synthetic release-tool test fixtures; no internal note content."
     },
     "release-license-supplements.json": {
-      "sha256": "e82c3b3597ebb59b3a580ad29f0ee41314d35f650961910419de8b98af9d791a",
+      "sha256": "0fa220c12de9469c84a345d1b71c46e1e1ab1026b1f1bd052dc935d870055c58",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },

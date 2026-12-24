@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
-from server.app import AiDirectionRequest
+from server.app import AiDirectionRequest, DraftDirectionRequest
 from server.modules.ai_direction_prompt import JSON_RECORD_RULE, JSON_STRICT_RECORD_RULE, PIPE_RECORD_RULE, build_direction_prompt, json_protocol_system
 from server.modules.ai_direction_response import _direction_contract, _parse, _performance_patch, _record_values, _request_response
 from server.modules.ai_direction_salvage import direction_record_extractor
@@ -27,13 +27,14 @@ def _fixture(number: str) -> str:
 
 
 def _request(**overrides: Any) -> AiDirectionRequest:
+    """The AI draft's direction pass: on Ollama only that still sends the schema (AI direction sends text rows)."""
     fields: dict[str, Any] = {
         "base_url": "http://127.0.0.1:11434/v1", "model": "gemma4:31b-mlx", "provider": "ollama", "line_ids": ["a"],
         "expression_control": "tags", "emoji_expressions": False, "cast_settings": CAST,
         "tag_expressions": True, "sound_tags": True, "scope_tags": True,
     }
     fields.update(overrides)
-    return AiDirectionRequest(**fields)
+    return DraftDirectionRequest(**fields)
 
 
 def _rows(*aliases: str) -> list[dict[str, Any]]:

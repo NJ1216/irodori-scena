@@ -90,6 +90,7 @@ class LlmRecordContract:
     # opt-in: rewrites the system prompt (text, strict transport) when the call runs in schema mode
     schema_system: Callable[[str, bool], str] | None = None
     stream_stop: Callable[[str], None] | None = None  # opt-in: raises StreamDegenerationStop to end a degenerate stream
+    text_only: bool = False  # opt-in: the prompt asks for text rows, so no schema is sent even where the transport takes one
     # opt-out: False sends no Anthropic cache breakpoint, for a call whose prefix no later call of the job reads
     prompt_cache: bool = True
 

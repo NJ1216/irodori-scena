@@ -338,7 +338,7 @@ class AiDirectionTests(unittest.TestCase):
             with DRAFT_JOBS_LOCK:
                 job = DRAFT_JOBS[job_id]
                 self.assertEqual(
-                    (job["status"], job["performanceCompletedLines"], job["performanceTotalLines"]), ("completed", 2, 2)
+                    (job["status"], job["performanceCompletedLines"], job["performanceTotalLines"]), ("completed", 1, 2)
                 )
                 self.assertEqual(job["message"], "AI演出を反映しました。")
         finally:
