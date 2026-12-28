@@ -8,7 +8,7 @@ import sys
 
 import uvicorn
 
-from server.uvicorn_options import UVICORN_PROTOCOLS
+from server.uvicorn_options import UVICORN_OPTIONS
 
 
 def main() -> None:
@@ -45,7 +45,7 @@ def main() -> None:
     if options.port is None and options.fd is None:
         parser.error("one of --port or --fd is required")
     uvicorn.run(app, host=options.host, port=options.port or 0, fd=options.fd, log_level="info", access_log=False,
-                **UVICORN_PROTOCOLS)
+                **UVICORN_OPTIONS)
 
 
 if __name__ == "__main__":

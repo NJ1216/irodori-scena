@@ -115,6 +115,8 @@ fn development_command(root: &Path, fd: i32, topology_json: &str) -> Command {
     let mut command = Command::new("uv");
     command
         .args(["run", "uvicorn", "server.app:app", "--fd", &fd.to_string()])
+        // Same bound as server/uvicorn_options.py: hooks must finish within SHUTDOWN_TIMEOUT.
+        .args(["--timeout-graceful-shutdown", "2"])
         .current_dir(root)
         .env("SCENA_DEV_MODE", "1")
         .env("SCENA_ACCELERATOR_TOPOLOGY", topology_json)
@@ -298,6 +300,7 @@ mod tests {
         assert!(
             debug.contains("server.app:app")
                 && debug.contains("42")
+                && debug.contains("\"--timeout-graceful-shutdown\" \"2\"")
                 && debug.contains("SCENA_DEV_MODE=\"1\"")
                 && debug.contains("SCENA_ACCELERATOR_TOPOLOGY=\"{\\\"kind\\\":\\\"apple\\\"}\"")
                 && !debug.contains("--reload")

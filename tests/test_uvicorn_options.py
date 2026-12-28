@@ -13,10 +13,10 @@ _LOAD = """
 import sys
 sys.path.insert(0, sys.argv[1])
 import uvicorn
-from server.uvicorn_options import UVICORN_PROTOCOLS
+from server.uvicorn_options import UVICORN_OPTIONS
 async def app(scope, receive, send):
     pass
-uvicorn.Config(app, **UVICORN_PROTOCOLS).load()
+uvicorn.Config(app, **UVICORN_OPTIONS).load()
 """
 
 

@@ -21,6 +21,7 @@ from typing import Any
 from server.app_deps import HTTPException
 from server.registry import deps
 from server.modules.llm_runtime_binding import serialized, require_load_available
+from server.modules.local_llm_lifetime import owned_command
 from server.modules.value_checks import is_int
 from server.modules.omlx_hot_cache import decide_hot_cache, hot_cache_needs_restart
 
@@ -204,7 +205,7 @@ def start_local_llm(memory_guard: str = "safe", *, runtime_id: str | None = None
         log.flush()
         RUNTIME_PROCESS = subprocess.Popen(
             [
-                *command,
+                *owned_command(command),
                 "serve",
                 "--model-dir",
                 f"{root / 'models'},{discovery}",

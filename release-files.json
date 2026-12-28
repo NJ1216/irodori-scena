@@ -116,6 +116,7 @@
     "licenses/texts/27995d58ad5c1145c1a8cd86244ce844886958a35eb2b78c6b772748669999ac.txt",
     "licenses/texts/27d06bbb2eb031be8aa376868a2e1f11b6acba938d4cc8e1234b66b9739c54a3.txt",
     "licenses/texts/27ebda9d51f0a56b7e281ccd8230a27236dcb51c05f64b07869ecf6e965d68b0.txt",
+    "licenses/texts/27fd4b4afd87473277614b50b818bdc2f670e6c201552df4fe33584f2e630ded.txt",
     "licenses/texts/281b72cb008466810da31680e72005b9899c7e9d7705b909c86098260e12aa7d.txt",
     "licenses/texts/28bd916a1312c4da901cfaf5bb4476cad5b9b21595e6514b2326707e8c82d773.txt",
     "licenses/texts/29b68325fe026047d13e187b44c33b2acacf7dc647dec4583702e59f235e13b5.txt",
@@ -206,6 +207,7 @@
     "licenses/texts/4b2d0aca6789fa39e03d6738e869ea0988cceba210ca34ebb59c15c463e93a04.txt",
     "licenses/texts/4bb8a954b08857aaecf1da3ecd722ab810d3899f2ab386052bbe27f5ff24a02a.txt",
     "licenses/texts/4be9d87b56a306293223b490c0d0b245e9e94f39884147bf051a6c7b825aeb30.txt",
+    "licenses/texts/4c1cc9295f0eecffc0416fdc47062fb2cea4f00a3e955247dec755ebb6cb9b43.txt",
     "licenses/texts/4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150.txt",
     "licenses/texts/4d104654b1daaf7a5c2d0a940818df16e89bb2a315ebd110de5c50bb0dba6a48.txt",
     "licenses/texts/4d3b89d7708bff198112ee17feb0b0f242241f65ad65d28a2ac81a6adfc84447.txt",
@@ -817,6 +819,7 @@
     "server/modules/llm_voice_design_parser.py",
     "server/modules/lmstudio_native.py",
     "server/modules/local_context_capacity.py",
+    "server/modules/local_llm_lifetime.py",
     "server/modules/local_llm_metrics.py",
     "server/modules/local_llm_routes.py",
     "server/modules/local_llm_runtime.py",
@@ -1965,6 +1968,7 @@
     "tests/test_lmstudio_native.py",
     "tests/test_local_context_capacity.py",
     "tests/test_local_context_runtimes.py",
+    "tests/test_local_llm_lifetime.py",
     "tests/test_local_llm_runtime.py",
     "tests/test_lora_api.py",
     "tests/test_lora_asset_lifecycle.py",
@@ -2479,7 +2483,7 @@
   ],
   "exceptions": {
     "THIRD_PARTY_NOTICES.md": {
-      "sha256": "1fff8184b40f9f79daa5add66f79c99696d3e9a7a7e70003cc06ed57f573315d",
+      "sha256": "3f9b09d58308d111213178c0db82237914a337ddd6369b01afd635dd8f592be4",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
@@ -2814,12 +2818,12 @@
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
     "licenses/inventory.json": {
-      "sha256": "ecaa82e2f6e108554c0dafb25d691444ea80aabb4b5427ce77ed2b7fbf885936",
+      "sha256": "35b1cea3c4e10a86b1d832bf668eaf0fb9fa209b851b9aef0bc59ffa2d1b9533",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
     "release-metadata.json": {
-      "sha256": "1a289ccebaa4c2da9cdc3bc8c531470486e2846cf69ef249577873d3d7b65aa5",
+      "sha256": "3a433ae48f0a36cfc3d8768d0efecb01af1eb0d91d4967065347325fb662ec77",
       "rules": ["email-review"],
       "reason": "Public GitHub ID-based noreply commit address for the user-specified repository owner."
     },
@@ -2864,7 +2868,7 @@
       "reason": "Scanner rules and synthetic release-tool test fixtures; no internal note content."
     },
     "release-license-supplements.json": {
-      "sha256": "0fa220c12de9469c84a345d1b71c46e1e1ab1026b1f1bd052dc935d870055c58",
+      "sha256": "445881e98463772ff3243e995862e4fb2e144e6e996487d6e372a687346482d9",
       "rules": ["email-review"],
       "reason": "Required upstream author or copyright contact details from version-specific license sources and model cards."
     },
@@ -2909,7 +2913,7 @@
       "reason": "Reviewed upstream package author/copyright attribution; not the application author’s private contact information."
     },
     "public/third-party-licenses.json.gz": {
-      "sha256": "9c82f6470c0a6457d407d7e7c9f387c510d2c2e590cb1de61ebdb6b1ecc67ee9",
+      "sha256": "00fd3dd6d6810dbc5983008c053bbdc91a96b5190bf49ab437d8c2c4ea254889",
       "rules": ["email-review"],
       "reason": "Lossless compressed display data derived from the reviewed inventory; email values are retained upstream copyright/author notices."
     },

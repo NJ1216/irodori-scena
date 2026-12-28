@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import signal
 import sys
 import time
@@ -29,6 +30,8 @@ PRECISION = os.environ.get("IRODORI_TTS_PRECISION", "FP16")
 CODEC_PRECISION: str | None = None
 OPTIMIZATION_PROFILE = os.environ.get("IRODORI_TTS_OPTIMIZATION_PROFILE", "mlx-audio-0.5.0-fp16")
 RUNTIME_ENGINE_ID = os.environ.get("IRODORI_TTS_RUNTIME_ENGINE_ID")
+# mlx-audio `encode_text_exact`: "{name}: {n} tokens outside [1,{limit}]; truncation is disabled".
+_CAPTION_LIMIT = re.compile(r"^(voice|style): \d+ tokens outside \[1,\d+\]")
 
 
 def emit(payload: dict[str, Any]) -> None:
@@ -153,7 +156,26 @@ def synthesize(model: Any, request: dict[str, Any]) -> tuple[list[str], dict[str
         return _generate(model, request, descriptor)
 
 
+def _v5_generation_kwargs(request: dict[str, Any], seed: int) -> dict[str, Any]:
+    """Map the v5 request (`v5_synthesis_request.py`): two captions and five guidance scales."""
+    cfg = request["cfg"]
+    return {
+        "text": str(request["text"]),
+        "ref_audio": str(request.get("refWav") or "") or None,
+        "style_caption": str(request.get("styleCaption") or "").strip() or None,
+        "voice_caption": str(request.get("voiceCaption") or "").strip() or None,
+        "num_steps": int(request["steps"]),
+        **{f"cfg_scale_{name}": float(cfg[name]) for name in ("text", "speaker", "voice", "style", "tag")},
+        "t_schedule_mode": str(request["schedule"]),
+        "duration_scale": float(request["durationScale"]),
+        "seconds": float(request["seconds"]) if request.get("seconds") is not None else None,
+        "rng_seed": seed,
+    }
+
+
 def _generation_kwargs(request: dict[str, Any], seed: int) -> dict[str, Any]:
+    if "cfg" in request:
+        return _v5_generation_kwargs(request, seed)
     return {
         "text": str(request["text"]),
         "ref_audio": str(request.get("refWav") or "") or None,
@@ -224,7 +246,8 @@ def main() -> None:
             emit({"ok": True, "outputs": outputs, "prepared": request.get("operation") == "prepare", "execution": execution, "metrics": {}})
         except Exception as error:
             traceback.print_exc(file=sys.stderr)
-            emit({"ok": False, "error": str(error)})
+            limit = _CAPTION_LIMIT.match(str(error)) if isinstance(error, ValueError) else None
+            emit({"ok": False, "error": str(error), **({"code": "caption_too_long", "caption": limit.group(1)} if limit else {})})
             if isinstance(error, RestorationError):
                 raise SystemExit(1) from error
 

@@ -258,7 +258,7 @@ def _ensure_mlx_environment(state: dict[str, Any], cancel: threading.Event, item
     shutil.rmtree(staging, ignore_errors=True)
     state.update(stage="environment", currentFile=f"mlx-audio {runtime['version']}")
     uv = _uv_binary()
-    run_environment_command([uv, "venv", "--python", "3.10", str(staging)], timeout=600, cancel=cancel)
+    run_environment_command([uv, "venv", "--python", runtime["python"], str(staging)], timeout=600, cancel=cancel)
     if cancel.is_set():
         raise InterruptedError
     staged_python = environment_python(staging)

@@ -56,7 +56,7 @@ def mlx_distributions(root):
     values = {node.targets[0].id: node.value.value for node in tree.body
               if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and isinstance(node.value, ast.Constant)}
     identities = [(call.args[1].value, call.args[2].value, "huggingface") for call in ast.walk(tree)
-                  if isinstance(call, ast.Call) and getattr(call.func, "id", "") in {"_variant", "_large_variant"} and len(call.args) > 2 and isinstance(call.args[1], ast.Constant)]
+                  if isinstance(call, ast.Call) and getattr(call.func, "id", "") in {"_variant", "_large_variant", "_v5_variant"} and len(call.args) > 2 and isinstance(call.args[1], ast.Constant)]
     values["LARGE_MLX_PACKAGE"] = static_value(next(node.value for node in tree.body if isinstance(node, ast.Assign) and node.targets[0].id == "LARGE_MLX_PACKAGE"), values)
     runtimes = next(node.value for node in tree.body if isinstance(node, ast.Assign) and node.targets[0].id == "MLX_RUNTIMES")
     for runtime in runtimes.values:

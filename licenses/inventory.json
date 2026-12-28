@@ -3,15 +3,15 @@
   "applicationLicense": "MIT License\n\nCopyright (c) 2026 NJ\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
   "inputs": {
     "pnpm-lock.yaml": "47e41f922a26d2f74a87918f0c74c0deeb9a1d389ae00946f8bec1456b398f51",
-    "uv.lock": "19f327849fbfcb722afe79b2ea022087a79a9da4d0f84bead210c52fbf25e954",
-    "src-tauri/Cargo.lock": "de26e7dd22989d74686289c4e9ab80d3768408497533f8d783badf85c1452d2a",
+    "uv.lock": "90ccdc8b1fdac652ed30d9f9f40b3a50cae1fcfd0b568b2757d94b1fe5870443",
+    "src-tauri/Cargo.lock": "228c50856d7f9bc9477fa30373957c89e72898f7d875caccd589716f63af8540",
     "native/scena-native/Cargo.lock": "8d224ae3e7cc7c846ed41de3bfc157e7c3bbff2b976eba3c0d053f340441bb94",
     "tools/omlx-runtime-requirements.txt": "a594184fca34bb9ae99e6448d72f8c774e17e1ea82dfd564cfd7b68dcb6dcebe",
     "tools/omlx-runtime-requirements-0.6.4.txt": "ba9533a8000f33c337f5c9db64f19aa801e703d2f49f475febafab4356ee83d3",
-    "release-license-supplements.json": "0fa220c12de9469c84a345d1b71c46e1e1ab1026b1f1bd052dc935d870055c58",
+    "release-license-supplements.json": "445881e98463772ff3243e995862e4fb2e144e6e996487d6e372a687346482d9",
     "server/modules/tts_catalog.py": "b61fb808ce75f948af1da2f131f09fe5c3e92083a66a6f819ee3aae92a975f45",
     "server/modules/tts_windows_quantized_variants.py": "72b48038848a6eb7d56daaaa36c734be5c467cf9444ff910dae4ca58058032a8",
-    "server/modules/tts_mlx_variants.py": "53e84cce2d143bf2226fd39ea5fcb05c0766408cd7855017e538db3f78282570",
+    "server/modules/tts_mlx_variants.py": "c6528dbfd4224f8bc86dd87b5a7ed659eec9d8ad95aea1def634c70510d410e8",
     "server/modules/constants.py": "f26ebeb2515d208145760fa2c8f96af1683d0b6dcf4ec66d34e8fd315f38df85",
     "server/modules/mtp_assets.py": "ead37ecd05cc99759df50d480a8bc69ae0484fd0c6143b18568ca9a8020a3872",
     "server/modules/tts_watermark.py": "fc63f057b26a0e5179476d2d99eadd9056af139c3d802170bec59067bdf28510",
@@ -11667,6 +11667,56 @@
       ]
     },
     {
+      "id": "download:mlx-community/Irodori-TTS-v5-Small-8bit@c8e0136652c970e9426f37dc6444bbfce0372f5e",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-v5-Small-8bit",
+      "version": "c8e0136652c970e9426f37dc6444bbfce0372f5e",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-v5-Small-8bit/tree/c8e0136652c970e9426f37dc6444bbfce0372f5e",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "noticeBasis": "Inherited from the base model: this repository's fixed-revision model card has no license field and names base_model Aratako/Irodori-TTS-v5-Small (MLX conversion). The base model's fixed-revision card (c3d7e80b0a139367c55c366b1b66106fed10ba06) declares license: mit. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-v5-Small-8bit/resolve/c8e0136652c970e9426f37dc6444bbfce0372f5e/README.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/c3d7e80b0a139367c55c366b1b66106fed10ba06/README.md"
+      ],
+      "texts": [
+        {
+          "name": "licenses/texts/27fd4b4afd87473277614b50b818bdc2f670e6c201552df4fe33584f2e630ded.txt",
+          "sha256": "27fd4b4afd87473277614b50b818bdc2f670e6c201552df4fe33584f2e630ded"
+        },
+        {
+          "name": "licenses/texts/520a1c8810ed5026b2879926d58651be0104b8f47f00b93c1978dbad2ede9e32.txt",
+          "sha256": "520a1c8810ed5026b2879926d58651be0104b8f47f00b93c1978dbad2ede9e32"
+        }
+      ]
+    },
+    {
+      "id": "download:mlx-community/Irodori-TTS-v5-Small-fp16@9979d5f4ee39f402815b32dd55e334a848c206bb",
+      "ecosystem": "huggingface",
+      "name": "mlx-community/Irodori-TTS-v5-Small-fp16",
+      "version": "9979d5f4ee39f402815b32dd55e334a848c206bb",
+      "source": "https://huggingface.co/mlx-community/Irodori-TTS-v5-Small-fp16/tree/9979d5f4ee39f402815b32dd55e334a848c206bb",
+      "license": "mit",
+      "scope": "runtime-download",
+      "status": "collected",
+      "noticeBasis": "Inherited from the base model: this repository's fixed-revision model card has no license field and names base_model Aratako/Irodori-TTS-v5-Small (MLX conversion). The base model's fixed-revision card (c3d7e80b0a139367c55c366b1b66106fed10ba06) declares license: mit. Weights are downloaded separately, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://huggingface.co/mlx-community/Irodori-TTS-v5-Small-fp16/resolve/9979d5f4ee39f402815b32dd55e334a848c206bb/README.md",
+        "https://huggingface.co/Aratako/Irodori-TTS-v5-Small/resolve/c3d7e80b0a139367c55c366b1b66106fed10ba06/README.md"
+      ],
+      "texts": [
+        {
+          "name": "licenses/texts/4c1cc9295f0eecffc0416fdc47062fb2cea4f00a3e955247dec755ebb6cb9b43.txt",
+          "sha256": "4c1cc9295f0eecffc0416fdc47062fb2cea4f00a3e955247dec755ebb6cb9b43"
+        },
+        {
+          "name": "licenses/texts/520a1c8810ed5026b2879926d58651be0104b8f47f00b93c1978dbad2ede9e32.txt",
+          "sha256": "520a1c8810ed5026b2879926d58651be0104b8f47f00b93c1978dbad2ede9e32"
+        }
+      ]
+    },
+    {
       "id": "download:mlx-community/gemma-4-31b-it-nvfp4@a0a935b105621b98907915fa12f05348bb9c3c24",
       "ecosystem": "huggingface",
       "name": "mlx-community/gemma-4-31b-it-nvfp4",
@@ -12556,6 +12606,26 @@
         {
           "name": "licenses/texts/d7e5716d448fc67e560c3125ea174861d239e83d432d92a7d0bc2271c2e5d205.txt",
           "sha256": "d7e5716d448fc67e560c3125ea174861d239e83d432d92a7d0bc2271c2e5d205"
+        }
+      ]
+    },
+    {
+      "id": "download:pypi:mlx-audio@0.6.13",
+      "ecosystem": "pypi",
+      "name": "mlx-audio",
+      "version": "0.6.13",
+      "source": "https://pypi.org/project/mlx-audio/0.6.13/",
+      "license": "MIT",
+      "scope": "runtime-download",
+      "status": "collected",
+      "noticeBasis": "License text from the mlx_audio-0.6.13 wheel (dist-info/licenses/LICENSE); PyPI metadata declares MIT. Installed at run time, not redistributed.",
+      "upstreamNoticeSources": [
+        "https://files.pythonhosted.org/packages/cd/f2/d154227164fc9c14275a65fe7e1d0372aed239ca4303383ceeec75699c5c/mlx_audio-0.6.13-py3-none-any.whl"
+      ],
+      "texts": [
+        {
+          "name": "licenses/texts/11d27e0259dec3a323fa6c04c330621d0950ab96c6760d5aac3e2e97229e6f22.txt",
+          "sha256": "11d27e0259dec3a323fa6c04c330621d0950ab96c6760d5aac3e2e97229e6f22"
         }
       ]
     },
@@ -20593,6 +20663,7 @@
     "27995d58ad5c1145c1a8cd86244ce844886958a35eb2b78c6b772748669999ac": "Copyright (c) 2018 Josh Stone\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.\n",
     "27d06bbb2eb031be8aa376868a2e1f11b6acba938d4cc8e1234b66b9739c54a3": "Copyright (C) 2017-present by Andrea Giammarchi - @WebReflection\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n",
     "27ebda9d51f0a56b7e281ccd8230a27236dcb51c05f64b07869ecf6e965d68b0": "    MIT License\n\n    Copyright (c) Microsoft Corporation. All rights reserved.\n\n    Permission is hereby granted, free of charge, to any person obtaining a copy\n    of this software and associated documentation files (the \"Software\"), to deal\n    in the Software without restriction, including without limitation the rights\n    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n    copies of the Software, and to permit persons to whom the Software is\n    furnished to do so, subject to the following conditions:\n\n    The above copyright notice and this permission notice shall be included in all\n    copies or substantial portions of the Software.\n\n    THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\n    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\n    SOFTWARE\n",
+    "27fd4b4afd87473277614b50b818bdc2f670e6c201552df4fe33584f2e630ded": "---\nlibrary_name: mlx-audio\nbase_model:\n- Aratako/Irodori-TTS-v5-Small\ntags:\n- mlx\n- japanese\npipeline_tag: text-to-speech\n---\n\n# mlx-community/Irodori-TTS-v5-Small-8bit\n\nThis model was converted to MLX format from [Aratako/Irodori-TTS-v5-Small](https://huggingface.co/Aratako/Irodori-TTS-v5-Small) using [mlx-audio version **0.6.5**](https://github.com/Blaizzy/mlx-audio).\n\n## Use with mlx-audio\n\n```bash\npip install -U mlx-audio\n```\n\n### Command line\n\n```bash\npython -m mlx_audio.tts.generate --model mlx-community/Irodori-TTS-v5-Small-8bit --text \"こんにちは、Irodori TTSのMLX版です。\" --ref_audio reference.wav\n```\n\n### Python\n\n```python\nfrom mlx_audio.tts.generate import generate_audio\n\ngenerate_audio(\n    text=\"こんにちは、Irodori TTSのMLX版です。\",\n    model=\"mlx-community/Irodori-TTS-v5-Small-8bit\",\n    ref_audio=\"reference.wav\",\n    file_prefix=\"output\",\n)\n```\n",
     "281b72cb008466810da31680e72005b9899c7e9d7705b909c86098260e12aa7d": "Copyright (c) 2016 Boucher, Antoni <bouanto@zoho.com>\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software is furnished to do so,\nsubject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR\nCOPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER\nIN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN\nCONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n",
     "28423c8f359ffd10a14d26a650e59ad99d23c034b9cc27c4e6d7f8b10b8bb056": "---\nlibrary_name: mlx-audio\nbase_model:\n- Aratako/Irodori-TTS-500M-v3\ntags:\n- mlx\n- japanese\npipeline_tag: text-to-speech\n---\n\n# mlx-community/Irodori-TTS-500M-v3-fp16\n\nJapanese TTS model converted to MLX fp16 format from [Aratako/Irodori-TTS-500M-v3](https://huggingface.co/Aratako/Irodori-TTS-500M-v3) using [mlx-audio v0.4.3](https://github.com/Blaizzy/mlx-audio).\n\n## Features (v3)\n\n- **Duration predictor**: automatically estimates output length — no need to specify \n- **Sway Sampling**: non-linear timestep schedule for better quality with fewer steps\n- **Voice cloning**: optional  for speaker style transfer\n- **Backward compatible**: v2 checkpoints continue to work\n\n## Available variants\n\n| Model | Size | Memory |\n|-------|------|--------|\n| [mlx-community/Irodori-TTS-500M-v3-fp16](https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-fp16) (this) | 977 MB | ~4.3 GB |\n| [mlx-community/Irodori-TTS-500M-v3-8bit](https://huggingface.co/mlx-community/Irodori-TTS-500M-v3-8bit) | 663 MB | ~4.0 GB |\n\n## Use with mlx-audio\n\n\n\n### Command line\n\n\n\n### Python\n\n\n",
     "29b68325fe026047d13e187b44c33b2acacf7dc647dec4583702e59f235e13b5": "MIT License\n\nCopyright (c) 2019-present, Yuxi (Evan) You and Vite contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
@@ -20684,6 +20755,7 @@
     "4b2d0aca6789fa39e03d6738e869ea0988cceba210ca34ebb59c15c463e93a04": "Copyright (c) 2018 The quinn Developers\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n",
     "4bb8a954b08857aaecf1da3ecd722ab810d3899f2ab386052bbe27f5ff24a02a": "BSD 3-Clause License\n\nCopyright (c) 2009, Daniele Varrazzo <daniele.varrazzo@gmail.com>\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this\n   list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\n3. Neither the name of the copyright holder nor the names of its\n   contributors may be used to endorse or promote products derived from\n   this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.",
     "4be9d87b56a306293223b490c0d0b245e9e94f39884147bf051a6c7b825aeb30": "MIT License\n\nCopyright (c) 2014-present Sebastian McKenzie and other contributors\nCopyright (c) 2014-present, Facebook, Inc. (ONLY ./src/helpers/regenerator* files)\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n",
+    "4c1cc9295f0eecffc0416fdc47062fb2cea4f00a3e955247dec755ebb6cb9b43": "---\nlibrary_name: mlx-audio\nbase_model:\n- Aratako/Irodori-TTS-v5-Small\ntags:\n- mlx\n- japanese\npipeline_tag: text-to-speech\n---\n\n# mlx-community/Irodori-TTS-v5-Small-fp16\n\nThis model was converted to MLX format from [Aratako/Irodori-TTS-v5-Small](https://huggingface.co/Aratako/Irodori-TTS-v5-Small) using [mlx-audio version **0.6.5**](https://github.com/Blaizzy/mlx-audio).\n\n## Use with mlx-audio\n\n```bash\npip install -U mlx-audio\n```\n\n### Command line\n\n```bash\npython -m mlx_audio.tts.generate --model mlx-community/Irodori-TTS-v5-Small-fp16 --text \"こんにちは、Irodori TTSのMLX版です。\" --ref_audio reference.wav\n```\n\n### Python\n\n```python\nfrom mlx_audio.tts.generate import generate_audio\n\ngenerate_audio(\n    text=\"こんにちは、Irodori TTSのMLX版です。\",\n    model=\"mlx-community/Irodori-TTS-v5-Small-fp16\",\n    ref_audio=\"reference.wav\",\n    file_prefix=\"output\",\n)\n```\n",
     "4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150": "The MIT License (MIT)\n\nCopyright (c) 2014-2017, Jon Schlinkert.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n",
     "4d104654b1daaf7a5c2d0a940818df16e89bb2a315ebd110de5c50bb0dba6a48": "MIT License\n\nCopyright (c) 2021 Michael Schmidt\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
     "4d3b89d7708bff198112ee17feb0b0f242241f65ad65d28a2ac81a6adfc84447": "Package license declaration and upstream attribution (registry metadata):\n{\n  \"name\": \"stackback\",\n  \"version\": \"0.0.2\",\n  \"license\": \"MIT\",\n  \"author\": {\n    \"name\": \"Roman Shtylman\",\n    \"email\": \"shtylman@gmail.com\"\n  },\n  \"repository\": {\n    \"url\": \"git://github.com/shtylman/node-stackback.git\",\n    \"type\": \"git\"\n  }\n}\n",

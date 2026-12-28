@@ -77,8 +77,9 @@ class WindowsQuantizedVariantTests(unittest.TestCase):
                 model = next(item for item in tts_catalog()["models"] if item["repo"] == "Aratako/Irodori-TTS-v5-Small")
                 available = [item for item in model["variants"] if item["visible"] and item["available"]]
                 self.assertEqual(min(available, key=lambda item: item["recommendedOrder"])["precision"], expected)
-                engines = {tuple(item["supportedEngineIds"]) for item in model["variants"]}
+                engines = {tuple(item["supportedEngineIds"]) for item in model["variants"] if item["backend"] == "pytorch"}
                 self.assertEqual(engines, {tuple(model["supportedEngineIds"])})
+                self.assertFalse([item["id"] for item in model["variants"] if item["visible"] and item["backend"] == "mlx"])
 
     def test_v5_quantized_files_are_pinned_and_hidden_off_windows(self) -> None:
         variants = windows_quantized_variants("Aratako/Irodori-TTS-v5-Small", (8, 9))
@@ -102,7 +103,7 @@ class WindowsQuantizedVariantTests(unittest.TestCase):
             "server.modules.tts_windows_quantized_variants.sys.platform", "darwin"
         ):
             model = next(item for item in tts_catalog()["models"] if item["repo"] == "Aratako/Irodori-TTS-v5-Small")
-        self.assertEqual([item["precision"] for item in model["variants"] if item["visible"]], ["FP32"])
+        self.assertEqual([item["precision"] for item in model["variants"] if item["visible"]], ["FP32", "FP16", "8bit"])
 
     def test_anime_quantized_files_are_pinned_to_its_existing_revision(self) -> None:
         variants = windows_quantized_variants("phasefield-audio/Irodori-TTS-v4.1-Anime", (8, 9))

@@ -186,6 +186,31 @@ class V5WorkerSelectionTests(unittest.TestCase):
         irodori_v5_worker.build_sampling_kwargs(payload)
 
 
+class MlxV5WorkerTests(unittest.TestCase):
+    def test_v5_request_keeps_both_captions_and_all_scales(self) -> None:
+        import mlx_irodori_worker as worker
+        cfg = {"text": 1.0, "speaker": 2.0, "voice": 3.0, "style": 4.0, "tag": 6.0}
+        kwargs = worker._generation_kwargs(request(cfg=cfg, styleCaption=" 静かに ", voiceCaption="", seconds=4), 9)
+        self.assertEqual({key: kwargs[f"cfg_scale_{key}"] for key in cfg}, cfg)
+        self.assertEqual((kwargs["style_caption"], kwargs["voice_caption"], kwargs["ref_audio"]), ("静かに", None, "ref.wav"))
+        self.assertEqual((kwargs["t_schedule_mode"], kwargs["duration_scale"], kwargs["seconds"], kwargs["rng_seed"]), ("sway", 0.8, 4.0, 9))
+        # `instruct`/`caption` would let mlx-audio decide which caption the text is.
+        self.assertFalse({"instruct", "caption", "cfg_scale_caption"} & set(kwargs))
+
+    def test_caption_over_the_limit_has_the_same_code_as_the_pytorch_worker(self) -> None:
+        import io
+        import mlx_irodori_worker as worker
+        suffix = " tokens outside [1,256]; truncation is disabled"
+        for message, expected in [("style: 300" + suffix, ("caption_too_long", "style")), ("text: 2000" + suffix, (None, None))]:
+            out = io.StringIO()
+            with patch.object(worker, "_load_model"), patch.object(worker, "synthesize", side_effect=ValueError(message)), \
+                    patch.object(worker.sys, "stdin", io.StringIO("{}\n")), patch("traceback.print_exc"), \
+                    patch("builtins.print", side_effect=lambda text, **_: out.write(text)):
+                worker.main()
+            payload = json.loads(out.getvalue().removeprefix(worker.RESULT_PREFIX))
+            self.assertEqual((payload.get("code"), payload.get("caption")), expected)
+
+
 class CaptionLimitTests(unittest.TestCase):
     def test_kind_from_the_exact_engine_message(self) -> None:
         import irodori_v5_worker as worker

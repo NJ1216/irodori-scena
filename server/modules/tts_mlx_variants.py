@@ -114,6 +114,25 @@ _V3_BASE_8BIT_FILES = (
     ("model.safetensors", "e33849dc6ba1b2e8c53d2620872ad5cc5e84e44e45bd5e077e7d42220ba9013a"),
 )
 
+_V5_FP16_FILES = (
+    ("README.md", "4c1cc9295f0eecffc0416fdc47062fb2cea4f00a3e955247dec755ebb6cb9b43"),
+    ("config.json", "b5c38856441578afe0981aafdcbd8552f4a003404fa14d67ebc35d4bdcd56a41"),
+    ("dacvae/config.json", "8e01edaa4900841e36e1970bfced16470e8e4f4a5dc710f6ace1deefe731daf4"),
+    ("dacvae/model.safetensors", "0bf3ff42e8101bd42ad082115ff0ea6867b6e994e64ab45f247bd50c49d0a0b9"),
+    ("model.safetensors", "bfe4e510598fcb4e2d72d1083cca3b06d21f91ec8d33385b53d91243b4a175a8"),
+    ("tokenizer/tokenizer.json", "49db3a9c8fd42d33e573900414a3533867ba50119853cea8efeca9c451b2d785"),
+    ("tokenizer/tokenizer_config.json", "f099107fde98d0c2d77a759f0f0212ae941ae2c55251be1f95147e0d0a9dc877"),
+)
+_V5_8BIT_FILES = (
+    ("README.md", "27fd4b4afd87473277614b50b818bdc2f670e6c201552df4fe33584f2e630ded"),
+    ("config.json", "784679a2db8219e983eb2964eaac8d442fd45336e39ef854cc1c90ea91d8b32d"),
+    ("dacvae/config.json", "8e01edaa4900841e36e1970bfced16470e8e4f4a5dc710f6ace1deefe731daf4"),
+    ("dacvae/model.safetensors", "0bf3ff42e8101bd42ad082115ff0ea6867b6e994e64ab45f247bd50c49d0a0b9"),
+    ("model.safetensors", "29e2260caf43f5076c6d50d09e22fed26a2d90e14e8b5cc7a825f8bee9a6d84b"),
+    ("tokenizer/tokenizer.json", "49db3a9c8fd42d33e573900414a3533867ba50119853cea8efeca9c451b2d785"),
+    ("tokenizer/tokenizer_config.json", "f099107fde98d0c2d77a759f0f0212ae941ae2c55251be1f95147e0d0a9dc877"),
+)
+
 
 # Large requires the T5Gemma2 loader from upstream PR #993.
 LARGE_MLX_COMMIT = "de43d7c381e1f8fa108ac44bca707d9e613f7355"
@@ -122,9 +141,12 @@ LARGE_MLX_PACKAGE = (
     + LARGE_MLX_COMMIT
     + "#sha256=26704f3527478efcde8629c743a63be0e4b3a2da3c60619cd29f8c9baa517455"
 )
+# v5 loads only on mlx-audio 0.6.11 or later, which requires Python 3.11 or later.
+V5_MLX_VERSION = "0.6.13"
 MLX_RUNTIMES = {
-    "mlx-audio@0.5.0": {"version": "0.5.0", "package": "mlx-audio==0.5.0"},
-    f"mlx-audio@{LARGE_MLX_COMMIT}": {"version": LARGE_MLX_COMMIT, "package": LARGE_MLX_PACKAGE},
+    "mlx-audio@0.5.0": {"version": "0.5.0", "package": "mlx-audio==0.5.0", "python": "3.10"},
+    f"mlx-audio@{LARGE_MLX_COMMIT}": {"version": LARGE_MLX_COMMIT, "package": LARGE_MLX_PACKAGE, "python": "3.10"},
+    f"mlx-audio@{V5_MLX_VERSION}": {"version": V5_MLX_VERSION, "package": f"mlx-audio=={V5_MLX_VERSION}", "python": "3.12"},
 }
 
 
@@ -161,7 +183,16 @@ def _large_variant(precision: str, repo: str, revision: str, size_bytes: int, mo
     return {**variant, "runtimeEngineId": f"mlx-audio@{LARGE_MLX_COMMIT}", "runtimePackage": LARGE_MLX_PACKAGE,
             "auxiliaryAssets": {"repo": "Aratako/Irodori-TTS-v4-Large", "revision": "2e0c55428ce97268a507f1feeb2478f8d9148e8b", "downloadFiles": [entry["path"] for entry in terms]}}
 
+
+def _v5_variant(*args: Any) -> dict[str, Any]:
+    return {**_variant(*args), "runtimeEngineId": f"mlx-audio@{V5_MLX_VERSION}"}
+
+
 MLX_VARIANTS_BY_BASE_REPO = {
+    "Aratako/Irodori-TTS-v5-Small": (
+        _v5_variant("FP16", "mlx-community/Irodori-TTS-v5-Small-fp16", "9979d5f4ee39f402815b32dd55e334a848c206bb", 2810333316, "bfe4e510598fcb4e2d72d1083cca3b06d21f91ec8d33385b53d91243b4a175a8", _V5_FP16_FILES),
+        _v5_variant("8bit", "mlx-community/Irodori-TTS-v5-Small-8bit", "c8e0136652c970e9426f37dc6444bbfce0372f5e", 1991250639, "29e2260caf43f5076c6d50d09e22fed26a2d90e14e8b5cc7a825f8bee9a6d84b", _V5_8BIT_FILES),
+    ),
     "Aratako/Irodori-TTS-v4-Large": (
         _large_variant('BF16', 'mlx-community/Irodori-TTS-v4-Large-bf16', 'aaa931c7fc2092611cde1b9b8eecf4cf830bcb66', 7039437071, '8335bb9b379be078139c90ec67b9c4734883b200acc006cf55f6c61e0f26d42e', _V4_LARGE_BF16_FILES),
         _large_variant('8bit', 'mlx-community/Irodori-TTS-v4-Large-8bit', '100ccf6fd88ef5def71f6590f25452f9e2b0839b', 4470479606, 'c1d7e5e85fc025e391cb816be29aad3e1e21dc894219026f4d6e33997988386b', _V4_LARGE_8BIT_FILES),

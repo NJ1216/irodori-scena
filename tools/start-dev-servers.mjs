@@ -29,7 +29,7 @@ export function serverOptions(argv) {
 }
 
 export function apiArguments(apiPort) {
-  return ["run", "uvicorn", "server.app:app", "--port", String(apiPort)];
+  return ["run", "uvicorn", "server.app:app", "--port", String(apiPort), "--timeout-graceful-shutdown", "2"];
 }
 
 export function viteArguments(vitePort) {
@@ -161,7 +161,7 @@ async function selfTest() {
     SCENA_DATA_ROOT: ".test-temp/playwright-data",
   });
   assert.equal(apiEnvironment({ SCENA_DATA_ROOT: "real" }, null).SCENA_DATA_ROOT, "real");
-  assert.deepEqual(apiArguments(8788), ["run", "uvicorn", "server.app:app", "--port", "8788"]);
+  assert.deepEqual(apiArguments(8788), ["run", "uvicorn", "server.app:app", "--port", "8788", "--timeout-graceful-shutdown", "2"]);
   assert.deepEqual(viteArguments(5174), ["--host", "127.0.0.1", "--port", "5174", "--strictPort"]);
   const cli = fileURLToPath(new URL("../node_modules/vite/bin/vite.js", import.meta.url));
   assert.deepEqual(viteInvocation(5174), [process.execPath, [cli, ...viteArguments(5174)]]);

@@ -6,7 +6,7 @@ import threading
 
 import uvicorn
 
-from server.uvicorn_options import UVICORN_PROTOCOLS
+from server.uvicorn_options import UVICORN_OPTIONS
 
 
 def run_desktop(app) -> None:
@@ -24,7 +24,7 @@ def run_desktop(app) -> None:
         # default Uvicorn formatter probes stderr.isatty(), so desktop release
         # logging must not install that console-dependent configuration.
         server = uvicorn.Server(uvicorn.Config(app, log_level="info", access_log=False, log_config=None,
-                                                **UVICORN_PROTOCOLS))
+                                                **UVICORN_OPTIONS))
 
         def watch_control():
             try:

@@ -73,9 +73,10 @@ class DefaultFeaturesTest(unittest.TestCase):
 
 class RuntimePinTest(unittest.TestCase):
     def test_supported_runtimes_match_the_pinned_catalogue(self):
-        from server.modules.tts_mlx_variants import MLX_RUNTIMES
+        from server.modules.tts_mlx_variants import MLX_RUNTIMES, V5_MLX_VERSION
 
-        self.assertEqual(adapter.SUPPORTED_RUNTIMES, frozenset(MLX_RUNTIMES))
+        # v5 has another model API and is not measured, so its runtime runs plain mlx-audio.
+        self.assertEqual(adapter.SUPPORTED_RUNTIMES, frozenset(MLX_RUNTIMES) - {f"mlx-audio@{V5_MLX_VERSION}"})
 
 
 class RunTest(unittest.TestCase):

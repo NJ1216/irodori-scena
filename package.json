@@ -1,13 +1,13 @@
 {
   "name": "irodori-scena",
   "private": true,
-  "version": "26.12.24",
+  "version": "26.12.28",
   "type": "module",
   "scripts": {
     "benchmark:ui": "playwright test -c playwright.bench.config.ts",
     "benchmark:editing": "node tools/benchmark-edit-performance.mjs && UV_CACHE_DIR=.uv-cache uv run --no-sync python -m tools.benchmark_project_sync",
     "dev": "node tools/prepare-dev-ports.mjs && node tools/start-dev-servers.mjs",
-    "dev:api": "uv run uvicorn server.app:app --reload --reload-dir server --port 8787",
+    "dev:api": "uv run uvicorn server.app:app --reload --reload-dir server --port 8787 --timeout-graceful-shutdown 2",
     "dev:web": "vite",
     "tauri": "node tools/tauri-command.mjs",
     "tauri:check": "cargo check --manifest-path src-tauri/Cargo.toml",

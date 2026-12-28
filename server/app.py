@@ -40,6 +40,7 @@ _MODULE_PATHS = [
     "server.modules.omlx_environment",
     "server.modules.omlx_environment_routes",
     "server.modules.local_llm_runtime",
+    "server.modules.local_llm_lifetime",
     "server.modules.local_llm_metrics",
     "server.modules.common",
     "server.modules.dialogue_cues",

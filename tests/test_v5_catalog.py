@@ -38,9 +38,9 @@ class V5CatalogTest(unittest.TestCase):
         self.assertEqual(model["tokenizerRepo"], cat.V5_MODEL_REPO)
         self.assertEqual(model["tokenizerRevision"], cat.V5_MODEL_REVISION)
         # FP32 everywhere plus the Windows-only torchao formats (visible on win32 only).
-        self.assertEqual([variant["id"] for variant in model["variants"]],
+        self.assertEqual([variant["id"] for variant in model["variants"] if variant["backend"] == "pytorch"],
                          ["pytorch-fp32", "pytorch-w8a16", "pytorch-w8a8", "pytorch-w4a16", "pytorch-fp8-weight-only", "pytorch-fp8-dynamic"])
-        self.assertTrue(all(variant["supportedOs"] == ["windows"] for variant in model["variants"][1:]))
+        self.assertTrue(all(variant["supportedOs"] == ["windows" if variant["backend"] == "pytorch" else "macos"] for variant in model["variants"][1:]))
         gib = 1024 ** 3
         self.assertEqual(cat.VERIFIED_VRAM_REQUIREMENTS[cat.V5_MODEL_REVISION], 10 * gib)
         self.assertEqual(cat.VERIFIED_VRAM_REQUIREMENTS[cat.QUANTIZED_REPOS[cat.V5_MODEL_REPO]["revision"]], int(6.5 * gib))
